@@ -32,3 +32,11 @@ With Node 18 or later, run `node server.js` and open the address it prints. This
 - `server.js`: the optional home Wi-Fi server
 
 Fast settings flicker and can affect people with photosensitive epilepsy.
+
+## Versions
+
+Earlier versions stay open at `v/<number>/` and are listed under **Versions** in the app. To publish a new one and keep the current one:
+
+    python3 release.py "Short name" path/to/new/index.html
+
+Then commit and push.

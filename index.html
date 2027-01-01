@@ -27,10 +27,11 @@ button{cursor:pointer}
 #hint h1{font:400 clamp(34px,10vw,52px)/1.05 Shrikhand,Rubik,serif;margin:0;color:var(--sun);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}
 #hint p{display:inline-block;margin:8px 0 0;padding:6px 14px;border-radius:99px;background:var(--ink);color:var(--pale);font-size:15px}
 #hint.off{opacity:0}
+#fail button{border:0;background:none;color:var(--sun);text-decoration:underline;padding:0;font:inherit}
 #fail{position:fixed;inset:20% 24px auto;color:var(--pale);font-size:18px}
 </style>
 <div id="hint"><h1>Melt machine</h1><p>Drag to smear. Pinch and twist to steer.</p></div>
-<p id="fail" hidden>This browser can’t run WebGL 2, which the picture needs. Try a current version of Chrome, Safari or Firefox.</p>
+<p id="fail" hidden>This browser can’t run WebGL 2, which the picture needs. Try a current version of Chrome, Safari or Firefox, or <button id="failver">open an earlier version</button>.</p>
 
 <style>
 #panel{position:fixed;left:0;right:0;bottom:0;background:var(--sun);border-radius:26px 26px 0 0;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
@@ -92,6 +93,8 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
     <div id="mylist" hidden></div><p class="note" id="kept" role="status" hidden></p>
     <p class="lab" style="margin-top:12px">Picture quality</p><div class="chips" id="perf"></div><p class="note" id="fps"></p>
     <div class="two"><button class="solid ghost" id="reset">Reset everything</button><button class="solid ghost" id="locking" aria-pressed="false">Lock sliders</button></div>
+    <div class="two"><button class="solid ghost" id="sharelook">Copy look link</button><button class="solid ghost" id="verbtn">Versions</button></div>
+    <p class="note" id="sharenote" role="status"></p>
   </div>
   <div class="page" id="p-blend" hidden>
     <p class="lab">World</p><div class="chips" data-pick="a"></div>
@@ -204,6 +207,12 @@ a.go{display:grid;place-items:center;min-height:52px;border-radius:99px;backgrou
 </style>
 <dialog id="moved" aria-labelledby="movedh"><h2 id="movedh">Melt machine has a new home</h2><p>Open it there to control a TV from your phone with no login.</p>
 <a class="go" href="https://statisticalpanda.github.io/melt-machine/" target="_blank" rel="noopener">Open the new page</a><p class="addr">statisticalpanda.github.io/melt-machine</p><button class="solid" id="stay">Stay here</button></dialog>
+<style>
+#vers{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 24px));height:max-content;max-height:calc(100% - 24px);overflow-y:auto;border:0;border-radius:26px;background:var(--sun);color:var(--ink);padding:20px 18px 18px}
+#vers::backdrop{background:#250a3dcc}#vers h2{font:400 32px/1.05 Shrikhand,Rubik,serif;margin:0 0 8px}#vers ul{list-style:none;margin:10px 0 12px;padding:0}#vers li{display:flex;align-items:center;gap:10px;border-top:2px solid var(--ink);padding:8px 0}#vers li div{flex:1}#vers b{display:block;line-height:1.25}#vers li span{font-size:14px;font-weight:400}
+#vers a{display:grid;place-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:var(--ink);color:var(--pale);text-decoration:none;font-weight:500}#vers .now{min-height:44px;display:grid;place-items:center;padding:0 10px;font-size:15px}#vers .solid{width:100%}
+</style>
+<dialog id="vers" aria-labelledby="versh"><h2 id="versh">Versions</h2><p class="note" style="margin:0">Something not right? Open an earlier version. Your saved looks come with you, and each one has a link back to the latest.</p><ul id="verlist"></ul><button class="solid" id="verclose">Close</button></dialog>
 <dialog id="box" aria-labelledby="boxh">
   <div id="pairset">
     <h2>Play it on a TV</h2>
@@ -1180,6 +1189,28 @@ const makeLink=(name,post)=>{const mine={},map=new Map(),hs=[];let t=0,open=true
 try{const bc=new BroadcastChannel('melt-machine'),l=makeLink('w-',d=>bc.postMessage(d));bc.onmessage=e=>l.recv(e.data);addLink(l,false);l.ask();addEventListener('pagehide',()=>l.bye());addEventListener('pageshow',e=>e.persisted&&l.ask())}catch{}
 if(!away)(async()=>{const r=await window.claude.use('room');if(r)addLink(r,true);else{roomDead=true;had=-1;status()}})();
 
+// ---- versions: release.py rewrites the two lines between these marks
+/*VERS*/
+const BUILD=[18,'Versions menu and look links','Jan 1, 9:34 AM'],VERS=[[17,'Launch shots through 3D','Jan 1, 9:28 AM'],[16,'3D touch tools','Jan 1, 9:17 AM'],[14,'Six 3D spaces','Jan 1, 8:46 AM'],[10,'First nebula','Jan 1, 8:26 AM'],[8,'One-tap sound reactions','Jan 1, 8:08 AM'],[7,'Flat worlds only, with jelly surface','Jan 1, 7:59 AM'],[3,'The original melt','Jan 1, 7:11 AM']];
+/*END*/
+const WEB='https://statisticalpanda.github.io/melt-machine/',root=away?location.pathname.replace(/index\.html$/,'').replace(/v\/\d+\/$/,''):WEB;
+const openVers=()=>{const ul=$('verlist');ul.textContent='';[BUILD,...VERS].forEach(([n,name,when],i)=>{const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');b.textContent=name;t.textContent=`Version ${n}, ${when}`;d.append(b,t);
+  let e;if(i){e=document.createElement('a');e.href=`${root}v/${n}/`;e.textContent='Open';e.setAttribute('aria-label',`Open version ${n}, ${name}`);if(!away){e.target='_blank';e.rel='noopener'}}else{e=document.createElement('div');e.className='now';e.style.flex='none';e.textContent='You’re here'}li.append(d,e);ul.append(li)});$('vers').showModal()};
+$('verbtn').onclick=$('failver').onclick=openVers;$('verclose').onclick=()=>$('vers').close();
+
+// ---- a look as a link: only what differs from the defaults, so it stays short
+const packLook=()=>{const o={a:P.a,b:P.b,m:P.mode,p:P.pal,v:P.vol};for(const k in DEF)if(!AUD.includes(k)&&Math.abs(P[k]-DEF[k][4])>.0005)o[k]=Math.round(P[k]*1e3)/1e3;return btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const openLook=()=>{const m=/^#look-([\w-]{8,2000})$/.exec(location.hash);if(!m)return false;try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));remember();P=keepSound(clean({...base(),...o,mode:o.m,pal:o.p,vol:o.v}),P);unpick();recast();sync();history.replaceState(null,'',location.pathname+location.search);toast('Opened a shared look. Undo brings yours back.',0,0,9000);return true}catch{return false}};
+$('sharelook').onclick=()=>{const u=(away&&location.protocol!=='file:'?location.origin+root:WEB)+'#look-'+packLook();navigator.clipboard.writeText(u).then(()=>note('sharenote','Link copied. Anyone who opens it sees this exact look.')).catch(()=>{$('sharenote').style.userSelect=$('sharenote').style.webkitUserSelect='text';note('sharenote',u)})};
+addEventListener('hashchange',()=>openLook());
+
+// ---- a safe start: if the page died twice in a row while loading, come back gently
+let boots=load('melt.boot',0)+1;store('melt.boot',boots);setTimeout(()=>store('melt.boot',0),9000);addEventListener('pagehide',()=>store('melt.boot',0));
+const safeStart=()=>{if(boots<3)return;P=keepSound(fill(LOOKS.find(l=>l.name==='Clean tunnel')),P);perf=1;store('melt.perf',1);showPerf();recast();sync();toast('It stopped early last time, so this is a lighter start.','Versions',openVers,12000)};
+
+// ---- keep the phone awake while you're listening to something or watching with the controls hidden
+let awake=null;const stayUp=async()=>{const want=role!=='solo'||playing&&(hearing()||$('panel').classList.contains('shut'));if(want&&!awake&&!document.hidden){try{awake=await navigator.wakeLock?.request('screen');awake?.addEventListener('release',()=>awake=null)}catch{awake=null}}else if(!want&&awake){awake.release().catch(()=>{});awake=null}};setInterval(stayUp,4000);
+
 // the copy inside Claude points people to the one on the web
 $('stay').onclick=()=>{$('moved').close();try{sessionStorage.setItem('melt.stay','1')}catch{}};
 if(!away){let here='';try{here=sessionStorage.getItem('melt.stay')||sessionStorage.getItem('melt.role')||''}catch{}if((!here||here==='solo')&&location.hash!=='#screen')$('moved').showModal()}
@@ -1242,6 +1273,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 
 if(build()){if(calm)for(let i=0;i<30;i++)frame(.03,0);requestAnimationFrame(loop);setTimeout(()=>$('hint').classList.add('off'),9000)}else $('fail').hidden=false;
 let was='';try{was=sessionStorage.getItem('melt.role')}catch{}if(location.hash==='#screen')was='screen';const inv=/^#join-([A-Z0-9]{6})$/i.exec(location.hash);if(away&&inv)was='';if(was==='screen'||(was==='remote'&&!away))setRole(was);if(away){let c=inv?.[1];try{c=c||(was==='remote'&&sessionStorage.getItem('melt.join'))}catch{}if(c)join(c)}
+openLook()||safeStart();
 window.melt={shots:()=>shots.length+'/'+booms.length,see:()=>[...nebSee.s.slice(0,8),...nebSee.d,...nebSee.k],turn:v=>{T+=v},z:v=>{Z=v},q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
 }
 </script>
