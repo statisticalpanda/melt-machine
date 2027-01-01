@@ -105,9 +105,8 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
     <div class="row"><label for="mix">Blend in</label><input type="range" id="mix"></div>
     <p class="lab">Second world</p><div class="chips" data-pick="b"></div>
     <p class="lab">How they blend</p><div class="chips" data-pick="mode"></div>
-    <div id="nebbox" hidden><p class="lab grp">What your finger does</p><div class="chips" id="hand"></div>
-    <div class="card"><div class="head"><p class="lab">Stack your own</p><button class="more" aria-expanded="false" aria-label="Stack your own touch effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden><div data-rows="tPush,tSwirl,tPart,tLight,tPaint,tSteer,tShot"></div></div></div>
-    <p class="note" style="margin:0 0 8px">Hold still to gather gas, then let go to burst it. Tap for a puff. With Launch, tap to fire, hold to charge, or drag to spray. With two fingers, drag to look around, pinch to fly and twist to roll.</p><p class="lab">Launch fires</p><div class="chips" data-pick="form"></div><p class="lab grp">Which 3D space</p><div class="chips" data-pick="vol"></div><p class="lab">Cloud shape</p><div class="chips" data-pick="cloud"></div><div data-rows="gas,stars,sights"></div><p class="note" style="margin:0 0 8px">Sights are planets, black holes, galaxies and pulsars.</p></div>
+    <div id="handbox"><p class="lab grp" id="handlab"></p><div class="chips" id="hand"></div><div id="stack3"><div class="card"><div class="head"><p class="lab">Stack your own</p><button class="more" aria-expanded="false" aria-label="Stack your own touch effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden><div data-rows="tPush,tSwirl,tPart,tLight,tPaint,tSteer,tSlice,tHole,tLamp,tPrism,tShot"></div></div></div></div><div id="stackf" hidden><div class="card"><div class="head"><p class="lab">Stack your own</p><button class="more" aria-expanded="false" aria-label="Stack your own touch effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden><div data-rows="fSmear,fDrop,fTwist,fLens,fPort,fPaint,fShat,fMelt,fPlant,fPrism,fHole,fSlice,fShot"></div></div></div></div><p class="note" id="handnote" style="margin:0 0 8px"></p><div data-rows="flair"></div><p class="note" style="margin:0 0 8px">When nobody is touching it, the picture now and then makes a move that suits the world it’s in. Turn this down for a calmer picture.</p></div>
+    <div id="nebbox" hidden><p class="lab">Launch fires</p><div class="chips" data-pick="form"></div><p class="lab grp">Which 3D space</p><div class="chips" data-pick="vol"></div><p class="lab">Cloud shape</p><div class="chips" data-pick="cloud"></div><div data-rows="gas,stars,sights"></div><p class="note" style="margin:0 0 8px">Sights are planets, black holes, galaxies and pulsars.</p></div>
     <div data-rows="become,size,sides"></div>
   </div>
   <div class="page" id="p-fx" hidden>
@@ -160,8 +159,8 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
     <p class="lab grp">Hits it like a touch</p>
     <div data-mods="punch,shoot,rip,thr,mids,flowA"></div>
     <div data-rows="buzz" id="buzzrow"></div>
-    <p class="lab grp">An unseen hand</p><p class="note" style="margin:0 0 6px">These use the touch tools for you, whichever one your own finger is set to. Whirlpool, Carve, Torch and Paint need a 3D space.</p>
-    <div data-mods="hStir,hWhirl,hCarve,hGlow,hPaint"></div>
+    <p class="lab grp">An unseen hand</p><p class="note" style="margin:0 0 6px">These use the touch tools for you, whichever one your own finger is set to. In flat worlds, Whirlpool twists, Carve opens portals and Torch bulges. In 3D, Plant hangs lanterns.</p>
+    <div data-mods="hSeed,hSlice,hStir,hWhirl,hCarve,hGlow,hPaint"></div>
     <p class="lab grp">Drives the effects</p>
     <div data-mods="mir,hue,highs,det,glitch,traceA,line"></div>
     </div></div>
@@ -287,7 +286,7 @@ uniform vec2 uRes,uOff,uTouch;uniform float T,Z,uRot,uMix,uWarp,uSize,uSides,uMi
 float sp(float x){x=clamp(x,0.,1.)*15.;int i=int(x);return mix(uSpec[i],uSpec[min(i+1,15)],fract(x));}
 float tri(float x){return abs(fract(x)-.5)*2.;}
 
-uniform int A,B,uMode,uPre[3];uniform float uTrIn,uLines,uThick;uniform vec3 uPal[6];uniform vec3 uInkC,uHi;uniform sampler2D uPrev,uDisp;out vec4 o;
+uniform int A,B,uC,uMode,uPre[3];uniform vec4 uSpot[2];uniform sampler2D uMark;uniform float uMarkOn;uniform vec4 uSeed[6];uniform int uSeedW[6],uSeedN;uniform float uTrIn,uLines,uThick;uniform vec3 uPal[6];uniform vec3 uInkC,uHi;uniform sampler2D uPrev,uDisp;out vec4 o;
 
 // Every world returns: colour phase (one turn = whole palette), shade, ink, glow
 vec4 tunnel(vec2 p){
@@ -456,6 +455,7 @@ void main(){
  vec2 D=texture(uDisp,uv).xy*(1.-.5*uJel)*(1.-uSpace),p=P-D;
  p*=rot(uRot);
  vec2 nud=vec2(0);if(uDream>.01){vec3 wide=soft(uv,5);nud=uDream*.36*(vec2(wide.r-wide.b,lum(wide)-.45));}
+ vec4 mk=uMarkOn>.5?texture(uMark,uv):vec4(0);if(mk.z>.02){vec2 id=floor(P*8.+.5*sin(P.yx*9.));p+=(vec2(h1(id),h1(id+7.))-.5)*smoothstep(.02,.8,mk.z)*.42;} // glass, broken into shards
  float sz=uSize*(1.+.30*uPulse);if(uPre[0]!=2&&uPre[1]!=2&&uPre[2]!=2)p+=nud;
  for(int i=0;i<3;i++){int k=uPre[i]; // outermost first, in whatever order was chosen
   if(k==2){if(uMir>1.5){p=fold(p,uMir);p*=rot(T*.07);}p+=nud;}
@@ -477,6 +477,9 @@ void main(){
   else n=abs(fract(a.x*uStripes)-.5)*2.;
   float g=m*1.06-.03-n;w=g>0.?b:a;ci=g>0.?cb:ca;gCol=g>0.?gB:gA;float fg=fwidth(n)+1e-4;seam=(m>.005&&m<.995)?1.-smoothstep(1.5,2.8,abs(g)/fg):0.;if(fg>.3)seam=0.;}
  if(md==0||md>=4)gCol=(gA*ca*(1.-m)+gB*cb*m)/max(ca*(1.-m)+cb*m,1e-4);
+ float hole=0.,rim=0.;{int hw=-1;vec2 hp=p;if(uMarkOn>.5&&mk.x>.02){float pk=mk.x+(ns(P*8.+T*.25)-.5)*.22,fp=fwidth(pk)+1e-4;if(pk>.40){hw=uC;hp=p*1.1;}rim=1.-smoothstep(1.5,3.5,abs(pk-.40)/fp);}
+  for(int i=0;i<uSeedN;i++){vec2 d=P-uSeed[i].xy;float R=uSeed[i].z;if(R<.004||dot(d,d)>R*R*2.)continue;float l=length(d),e=l-R*(1.+.07*sin(atan(d.y,d.x)*5.+T*2.+uSeed[i].w)),pxl=m0/1.4;if(e<0.){hw=uSeedW[i];hp=d*rot(T*.35+uSeed[i].w)*(.52/R)*(1.-.45*l*l/(R*R));}rim=max(rim,1.-smoothstep(1.5,3.,abs(e)*m0*.9));}
+  if(hw>=0){w=world(hw,hp);ci=0.;hole=1.;}} // planted worlds and portals share one look-up
  w.x+=uPhase;
  float t=w.x*uStripes,x=fract(t)*6.;
  float fw=min(fwidth(t),fwidth(fract(t+.5)));fw=min(fw,fwidth(fract(t)))*6.+1e-4;
@@ -490,11 +493,13 @@ void main(){
  col=mix(col,uHi,clamp(w.w,0.,1.));
  float ink=max(max(line,clamp(w.z,0.,1.)*min(1.,.25+uInk*1.5)),seam*min(1.,uInk*2.));
  col=mix(col,uInkC,ink);
+ if(mk.y>.02){float g=mk.y+(ns(P*14.-T*.2)-.5)*.25,x=fract(mk.y*.55+T*.13+length(P)*.4)*6.;int i=int(x);col=mix(col,mix(mix(uPal[i],uPal[(i+1)%6],fract(x)),uHi,.15+.5*smoothstep(.75,1.,mk.y)),smoothstep(.16,.34,g));}col=mix(col,uHi,rim);
  // map lines drawn before the melt: contours of the world itself, which the loop then smears
  {float n=floor(2.+uLines*9.),v1=w.x*uStripes*n,f1=fw/6.*n,v2=lum(gCol)*(4.+uLines*22.)+T*.15,f2=fwidth(v2);if(uTrIn>.005){float v=ci>.5?v2:v1,f=(ci>.5?f2:f1)+.012,e=abs(fract(v)-.5),mj=step(.75,fract((floor(v)+.5)/4.)),ln=1.-smoothstep(uThick*2.4*(1.+mj),uThick*2.4*(1.+mj)+1.,(.5-e)/f);col=mix(col,mix(uInkC+col*.12,mix(col,uHi,.35+.4*mj),ln),uTrIn);}}
  // video feedback, keyed by colour band so echoes show through half the picture
  vec2 q=P*rot(-uDr)/(1.+uDz)-D*.05;
  q-=uWarp*.0035*vec2(sin(P.y*9.+T),cos(P.x*9.-T));
+ for(int i=0;i<2;i++){if(abs(uSpot[i].z)+abs(uSpot[i].w)<.002)continue;vec2 d=q-uSpot[i].xy;float g=exp(-dot(d,d)*9.)*uStep;d=d*rot(uSpot[i].z*g*.022)/(1.+uSpot[i].w*g*.010);q=uSpot[i].xy+d;}q.y+=mk.w*.0045*uStep;
  float fl=length(uFlow);if(fl>1e-5)q-=uFlow*(1.-.55*uCurl)+eddy(P)*uCurl*fl*.9;
  vec2 pv=((q+uOff)*m0)/uRes+.5;
  float in_=step(0.,pv.x)*step(pv.x,1.)*step(0.,pv.y)*step(pv.y,1.);if(fl>1e-5){pv=1.-abs(1.-abs(pv));in_=1.;}
@@ -542,7 +547,7 @@ void main(){
   vec2 mu=1.-abs(1.-abs(uv-mv*px*uStep*uSlide*2.2));vec3 mc=textureLod(uPrev,mu,0.).rgb;
   mc=hue(mc,uHue*2.);k=max(k,uMosh*.72*(1.-held));
   old=mix(mix(old,textureLod(uPrev,pv,0.).rgb,.5),mc,held);k=mix(k,1.-.006*uStep,held);in_=1.;}
- k=max(k,min(.965-.16*uClear,fl*190.));k*=1.-uLive;k=max(k,uHold);k*=in_;if(uCamWin>.5){vec2 hf=.5*uRes/m0,wq=abs(P)/hf;float mxw=max(wq.x,wq.y),win=smoothstep(.44,.45,mxw),fr=win*smoothstep(.475,.465,mxw);vec2 iq=P*rot(.05*sin(T*.5))*.74;vec3 in2=textureLod(uPrev,((iq+uOff)*m0)/uRes+.5,0.).rgb;in2=hue(in2,.10);col=mix(col,mix(in2,uHi,fr),win);k*=1.-win;}
+ k=max(k,min(.965-.16*uClear,fl*190.));k*=1.-uLive;k=mix(k,.988,smoothstep(.08,.6,mk.w));k*=(1.-.9*smoothstep(.12,.4,mk.y))*(1.-.7*hole)*(1.-.75*smoothstep(.05,.5,mk.z))*(1.-rim);k=max(k,uHold);k*=in_;if(uCamWin>.5){vec2 hf=.5*uRes/m0,wq=abs(P)/hf;float mxw=max(wq.x,wq.y),win=smoothstep(.44,.45,mxw),fr=win*smoothstep(.475,.465,mxw);vec2 iq=P*rot(.05*sin(T*.5))*.74;vec3 in2=textureLod(uPrev,((iq+uOff)*m0)/uRes+.5,0.).rgb;in2=hue(in2,.10);col=mix(col,mix(in2,uHi,fr),win);k*=1.-win;}
  // a half-step of noise, so slow changes are never rounded away and left stuck
  float di=h1(gl_FragCoord.xy+fract(T*7.3)*311.)+h1(gl_FragCoord.yx+fract(T*3.1)*173.)-1.;
  o=vec4(clamp(mix(col,old,k)+di/255.,0.,1.),1);
@@ -558,6 +563,7 @@ vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3
 uniform sampler2D uA,uB;uniform vec3 uBoxO;uniform int uStir,uSn;uniform vec4 uFin,uShot[6];uniform vec3 uShotV[6];uniform float uShotH[6];
 uniform mediump sampler3D uVol;uniform int uBn;uniform float uFine,uGas;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
 uniform vec3 uRo,uPal[6],uInkC,uHi;uniform mat3 uCam;uniform vec4 uBoom[3];uniform float uSpec[16],uCut,uTurb;uniform sampler2D uOld2;uniform int uScene;uniform float uLamp;float spec(float x){x=clamp(x,0.,1.)*15.;int i=int(x);return mix(uSpec[i],uSpec[min(i+1,15)],fract(x));}
+uniform vec4 uVH,uVC[2],uLp[4];uniform float uVO[2],uLh[4];uniform int uLn;
 uniform vec3 uWind;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
 // wind carries the whole cloud along; turbulence folds it slowly into itself
 vec3 blow(vec3 p){p+=uWind;if(uTurb>.01)p+=(texture(uVol,p*.045+vec3(0,T*.006,T*.004)).xyz-.5)*uTurb*2.6;return p;}
@@ -605,10 +611,17 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
  vec3 lp[3];float li[3];vec3 lc[3];bool seen[3];
  for(int i=0;i<3;i++){float k=cz+float(i)+.5,h=h1(vec2(k,3.)),g=h1(vec2(k,9.));lp[i]=way3(k*3.5+1.2)+vec3(cos(h*TAU),sin(h*TAU),0.)*(.9+1.2*g);
   li[i]=uLamp*(.55+.9*g)*(1.+uGlow*.9+1.1*uSpec[int(h*15.)]*uGlow);lc[i]=mix(ramp(g*.9+h),uHi,.45);seen[i]=false;}
- for(int s=0;s<uSteps;s++){float dt=(.075+.055*t)*mix(1.,.80,clamp((uFine-1.)*1.5,0.,1.));if(cutC.a<0.&&t*rd_z>uCut)cutC=vec4(C,tr);vec3 p=uRo+rd*(t+dt*ji);
+ vec3 bv=vec3(0),bo=vec3(0);float ph=0.;const vec3 DN=vec3(.2325,.9300,.2848),DX=vec3(.9700,-.2425,0.);
+ for(int s=0;s<uSteps;s++){float dt=(.075+.055*t)*mix(1.,.80,clamp((uFine-1.)*1.5,0.,1.));if(cutC.a<0.&&t*rd_z>uCut)cutC=vec4(C,tr);vec3 p=uRo+rd*(t+dt*ji)+bo;
+  if(uVH.w>.01){ // light really bends round the black hole; its disc is caught as the ray crosses the plane
+   vec3 g=uVH.xyz-p;float r2=dot(g,g),rh=.17*sqrt(uVH.w),ht=dot(g,DN);if(r2<rh*rh){tr=0.;break;}
+   if(s>0&&ht*ph<0.){vec3 dq=g-DN*ht;float rr=length(dq)/rh,an=atan(dot(dq,DX),dot(dq,cross(DN,DX)));float br=smoothstep(1.25,1.7,rr)*smoothstep(5.2,2.2,rr)*(.55+.45*sin(an*3.-rr*5.+T*5.))*(1.+.55*sin(an+.6))*min(uVH.w,1.2);C+=tr*mix(ramp(rr*.16+uPh),uHi,smoothstep(2.6,1.3,rr)*.8)*br*3.4;tr*=1.-.7*min(br,1.);}
+   ph=ht;float ac=uVH.w*.10/(r2+.03);bv+=g/sqrt(r2+1e-4)*ac*dt;bo+=bv*dt;}
   float part=0.,rim=0.;
   // gas is looked up where it came from, so whatever your finger moved stays moved
   float dye=0.,sped=0.;if(uStir==1){vec3 bq=(p-uBoxO)/BOX;vec4 sa=air(uA,bq),sb=air(uB,bq);p-=sb.xyz;part=sb.w;dye=sa.w;sped=length(sa.xyz);float tw=min(sped*.05+length(sb.xyz)*.11,.20);if(tw>.01)p+=(texture(uVol,p*.42+vec3(0.,T*.012,0.)).xyz-.5)*tw*2.4;}
+  float gap=1.,edge=0.;for(int i=0;i<2;i++){float o_=uVO[i];if(o_<.004)continue; // a cut: the two halves stand apart, with glowing walls
+   float sd=dot(p,uVC[i].xyz)-uVC[i].w,wv=o_*(.45+.42*t)*(1.+.5*(texture(uVol,p*.35).g-.5));gap*=smoothstep(wv*.70,wv,abs(sd));edge=max(edge,exp(-pow((abs(sd)-wv)*11.,2.))*min(o_*4.,1.)*smoothstep(.9,2.6,t));p-=uVC[i].xyz*sign(sd)*min(wv,abs(sd));}
   float open=(1.-min(part,.96))*smoothstep(.45,1.35,length(p.xy-way3(p.z).xy)+max(t-2.2,0.)*.28);
   vec3 em=vec3(0),g=vec3(0);float d=0.,mo=0.,lit=.5,away=smoothstep(1.,9.,t);
   if(uPatK>.01){mo=mold(p);if(mo>.03){ // lit from one side: a second look toward the light finds which face this is
@@ -631,6 +644,7 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
     em=mix(uInkC*.25,uPal[0],smoothstep(.02,.30,heat));em=mix(em,uPal[2],smoothstep(.22,.55,heat));em=mix(em,uPal[3],smoothstep(.45,.80,heat));em=mix(em,mix(uPal[4],uHi,.5),smoothstep(.75,1.15,heat));em*=heat*1.5+.04;d*=.75;}
   }
   if(uPatK>.01&&(uScene==1||uScene==2)){float k=mo*uPatK*open;vec3 mc=mix(ramp(p.z*.06+uPh+.2),uHi,.18);em=em*(1.-.45*uPatK)+mc*k*(.30+1.1*lit)*(.9+.9*uGlow);d=d*(1.-.5*uPatK)+k*.30;}
+  d*=gap;em*=gap;if(edge>.02)d+=edge*.06*(uScene==4?.3:1.);
   // a beat sends a bright shell outward
   float sh=0.;for(int i=0;i<uBn;i++){float a=uBoom[i].w;float R=(1.-a)*3.4;float e=(length(p-uBoom[i].xyz)-R)*5.;sh+=a*exp(-e*e);}
   d+=dye*dye/(dye*dye+.12)*(uScene==4?.9:.42)*(1.-.6*float(uScene==1||uScene==2));if(d>.004||sh>.02||uScene==2){
@@ -641,6 +655,8 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
    L+=uScene>0?vec3(0):mix(base,uHi,.5)*g.y*(.28+.35*uGlow)*(.3+d);}
    for(int i=0;i<uBn;i++){vec3 v=uBoom[i].xyz-p;float a=uBoom[i].w*uBoom[i].w*.5/(.16+dot(v,v)*1.8);L+=mix(base,uHi,.45)*a*float(uScene!=3&&uScene!=4);em+=mix(ramp(.5+uPh),uHi,.3)*a*(uScene==1?.03:uScene==2?.12:0.);}
    for(int i=0;i<uSn;i++){vec3 v=uShot[i].xyz-p;float a=uShot[i].w*.20/(.05+dot(v,v)*2.2)*smoothstep(.3,1.6,length(uShot[i].xyz-uRo));vec3 k=mix(ramp(uShotH[i]),uHi,.45);L+=mix(base,k,.6)*a*float(uScene!=4);em+=k*a*(uScene==1?.018:uScene==2?.06:uScene==5?.16:0.);}
+   if(edge>.02&&uScene!=4){vec3 k=mix(ramp(.08+uPh+p.z*.05),uHi,.45);L+=k*edge*.75;em+=k*edge*.22;}
+   for(int i=0;i<uLn;i++){vec3 v=uLp[i].xyz-p;float a=uLp[i].w*.52/(.09+dot(v,v)*1.5);vec3 k=mix(ramp(uLh[i]),uHi,.35);if(uScene==4)L=mix(L,k*.9,min(a*.5,.8));else L+=mix(base,k,.65)*a;em+=k*a*(uScene==1?.05:uScene==2?.10:uScene==5?.16:0.);}
    // light in your hand, colour you have painted, and a faint glow where gas is moving fast
    {vec3 v=uFin.xyz-p;float a=uFin.w/(.20+dot(v,v)*1.3)/(1.+dye*1.5);vec3 k=uScene==0||uScene==3?base:em;L+=mix(k,uHi,.35)*a*1.5;em+=(em*.9+mix(ramp(.6+uPh),uHi,.5)*.10)*a;}
    float dk=dye*dye/(dye*dye+.12);vec3 pc=mix(ramp(.25+uPh+T*.05+length(p-uRo)*.07),uHi,.10+.25*smoothstep(.8,1.7,dye));L=mix(L,pc*(uScene==4?.9:2.3),dk*.92);em+=pc*dk*1.1;L+=mix(base,uHi,.4)*min(sped*.05,.25)*float(uScene!=4);if(uScene!=3&&uScene!=4)L+=mix(ramp(g.z+.5),uHi,.35)*sh*.7;
@@ -650,6 +666,7 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
    float al=1.-exp(-(d*6.2+sh*.16)*dt);if(uScene==1||uScene==2)C+=tr*em*dt*1.5;else C+=tr*al*L*1.25;tr*=1.-al;
   }
   for(int i=0;i<uSn;i++)for(int j=0;j<7;j++){vec3 v=uShot[i].xyz-uShotV[i]*float(j)*.0075-uRo;float tt=dot(v,rd);if(tt>=t&&tt<t+dt){float b2=dot(v,v)-tt*tt,k=uShot[i].w*(1.-.135*float(j)),w=.0005+.0010*k;C+=tr*(j==0?mix(ramp(uShotH[i]),uHi,.75):ramp(uShotH[i]))*k*(j==0?2.6:.9)*w/(b2+w*.55)*(uScene==4?.5:1.);}}
+  for(int i=0;i<uLn;i++){vec3 v=uLp[i].xyz-uRo-bo;float tt=dot(v,rd);if(tt>=t&&tt<t+dt){float b2=dot(v,v)-tt*tt,w=uLp[i].w;C+=tr*mix(ramp(uLh[i]),uHi,.65)*w*(.0060/(b2+.0016)+.12*exp(-b2*20.))*(uScene==4?.35:1.);}}
   for(int i=0;i<3;i++)if(!seen[i]&&dot(lp[i]-uRo,rd)<t){seen[i]=true;vec3 v=lp[i]-uRo;float b=length(v-rd*dot(v,rd));C+=dot(v,rd)>0.?tr*lc[i]*li[i]*(.0016/(b*b+.004)+.075*exp(-b*b*3.2)):vec3(0);}
   t+=d>.004||sh>.02?dt:dt*1.45;if(tr<.03||t>13.)break;}
  if(cutC.a<0.)cutC=vec4(C,tr);vec4 now=vec4(C*.25,tr),now2=vec4(cutC.rgb*.25,cutC.a);
@@ -664,7 +681,7 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
 const vec3 BOX=vec3(7.,7.,8.);
 vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return vec4(0);float z=clamp(q.z*32.-.5,0.,31.),z0=floor(z),z1=min(z0+1.,31.);vec2 c=clamp(q.xy*32.,.5,31.5)/32.;
  return mix(textureLod(S,(vec2(mod(z0,8.),floor(z0/8.))+c)/vec2(8,4),0.),textureLod(S,(vec2(mod(z1,8.),floor(z1/8.))+c)/vec2(8,4),0.),z-z0);}
-uniform sampler2D uA,uB;uniform vec3 uOrg,uOld,uRo,uRay,uVel;uniform float uTm,uDown,uPush,uSwirl,uPart,uPaint,uHoldF,uDt,uSpeed;uniform vec4 uBoom[3],uShot[6];uniform vec3 uShotV[6];uniform int uBn,uSn;
+uniform sampler2D uA,uB;uniform vec3 uOrg,uOld,uRo,uRay,uVel;uniform vec4 uVH;uniform float uTm,uDown,uPush,uSwirl,uPart,uPaint,uHoldF,uDt,uSpeed;uniform vec4 uBoom[3],uShot[6];uniform vec3 uShotV[6];uniform int uBn,uSn;
 layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
 void main(){ivec2 c=ivec2(gl_FragCoord.xy),tl=c/32;vec3 w=uOrg+(vec3(vec2(c-tl*32),float(tl.y*8+tl.x))+.5)/32.*BOX,q=(w-uOld)/BOX,e=vec3(1./32.,0,0);
  vec3 back=q-air(uA,q).xyz*uDt/BOX;vec4 a=air(uA,back),b=air(uB,back);
@@ -676,6 +693,7 @@ void main(){ivec2 c=ivec2(gl_FragCoord.xy),tl=c/32;vec3 w=uOrg+(vec3(vec2(c-tl*3
   a.xyz+=(uVel*tc*1.25-a.xyz)*g*min(1.,uPush*uDt*16.)*step(.02,uPush);
   a.xyz+=cross(uRay,n)*g*uSwirl*uDt*13.;a.xyz+=n*g*(uPart*9.-uHoldF*34.)*uDt;
   {float pr=max(.20,.075*tc);a.w+=uDown*exp(-dot(d,d)/(pr*pr))*uPaint*uDt*(6.5+13.*uSpeed)*smoothstep(1.9,2.7,t)*smoothstep(5.4,4.2,t);}b.w+=g*uPart*uDt*3.5;}
+ if(uVH.w>.01){vec3 d=uVH.xyz-w;float l=length(d)+.12;a.xyz+=(d/l*8.+cross(vec3(.2325,.93,.2848),d/l)*11.)*exp(-l*l*.8)*uVH.w*uDt;}
  for(int i=0;i<uBn;i++){vec3 v=w-uBoom[i].xyz;float l=length(v)+.05,k=(l-(1.-uBoom[i].w)*3.4)*1.5;a.xyz+=v/l*exp(-k*k)*uBoom[i].w*uBoom[i].w*uDt*46.;}
  for(int i=0;i<uSn;i++){ // closest point on the stretch it covered this frame, so fast shots never skip cells
   vec3 v=uShotV[i],st=v*uDt*1.6,d0=w-uShot[i].xyz+st;float h=clamp(dot(d0,st)/(dot(st,st)+1e-5),0.,1.);vec3 d=d0-st*h;float R=.24+.20*uShot[i].w,g=exp(-dot(d,d)/(R*R)),wide=exp(-dot(d,d)/(R*R*5.));vec3 n=normalize(v+1e-4);
@@ -700,6 +718,15 @@ void main(){vec2 u=gl_FragCoord.xy/uRes,e=1.5/uRes;vec4 was=texture(uOld,u);vec3
  o=vec4(mix(was.rgb,c,min(1.,uDt*(uFar>.5?11.:20.))),a);}
 </script>
 
+<script id="mark" type="x-shader">
+// What a finger has left on a flat world: x portal, y paint, z shattered, w melting. It creeps a little and fades.
+uniform sampler2D uOld;uniform vec2 uRes,uOff;uniform float T,uDt;uniform vec4 uB[2],uS[2];out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy/uRes,P=(gl_FragCoord.xy-.5*uRes)/min(uRes.x,uRes.y)-uOff;
+ vec4 a=texture(uOld,uv+(vec2(ns(P*6.+T*.3),ns(P*6.+9.-T*.3))-.5)*uDt*.10+vec2(0.,uDt*.02*texture(uOld,uv).w));a*=exp(-uDt*vec4(.42,.38,1.0,.32));
+ for(int i=0;i<2;i++){vec2 st=uB[i].xy-uB[i].zw,d=P-uB[i].zw;d-=st*clamp(dot(d,st)/(dot(st,st)+1e-6),0.,1.);float l=dot(d,d);a=max(a,uS[i]*vec4(exp(-l*42.),exp(-l*95.),exp(-l*48.),exp(-l*40.)));}
+ o=a;}
+</script>
+
 <script id="push" type="x-shader">
 // A springy skin: xy = how far it is pulled, zw = how fast it moves. Always stepped at a fixed 1/60 s, whatever the
 // screen's frame rate, with wave speed well under the stable limit, inner friction that kills grid-sized wiggles,
@@ -719,7 +746,7 @@ void main(){const float H=1./60.;vec2 uv=gl_FragCoord.xy/uRes,px=1./uRes;vec4 s=
 </script>
 
 <script id="screen" type="x-shader">
-uniform sampler2D uTex;uniform vec2 uRes;uniform float T,uTape,uTrace,uLines,uThick,uRip,uThr,uFr,uShock;uniform vec3 uInkC,uHi;uniform vec2 uOff;uniform float uHist[32],uJel,uMir,uWarp,uScat,uSpread,uGrain,uOrdK;uniform int uPA[3],uPB[3];uniform sampler2D uDisp;
+uniform sampler2D uTex;uniform vec2 uRes;uniform float T,uTape,uTrace,uLines,uThick,uRip,uThr,uFr,uShock;uniform vec3 uInkC,uHi;uniform vec2 uOff;uniform float uHist[32],uJel,uMir,uWarp,uScat,uSpread,uGrain,uOrdK;uniform int uPA[3],uPB[3];uniform vec4 uSpot[2],uCutL[2];uniform vec2 uToy[2];uniform float uCutO[2];uniform sampler2D uDisp;
 float hist(float x){x=clamp(x,0.,30.99);int i=int(x);return mix(uHist[i],uHist[i+1],fract(x));}out vec4 o;
 // effects placed after the melt bend the finished picture instead of the world it grows from
 vec2 post(vec2 uv,int s[3]){if(s[0]<0&&s[1]<0&&s[2]<0)return uv;float m0=min(uRes.x,uRes.y);vec2 q=(uv-.5)*uRes/m0-uOff;
@@ -733,12 +760,18 @@ vec3 look(vec2 uv,float s){
   vec3 lc=mix(b1,uHi,.25+.45*maj);vec3 map_=mix(uInkC+b2*.10,lc,ln);
   vec3 over=mix(c,uInkC,ln*.85);c=uTrace<.5?mix(c,over,uTrace*2.):mix(over,map_,uTrace*2.-1.);}
  return c;}
-void main(){vec2 uv=gl_FragCoord.xy/uRes;
+void main(){vec2 uv=gl_FragCoord.xy/uRes;float dark=0.,lit=0.;
  // rings of sound run outward from the centre, newest in the middle; throb swells the whole frame
  {float m0=min(uRes.x,uRes.y);vec2 q=(gl_FragCoord.xy-.5*uRes)/m0-uOff;float rr=length(q)+1e-4,x=rr*26.-1.+uFr;
   float h=hist(x),sl=hist(x+1.)-hist(x-1.);vec2 dir=q/rr;
   q-=dir*(h*.075+sl*.05)*uRip*smoothstep(0.,.12,rr)*(1.-.45*smoothstep(.4,1.2,rr));
   q-=texture(uDisp,uv).xy*uJel*.85;
+#ifdef TOYS
+  for(int i=0;i<2;i++){if(abs(uSpot[i].z)+abs(uSpot[i].w)<.002)continue;vec2 d=q-uSpot[i].xy;float l=dot(d,d),g=exp(-l*7.);d=d*rot(uSpot[i].z*g)/(1.+uSpot[i].w*g);q=uSpot[i].xy+d;} // twisted or bulging under a finger
+  for(int i=0;i<2;i++){vec2 d=q-uSpot[i].xy;float l=length(d),pr=uToy[i].x,hl=uToy[i].y;if(pr>.02){float R=.25*pr;if(l<R)q=uSpot[i].xy+fold(d*rot(T*.35),5.)*(.55+.45*l/R)*rot(-T*.2);lit=max(lit,1.-smoothstep(1.5,3.5,abs(l-R)*m0*.9));}
+   if(hl>.02){q=uSpot[i].xy+d*rot(hl*.11/(l+.05))*(1.+hl*.022/(l*l+.012));dark=max(dark,smoothstep(.060,.050,l/sqrt(hl)));lit=max(lit,min(1.,hl)*exp(-pow((l/sqrt(hl)-.068)*95.,2.)));}}
+  for(int i=0;i<2;i++){float o=uCutO[i];if(abs(o)<.0015)continue;vec2 n=uCutL[i].zw;float sd=dot(q-uCutL[i].xy,n);q-=vec2(n.y,-n.x)*o*sign(sd);dark=max(dark,1.-smoothstep(abs(o)*.07,abs(o)*.07+.004,abs(sd)));}
+#endif
   q/=1.+.30*uThr;q+=vec2(-dir.y,dir.x)*uThr*.035*sin(rr*9.);
   uv=((q+uOff)*m0+.5*uRes)/uRes;uv=1.-abs(1.-abs(uv));}
  float y=uv.y,tp=uTape;
@@ -746,7 +779,7 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;
  float j=(ns(vec2(y*90.,T*9.))-.5)*.012+(ns(vec2(y*7.,T*2.))-.5)*.06*roll+step(.93,h1(vec2(floor(y*34.),floor(T*5.))))*(h1(vec2(floor(y*34.),9.))-.5)*.16*tp;
  uv.x=clamp(uv.x+j*tp,.001,.999);float s=.011*tp+.02*tp*roll;
  vec3 c=look(post(uv,uPA),s);if(uOrdK<.999)c=mix(look(post(uv,uPB),s),c,uOrdK);
- c*=1.-.16*tp*(.5+.5*sin(gl_FragCoord.y*2.1));
+c=mix(mix(c,uInkC*.4,dark),uHi,lit);c*=1.-.16*tp*(.5+.5*sin(gl_FragCoord.y*2.1));
  c+=(h1(gl_FragCoord.xy+fract(T)*91.)-.5)*(.035+.12*tp);
  o=vec4(c,1);}
 </script>
@@ -769,7 +802,8 @@ const PALS=[
  ['Two inks','#ff4d2e','#fff0d2','#ff4d2e','#1243c4','#fff0d2','#1243c4','#0b1440','#fffaf0']];
 // the order effects run in: 0 wobble, 1 scatter, 2 mirrors, 3 the melt (feeds itself, echo, datamosh, flow), 4 map lines
 const PERM=(()=>{const o=[],go=(a,l)=>{if(!l.length)o.push(a);l.forEach((x,i)=>go([...a,x],[...l.slice(0,i),...l.slice(i+1)]))};go([],[0,1,2,3,4]);return o})(),ORD=c=>PERM.findIndex(p=>p.join('')===c),OPN=['Wobble','Scatter','Mirrors','The melt','Map lines'];
-const DEF={camCol:['True colour',0,1,.001,.25],camLn:['Outlines',0,1,.001,.35],camHand:['Movement stirs',0,1,.001,.6],
+const DEF={tSlice:['Slice',0,1,.001,0],tHole:['Black hole',0,1,.001,0],tLamp:['Lanterns',0,1,.001,0],tPrism:['Prism',0,1,.001,0],fSmear:['Smear',0,1,.001,1],fTwist:['Twist',0,1,.001,0],fLens:['Bulge',0,1,.001,0],fPort:['Portal',0,1,.001,0],fPaint:['Paint',0,1,.001,0],fShat:['Shatter',0,1,.001,0],fMelt:['Melt',0,1,.001,0],fDrop:['Ripple',0,1,.001,0],fShot:['Launch',0,1,.001,0],fPlant:['Plant',0,1,.001,0],fPrism:['Prism',0,1,.001,0],fHole:['Black hole',0,1,.001,0],fSlice:['Slice',0,1,.001,0],hSeed:['Plant',0,1,.001,0],s_hSeed:['Plant trigger',0,4,1,3],hSlice:['Slice',0,1,.001,0],s_hSlice:['Slice trigger',0,4,1,3],flair:['Moves by itself',0,1,.001,.4],
+ camCol:['True colour',0,1,.001,.25],camLn:['Outlines',0,1,.001,.35],camHand:['Movement stirs',0,1,.001,.6],
  pilot:['Autopilot',0,1,1,0],pSet:['Settings',0,1,1,1],pOrd:['Order',0,1,1,1],pFx:['Effects',0,1,1,1],pMove:['3D moves',0,1,1,1],pPal:['Colours',0,1,1,1],pWorld:['Worlds',0,1,1,0],pLook:['Looks',0,1,1,0],pEvery:['Change every',4,60,1,14],pFar:['How far',0,1,.001,.45],rt:['Routine',0,99,1,0],rs:['Seed',0,999999,1,0],rj:['Jump',0,999999,1,0],
  hStir:['Stir',0,1,.001,0],s_hStir:['Stir trigger',0,4,1,4],hWhirl:['Whirlpool',0,1,.001,0],s_hWhirl:['Whirlpool trigger',0,4,1,0],hCarve:['Carve',0,1,.001,0],s_hCarve:['Carve trigger',0,4,1,3],hGlow:['Torch',0,1,.001,0],s_hGlow:['Torch trigger',0,4,1,1],hPaint:['Paint',0,1,.001,0],s_hPaint:['Paint trigger',0,4,1,2],
  dream:['Feeds itself',0,1,.001,0],detail:['Hallucinate',0,1,.001,.5],noise:['Half-formed',0,1,.001,.3],become:['Rate of change',0,1,.001,0],mosh:['Datamosh',0,1,.001,0],block:['Block size',0,1,.001,.5],slide:['Slide',0,1,.001,.5],
@@ -779,9 +813,9 @@ const DEF={camCol:['True colour',0,1,.001,.25],camLn:['Outlines',0,1,.001,.35],c
  mirrors:['Mirrors',1,12,1,1],sides:['Sides',3,12,1,7],size:['Size',.4,2.2,.001,1],mix:['Mix',0,1,.001,0],echo:['Echo',0,1,.001,0],
  drift:['Colour drift',0,1,.001,.12],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.15],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,0],power:['Strength',0,2,.001,1],sens:['Sensitivity',0,1,.001,.55],smooth:['Snappy / smooth',0,1,.001,.25],
  shape:['Reshape',0,1,.001,.65],s_shape:['Reshape trigger',0,4,1,0],speedA:['Speed up',0,1,.001,0],s_speedA:['Speed up trigger',0,4,1,4],beat:['Zoom surge',0,1,.001,.3],s_beat:['Zoom surge trigger',0,4,1,0],spinA:['Spin kick',0,1,.001,0],s_spinA:['Spin kick trigger',0,4,1,3],swap:['Change world',0,1,.001,0],s_swap:['Change world trigger',0,4,1,3],punch:['Punches',0,1,.001,.6],s_punch:['Punches trigger',0,4,1,3],buzz:['Phone buzz',0,1,.001,.6],shoot:['Fire shots',0,1,.001,0],s_shoot:['Fire shots trigger',0,4,1,3],gate:['Only move with sound',0,1,.001,0],s_gate:['Only move with sound trigger',0,4,1,4],mir:['Switch mirrors',0,1,.001,0],s_mir:['Switch mirrors trigger',0,4,1,3],traceA:['Map lines',0,1,.001,0],s_traceA:['Map lines trigger',0,4,1,3],rip:['Ripples',0,1,.001,.25],s_rip:['Ripples trigger',0,4,1,0],thr:['Throb',0,1,.001,.2],s_thr:['Throb trigger',0,4,1,3],mids:['Bend',0,1,.001,0],s_mids:['Bend trigger',0,4,1,1],flowA:['Push flow',0,1,.001,0],s_flowA:['Push flow trigger',0,4,1,1],hue:['Shift colour',0,1,.001,.25],s_hue:['Shift colour trigger',0,4,1,1],highs:['Sparkle',0,1,.001,0],s_highs:['Sparkle trigger',0,4,1,2],det:['Detail',0,1,.001,0],s_det:['Detail trigger',0,4,1,2],glitch:['Glitch',0,1,.001,0],s_glitch:['Glitch trigger',0,4,1,3],line:['Ink lines',0,1,.001,.3],s_line:['Ink lines trigger',0,4,1,2]};
-const HANDS=['hStir','hWhirl','hCarve','hGlow','hPaint'],PILOT=['pilot','pSet','pOrd','pFx','pMove','pPal','pWorld','pLook','pEvery','pFar','rt','rs','rj'],MODS=[...HANDS,'shoot', 'gate', 'mir', 'traceA', 'punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', 'mids', 'flowA', 'hue', 'highs', 'det', 'glitch', 'line'];
+const HANDS=['hSeed','hSlice','hStir','hWhirl','hCarve','hGlow','hPaint'],PILOT=['pilot','pSet','pOrd','pFx','pMove','pPal','pWorld','pLook','pEvery','pFar','rt','rs','rj'],MODS=[...HANDS,'shoot', 'gate', 'mir', 'traceA', 'punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', 'mids', 'flowA', 'hue', 'highs', 'det', 'glitch', 'line'];
 // sound settings belong to the room you're in, so picking a look or shuffling leaves them alone
-const TCH=['tPush','tSwirl','tPart','tLight','tPaint','tSteer','tShot'],AUD=[...TCH,...PILOT,'form','camMode','camHand','buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
+const FTC=['fSmear','fTwist','fLens','fPort','fPaint','fShat','fMelt','fDrop','fShot','fPlant','fPrism','fHole','fSlice'],TCH=['tPush','tSwirl','tPart','tLight','tPaint','tSteer','tShot','tSlice','tHole','tLamp','tPrism'],AUD=[...TCH,...FTC,'flair',...PILOT,'form','camMode','camHand','buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
 const L=(name,a,b,mode,pal,o)=>({name,a,b,mode,pal,...o});
 const LOOKS=[
  L('Fever dream',2,4,5,0,{g:2,dream:.74,detail:.7,noise:.42,become:.45,mix:.3,echo:.2,flow:.4,dir:200,curl:.6,zoom:.3,spin:.06,soft:.7,ink:.18,warp:.35,wander:.3,clear:.1}),
@@ -935,14 +969,20 @@ const REACT=[['All-round','A bit of everything',null],
  ['Whirlpools','Bass winds it into spirals',{hWhirl:1,hStir:.35,hGlow:.35,s_hGlow:0,smooth:.3}],
  ['Glow worm','A light follows the tune',{hGlow:1,hPaint:.7,s_hPaint:1,smooth:.35}],
  ['Blast mining','Hits carve holes through it',{hCarve:1,shoot:.6,punch:.5,smooth:.15}],
+ ['Garden','Beats plant worlds or lanterns',{hSeed:1,shape:.35,smooth:.2}],
+ ['Sword fight','Beats slice the picture',{hSlice:1,punch:.3,smooth:.15}],
  ['Conductor','Stands still until it hears you',{gate:1,shape:.6,beat:.35,smooth:.3}]];
 // touch tools for the 3D spaces: one tap sets the whole stack
-const HAND=[['A bit of all',null],['Stir',{tPush:1,tSwirl:.15}],['Whirlpool',{tSwirl:1,tPush:.25,tLight:.3}],['Carve',{tPart:1,tPush:.3,tLight:.35}],['Torch',{tLight:1}],['Paint',{tPaint:1,tPush:.55}],['Comet',{tPush:.8,tPaint:.7,tLight:.4,tSwirl:.3}],['Launch',{tShot:.8,tLight:.15}],['Fly',{tSteer:1,tLight:.2}]];
-const handSet=i=>{const h=HOME(),q=HAND[i][1],n={};for(const k of TCH)n[k]=q?q[k]??0:h[k];return n};
-const handNow=()=>HAND.findIndex((_,i)=>{const q=handSet(i);return TCH.every(k=>Math.abs(P[k]-q[k])<.002)});
-HAND.forEach(([n],i)=>{for(const box of['hand','handbar']){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();Object.assign(P,handSet(i));buzz(10);sync();if(box==='handbar')$('handbar').hidden=true};$(box).append(b)}});
+const HAND=[['A bit of all',null],['Stir',{tPush:1,tSwirl:.15}],['Whirlpool',{tSwirl:1,tPush:.25,tLight:.3}],['Carve',{tPart:1,tPush:.3,tLight:.35}],['Torch',{tLight:1}],['Paint',{tPaint:1,tPush:.55}],['Comet',{tPush:.8,tPaint:.7,tLight:.4,tSwirl:.3}],['Slice',{tSlice:1}],['Black hole',{tHole:1}],['Lanterns',{tLamp:1}],['Prism',{tPrism:1}],['Launch',{tShot:.8,tLight:.15}],['Fly',{tSteer:1,tLight:.2}]];
+const HANDF=[['Smear',{fSmear:1}],['Ripple',{fDrop:1,fSmear:.35}],['Twist',{fTwist:1,fSmear:.1}],['Bulge',{fLens:1}],['Portal',{fPort:1,fSmear:.15}],['Paint',{fPaint:1,fSmear:.5}],['Shatter',{fShat:1}],['Melt',{fMelt:1,fSmear:.8}],['Plant',{fPlant:1}],['Prism',{fPrism:1}],['Black hole',{fHole:1}],['Slice',{fSlice:1}],['Launch',{fShot:1}],['A bit of all',{fSmear:.7,fTwist:.3,fDrop:.4,fPaint:.25}]];
+// the tools on offer follow the world you're actually in, even when Autopilot or the TV changed it
+let live3=null;const in3=()=>(role==='remote'&&!P.pilot?null:live3)??(P.a===6||P.b===6&&P.mix>.5);
+const handSet=(i,d3=in3())=>{const q=(d3?HAND:HANDF)[i][1],h=HOME(),n={};for(const k of d3?TCH:FTC)n[k]=q?q[k]??0:h[k];return n};
+const handNow=()=>{const d3=in3();return(d3?HAND:HANDF).findIndex((_,i)=>{const q=handSet(i,d3);return Object.keys(q).every(k=>Math.abs(P[k]-q[k])<.002)})};
+const drawHand=()=>{const d3=in3();if(drawHand.was===d3)return;drawHand.was=d3;for(const box of['hand','handbar']){$(box).textContent='';(d3?HAND:HANDF).forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();Object.assign(P,handSet(i,d3));buzz(10);sync();if(box==='handbar')$('handbar').hidden=true};$(box).append(b)})}
+ $('stack3').hidden=!d3;$('stackf').hidden=d3;note('handlab',d3?'What your finger does in 3D':'What your finger does in flat worlds');note('handnote',d3?'Hold still to gather gas, then let go to burst it. Tap for a puff. Slice: swipe right across. Black hole: hold, then let go. Lanterns: tap to hang a light. Launch: tap to fire, hold to charge, or drag to spray. With two fingers, drag to look around, pinch to fly and twist to roll.':'Hold longer to twist or bulge further, then let go and it springs back. Portal opens onto your second world. With Plant, tap to grow a little world, or hold for a bigger one. With Slice, swipe right across. With Launch, flick to throw or tap to burst. Two fingers pinch and turn.')};
 $('handbtn').onclick=()=>{$('handbar').hidden=!$('handbar').hidden;buzz(6)};
-const markHand=()=>{const i=handNow(),d3=P.a===6||P.b===6;for(const box of['hand','handbar'])[...$(box).children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('handbtn').hidden=!d3||role==='screen';if(!d3)$('handbar').hidden=true;note('handbtn','Finger: '+(i<0?'your mix':HAND[i][0]))};
+const markHand=()=>{drawHand();const i=handNow();for(const box of['hand','handbar'])[...$(box).children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('handbtn').hidden=role==='screen'||plainNow;note('handbtn','Finger: '+(i<0?'your mix':(in3()?HAND:HANDF)[i][0]))};let plainNow=false;
 const reactSet=i=>{const h=HOME(),q=REACT[i][2],n={};for(const k of MODS){n[k]=q?q[k]??0:h[k];n['s_'+k]=q?.['s_'+k]??h['s_'+k]}n.smooth=q?q.smooth:h.smooth;return n};
 const reactNow=()=>REACT.findIndex((_,i)=>{const q=reactSet(i);return Object.keys(q).every(k=>Math.abs(P[k]-q[k])<.002)});
 const react=(i,auto)=>{if(!auto)remember();Object.assign(P,reactSet(i));buzz(12);sync()};
@@ -1052,9 +1092,9 @@ const build=()=>{
  gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!gl)return false;
  half=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
  const head='#version 300 es\nprecision highp float;precision highp int;\n',sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x};
- for(const id of['world','push','screen','neb','stir','cam']){const p=gl.createProgram();
+ for(const id of['world','push','screen','neb','stir','cam','mark','screenT']){const p=gl.createProgram();
   gl.attachShader(p,sh(gl.VERTEX_SHADER,head+'void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'));
-  const f=sh(gl.FRAGMENT_SHADER,head+$('lib').textContent+$(id).textContent);gl.attachShader(p,f);gl.linkProgram(p);
+  const f=sh(gl.FRAGMENT_SHADER,head+(id==='screenT'?'#define TOYS\n':'')+$('lib').textContent+$(id==='screenT'?'screen':id).textContent);gl.attachShader(p,f);gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)){if(!gl.isContextLost())console.error(id,gl.getShaderInfoLog(f));return false}
   const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}pr[id]={p,u}}
  gl.bindVertexArray(gl.createVertexArray());tex={};vol=null;W=0;return true};
@@ -1081,7 +1121,7 @@ const use=(id,to)=>{const q=pr[id];gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAM
 const bind=(n,t,l)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(l,n)};
 const tri=()=>gl.drawArrays(gl.TRIANGLES,0,3);
 let swapAt=0,mix_=0;const pokes=[];let skims=[],skimHit=0,skimDt=.016,pokeN=0,wasHi=0;
-const punchStep=()=>{const a=S.punch*S.power;if(a<.01&&S.shoot<.05||plain||!playing)return;const m=Math.min(innerWidth,innerHeight),spot=(x,y)=>[.5+(x+off[0])*m/innerWidth,.5+(y+off[1])*m/innerHeight],v=lev[P.s_punch];
+const punchStep=()=>{const a=S.punch*S.power;if(a<.01&&S.shoot<.05&&!skims.length||plain||!playing)return;const m=Math.min(innerWidth,innerHeight),spot=(x,y)=>[.5+(x+off[0])*m/innerWidth,.5+(y+off[1])*m/innerHeight],v=lev[P.s_punch];
  // a big thump lands near the middle and walks around; bright sounds tap lightly further out
  if(a>.01&&hits!==pokeN&&P.s_punch===3||P.s_punch!==3&&v>.75&&punchStep.v<=.75){const t=hits*2.4,q=.10+.22*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*(.7+.6*lev[4])])}pokeN=hits;punchStep.v=v;
  if(a>.01&&lev[2]>.8&&wasHi<=.8){const t=R()*6.28,q=.25+.3*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*-.45])}wasHi=lev[2];
@@ -1121,17 +1161,30 @@ const nebCam=(dt,dz)=>{
  // what the finger is doing in 3D: where it points, how fast it sweeps, and whether it is holding still
  const gh_=G.on,gx=[(G.xy[0]*c-G.xy[1]*s_)/S.size,(G.xy[0]*s_+G.xy[1]*c)/S.size],hp=gh_?gx:tp,ray=norm([0,1,2].map(i=>rt[i]*hp[0]*1.15+up[i]*hp[1]*1.15+f[i])),K=fin;
  if(gh_||K.gh&&one){if(!K.gh||!gh_){K.ray=null;K.t=0;K.down=0;K.hold=0;K.gh=gh_}}
- if(gh_){const v=K.ray?[0,1,2].map(i=>clamp((ray[i]-K.ray[i])/Math.max(dt,.008),-4,4)):[0,0,0];K.vel=K.vel.map((a,i)=>a+(v[i]-a)*.45);K.ray=ray;K.sp=Math.hypot(...K.vel);K.down+=(Math.min(1,G.lv*1.8)-K.down)*Math.min(1,dt*9);K.hold=P.pilot&&AP.mv?.path==='gather'?Math.max(0,Math.sin(G.t*.8)):0}
+ if(gh_){const v=K.ray?[0,1,2].map(i=>clamp((ray[i]-K.ray[i])/Math.max(dt,.008),-4,4)):[0,0,0];K.vel=K.vel.map((a,i)=>a+(v[i]-a)*.45);K.ray=ray;K.sp=Math.hypot(...K.vel);K.down+=(Math.min(1,G.lv*1.8)-K.down)*Math.min(1,dt*9);K.hold=curMv?.path==='gather'?Math.max(0,Math.sin(G.t*.8)):0}
  else if(K.gh){K.gh=false;K.t=0;K.ray=null;K.hold=0;K.sp=0;K.down*=.9}
- else if(one){K.t+=dt;if(K.ray&&K.down>.2){const v=[0,1,2].map(i=>clamp((ray[i]-K.ray[i])/Math.max(dt,.008),-4,4));K.vel=K.vel.map((a,i)=>a+(v[i]-a)*.45);K.trav+=Math.hypot(...v)*dt}else{K.vel=[0,0,0];K.trav=0}
+ else if(one){if(!K.ray)K.r0=ray;K.t+=dt;if(K.ray&&K.down>.2){const v=[0,1,2].map(i=>clamp((ray[i]-K.ray[i])/Math.max(dt,.008),-4,4));K.vel=K.vel.map((a,i)=>a+(v[i]-a)*.45);K.trav+=Math.hypot(...v)*dt}else{K.vel=[0,0,0];K.trav=0}
   K.ray=ray;K.sp=Math.hypot(...K.vel);K.down=Math.min(1,K.down+dt*9);K.hold=K.sp<.28&&K.t>.28?Math.min(1,K.hold+dt*.75):Math.max(0,K.hold-dt*1.6)}
- else{if(K.ray&&K.t>0){const big=K.hold>.22,tap=K.t<.26&&K.trav<.10;if(S.tShot>.02&&nf===0){if(tap||big||K.sp>.5){const n0=shots.length;volley(P.form,clamp((big?.45+.55*K.hold:.35)*(.5+S.tShot*.7),.15,1),K.ray);shots.slice(P.form?n0:-1).forEach(s=>s.mine=1);buzz(big?30:10)}}
+ else{if(K.ray&&K.t>0){const big=K.hold>.22,tap=K.t<.26&&K.trav<.10;if(S.tSlice>.02&&nf===0&&K.r0&&Math.hypot(...K.ray.map((v,i)=>v-K.r0[i]))>.14)vslice(K.r0,K.ray,.42*S.tSlice);else if(S.tHole>.02||S.tPrism>.02&&!tap){}else if(S.tLamp>.02){if(tap||big)lantern(K.ray,2.6,(big?1.3:.9)*S.tLamp)}else if(S.tShot>.02&&nf===0){if(tap||big||K.sp>.5){const n0=shots.length;volley(P.form,clamp((big?.45+.55*K.hold:.35)*(.5+S.tShot*.7),.15,1),K.ray);shots.slice(P.form?n0:-1).forEach(s=>s.mine=1);buzz(big?30:10)}}
   else if((big||tap)&&booms.length<3&&nf===0){booms.push([...[0,1,2].map(i=>ro[i]+K.ray[i]*2.7),big?.75+.25*K.hold:.5]);buzz(big?40:12)}}K.t=0;K.ray=null;K.hold=0;K.sp=0;K.down=Math.max(0,K.down-dt*8)}
  if(one&&S.tShot>.02&&K.t>.22&&K.sp>.30&&(K.gun=(K.gun||0)-dt)<=0){K.gun=.15;fire(ray,.18+.25*S.tShot);shots.at(-1).mine=1}
- if(one||gh_)K.at=[0,1,2].map(i=>ro[i]+ray[i]*2.5);K.light+=((gh_?G.light*.85+K.hold*1.2:one?Math.max(S.tLight,G.light)*(.55+1.1*K.hold)+K.hold*2.0:0)-K.light)*(1-Math.exp(-dt*(one?8:3)));
+ if(one||gh_)K.at=[0,1,2].map(i=>ro[i]+ray[i]*2.5);K.light+=((gh_?G.light*.85+K.hold*1.2:one?Math.max(S.tLight,G.light)*(.55+1.1*K.hold)+K.hold*2.0*(S.tHole+S.tSlice+S.tPrism+S.tLamp>.02?.1:1):0)-K.light)*(1-Math.exp(-dt*(one?8:3)));
  nebScene(ro,rt,up,f,dz,dt);cam={on,tp,c,s_,ro,rt,up,f,ray};
  if(playing){if(hits!==shotHit){shotHit=hits;const m=S.shoot*S.power*(plain?0:1);if(m>.05&&P.s_shoot===3||m>.05&&lev[P.s_shoot]>.6){const t=shotN*2.4,q=.25+.5*R(),d=norm([0,1,2].map(i=>f[i]+rt[i]*Math.cos(t)*q*.6+up[i]*Math.sin(t)*q));if(P.form||shotHit%4===0)volley(P.form||1+pick(5),clamp(m*(.3+.5*lev[4]),.2,1));else fire(d,clamp(m*(.3+.5*lev[4]),.15,1))}}shotStep(dt,ro)}
- airStep(dt)};
+ volToys(dt,one&&!gh_,ray,gh_);airStep(dt)};
+// ---- toys for the 3D spaces. They live at real places in the scene, so you fly past them.
+let vcuts=[],lamps=[],vh={p:[0,0,0],s:0,v:0},vtick=0,vlamp=0,vhits=0,gr0=null;
+const vslice=(a,b,w)=>{const c=cross(a,b);if(Math.hypot(...c)<.03)return;const n=norm(c);vcuts.push({n,c:n.reduce((q,v,i)=>q+v*cam.ro[i],0),o:0,v:0,t:0,a:w});vcuts=vcuts.slice(-2);buzz([12,20,25])};
+const lantern=(ray,d,b,life)=>{lamps.push({p:[0,1,2].map(i=>cam.ro[i]+ray[i]*d),t:0,b,life:life||14,h:fr(shotN++*.381966+phase)});lamps=lamps.slice(-4);buzz(14)};
+const volToys=(dt,one,ray,gh)=>{const{ro,rt,up,f}=cam,K=fin;if(!playing)return;
+ if(gh&&!one){if(G.slice>.3){gr0=gr0||ray;if((vtick-=dt)<=0){vtick=2.3;vslice(gr0,ray,.34);gr0=ray}}else gr0=null;if(G.plant>.3&&(vlamp-=dt)<=0){vlamp=1.3;lantern(ray,2.1+R()*1.6,.8,7)}}
+ if(one&&S.tLamp>.02&&K.trav>.42){K.trav=0;lantern(ray,2.6,.8*S.tLamp)}
+ if(hits!==vhits){vhits=hits;const a=mod('hSeed'),b=mod('hSlice'),t=hits*2.4,dir=(q,w)=>norm([0,1,2].map(i=>f[i]+rt[i]*Math.cos(w)*q+up[i]*Math.sin(w)*q));if(a>.15)lantern(dir(.12+.3*R(),t),2+R()*1.8,.5+.5*Math.min(1,a),4);if(b>.15&&!(hits%2)){const w=R()*6.28;vslice(dir(.4,w),dir(.4,w+2.4+R()),.2+.2*Math.min(1,b))}}
+ const n=Math.max(1,Math.ceil(dt/.02)),h=dt/n,want=one?S.tHole*Math.min(1.5,.5+K.t*.5):gh?G.hole:0;if(want>.03){const q=[0,1,2].map(i=>ro[i]+ray[i]*2.6),e=vh.s<.05?1:1-Math.exp(-dt*7);vh.p=vh.p.map((v,i)=>v+(q[i]-v)*e)}
+ else if(vh.on&&vh.s>.35){boomAt(vh.p.slice(),Math.min(1,.5+vh.s*.4));buzz(40)}vh.on=want>.03;for(let i=0;i<n;i++){vh.v+=((want-vh.s)*34-vh.v*10)*h;vh.s=Math.max(0,vh.s+vh.v*h)}
+ for(const c of vcuts){c.t+=dt;const to=c.t<2.6?c.a:0;for(let i=0;i<n;i++){c.v+=((to-c.o)*30-c.v*7)*h;c.o+=c.v*h}}vcuts=vcuts.filter(c=>c.t<4.6);
+ for(const l of lamps){l.t+=dt;l.p[1]+=Math.sin(l.t*1.7+l.h*6)*dt*.07}lamps=lamps.filter(l=>l.t<l.life&&l.p[2]>ro[2]-.4)};
+const volU=(u,all)=>{gl.uniform4f(u.uVH,...vh.p,vh.s);if(!all)return;const a=new Float32Array(8),o=new Float32Array(2),b=new Float32Array(16),h=new Float32Array(4);vcuts.forEach((c,i)=>{a.set([...c.n,c.c],i*4);o[i]=Math.max(0,c.o)});lamps.forEach((l,i)=>{b.set([...l.p,l.b*Math.min(1,l.t*3)*Math.min(1,(l.life-l.t)*.8)*(1+.9*lev[i%3]*(hearing()||far?1:0))],i*4);h[i]=l.h});gl.uniform4fv(u.uVC,a);gl.uniform1fv(u.uVO,o);gl.uniform4fv(u.uLp,b);gl.uniform1fv(u.uLh,h);gl.uniform1i(u.uLn,lamps.length)};
 // shots: fired from just below you toward where you point. Black holes pull them round, thick gas wears them down,
 // and they go off against planets, jellyfish or at the end of their run.
 let shots=[],shotHit=0,shotN=0;
@@ -1145,11 +1198,11 @@ const shotStep=(dt,ro)=>{const keep=[];for(const s of shots){for(const g of nebS
   if(s.life<=0||s.dead||s.p[2]<ro[2]-.5){if(s.dead!==2&&!s.quiet&&s.p[2]>ro[2]){boomAt(s.p,Math.min(1,.45+s.pow*.55));if(role!=='screen'&&s.mine)buzz(Math.round(10+25*s.pow))}}else keep.push(s)}shots=keep};
 const shotU=(u,bindH)=>{const a=new Float32Array(24),b=new Float32Array(18),h=new Float32Array(6);shots.forEach((s,i)=>{a.set([...s.p,(.35+.65*s.pow)*Math.min(1,s.life*4)],i*4);b.set(s.v,i*3);h[i]=s.h});gl.uniform4fv(u.uShot,a);gl.uniform3fv(u.uShotV,b);if(bindH)gl.uniform1fv(u.uShotH,h);gl.uniform1i(u.uSn,shots.length)};
 // move the air one step: a small 256x128 pass, skipped once everything has settled
-const airStep=dt=>{if(!half)return;const busy=fin.down>.01||booms.length||shots.length;stirE=busy?8:Math.max(0,stirE-dt);if(!stirE){stirOn=false;return}
+const airStep=dt=>{if(!half)return;const busy=vh.s>.02||fin.down>.01||booms.length||shots.length;stirE=busy?8:Math.max(0,stirE-dt);if(!stirE){stirOn=false;return}
  if(!tex.p){for(const k of['p','q']){const a=target(256,128,true),b=target(256,128,true);gl.deleteFramebuffer(b.f);gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,b.t,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.clear(gl.COLOR_BUFFER_BIT);a.t2=b.t;tex[k]=a}stirOn=false}
  const{ro,ray}=cam,org=[ro[0]-3.5,ro[1]-3.5,ro[2]-.9],u=use('stir',tex.q),F=(k,v)=>gl.uniform1f(u[k],v);if(!stirOn){for(const k of['p']){gl.bindFramebuffer(gl.FRAMEBUFFER,tex[k].f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}gl.bindFramebuffer(gl.FRAMEBUFFER,tex.q.f);boxO=org}
  bind(0,tex.p.t,u.uA);bind(1,tex.p.t2,u.uB);gl.uniform3f(u.uOrg,...org);gl.uniform3f(u.uOld,...boxO);gl.uniform3f(u.uRo,...ro);gl.uniform3f(u.uRay,...(fin.ray||ray));gl.uniform3f(u.uVel,...fin.vel);
- F('uTm',T%1000);F('uDown',fin.ray?fin.down:0);{const T_=(k,g)=>fin.gh?g:Math.max(S[k],g);F('uPush',T_('tPush',G.push));F('uSwirl',T_('tSwirl',G.swirl));F('uPart',T_('tPart',G.part));F('uPaint',T_('tPaint',G.paint))}F('uHoldF',fin.hold);F('uSpeed',Math.min(2,fin.sp));F('uDt',Math.min(dt,.04));const bo=new Float32Array(12);booms.slice(0,3).forEach((b,i)=>bo.set(b,i*4));gl.uniform4fv(u.uBoom,bo);gl.uniform1i(u.uBn,Math.min(3,booms.length));shotU(u,false);
+ volU(u,false);F('uTm',T%1000);F('uDown',fin.ray?fin.down:0);{const T_=(k,g)=>fin.gh?g:Math.max(S[k],g);F('uPush',T_('tPush',G.push));F('uSwirl',T_('tSwirl',G.swirl));F('uPart',T_('tPart',G.part));F('uPaint',T_('tPaint',G.paint))}F('uHoldF',fin.hold);F('uSpeed',Math.min(2,fin.sp));F('uDt',Math.min(dt,.04));const bo=new Float32Array(12);booms.slice(0,3).forEach((b,i)=>bo.set(b,i*4));gl.uniform4fv(u.uBoom,bo);gl.uniform1i(u.uBn,Math.min(3,booms.length));shotU(u,false);
  tri();[tex.p,tex.q]=[tex.q,tex.p];boxO=org;stirOn=true};
 const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round((130+290*q_)/8)*8;if(!tex.n||tex.n.w!==size){drop(tex.n);drop(tex.m);tex.n=target2(size,size);tex.m=target2(size,size)}
  const{on,tp,c,s_,ro,rt,up,f}=cam;
@@ -1159,14 +1212,15 @@ const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round((130+290*q
  F1('T',T);F1('uJit',(nebN++*.61803)%1);F1('uKeep',clamp(Math.pow(.80,dt*60),.45,.82));F1('uGlow',plain||!playing?0:Math.min(1.4,Math.max(lev[0],lev[4])*S.power*Math.max(S.shape,S.beat,S.thr,S.punch,S.hue)));F1('uDz',clamp(dz*1.0,-.12,.12));F1('uDr',dr);F1('uPh',phase);gl.uniform1i(u.uSteps,Math.round(18+22*q_+(q_>1?14*(q_-1):0)));
  gl.uniform3f(u.uRo,...ro);gl.uniformMatrix3fv(u.uCam,false,[...rt,...up,...f]);gl.uniform3fv(u.uPal,pal.slice(0,18));gl.uniform3fv(u.uInkC,pal.slice(18,21));gl.uniform3fv(u.uHi,pal.slice(21,24));
  gl.uniform3f(u.uBoxO,...boxO);gl.uniform1i(u.uStir,stirOn?1:0);bind(4,(tex.p||tex.d).t,u.uA);bind(5,tex.p?tex.p.t2:tex.d.t,u.uB);gl.uniform4f(u.uFin,...fin.at,fin.light);shotU(u,true);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);F1('uFine',clamp((size-150)/230,0,1.7));F1('uGas',(S.gas-.5)*.20);{const A=S.dir*.0174533,fl=(Math.pow(S.flow,1.5)*.9+mod('flowA')*1.2)*dt*(playing?S.speed:0);for(const i of[0,1,2])wind[i]-=(rt[i]*Math.cos(A)+up[i]*Math.sin(A))*fl;wind[1]+=playing?dt*.012:0;for(const i of[0,1,2])wind[i]%=1e3}
- gl.uniform3f(u.uWind,...wind);turb+=(Math.min(1.6,.25+S.curl*S.flow*1.1+S.warp*1.3+mod('mids')*1.1)-turb)*Math.min(1,dt*2.5);F1('uTurb',turb*(P.vol===4?1.7:1));camBind(u,6);gl.uniform1i(u.uPat,patNow===7&&!CAM.on?0:patNow);F1('uPatK',patK*patK*(3-2*patK));gl.uniform1i(u.uScene,P.vol);F1('uLamp',LAMP[P.vol]);F1('uCut',nebSee.cut);gl.uniform1i(u.uBn,booms.length);gl.uniform1fv(u.uSpec,spec);
+ gl.uniform3f(u.uWind,...wind);turb+=(Math.min(1.6,.25+S.curl*S.flow*1.1+S.warp*1.3+mod('mids')*1.1)-turb)*Math.min(1,dt*2.5);F1('uTurb',turb*(P.vol===4?1.7:1));camBind(u,6);gl.uniform1i(u.uPat,patNow===7&&!CAM.on?0:patNow);F1('uPatK',patK*patK*(3-2*patK));gl.uniform1i(u.uScene,P.vol);F1('uLamp',LAMP[P.vol]);F1('uCut',nebSee.cut);volU(u,true);gl.uniform1i(u.uBn,booms.length);gl.uniform1fv(u.uSpec,spec);
 
  // draw only the part of the cloud that can reach the screen
  {const m=Math.min(innerWidth,innerHeight),hx=innerWidth/2/m,hy=innerHeight/2/m,k=1/(S.size*.94),pad=.10+S.warp*.3,cs=[];let x0=9,x1=-9,y0=9,y1=-9;for(const x of[-hx-off[0],hx-off[0]])for(const y of[-hy-off[1],hy-off[1]]){const X=(x*c-y*s_)*k,Y=(x*s_+y*c)*k;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
   if(S.mirrors>1||S.mir>.02){const R=Math.max(Math.hypot(x0,y0),Math.hypot(x1,y1),Math.hypot(x0,y1),Math.hypot(x1,y0));x0=y0=-R;x1=y1=R}
   const px=v=>Math.round(clamp(v/2.4+.5,0,1)*size),a=px(x0-pad),b=px(x1+pad),e=px(y0-pad),g=px(y1+pad);gl.enable(gl.SCISSOR_TEST);gl.scissor(a,e,Math.max(1,b-a),Math.max(1,g-e))}
  tri();gl.disable(gl.SCISSOR_TEST);[tex.n,tex.m]=[tex.m,tex.n];gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex.n.t);gl.generateMipmap(gl.TEXTURE_2D)};
-const show=()=>{const u=use('screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,clamp(S.tape+mod('glitch')*.35,0,1));bind(1,tex.d.t,u.uDisp);gl.uniform1f(u.uJel,plain||!half?0:S.jelly*(1-.8*spaceK));gl.uniform1f(u.uRip,mod2('rip')*flat());gl.uniform1f(u.uThr,Math.min(1.1,mod('thr'))*flat());gl.uniform1f(u.uFr,-histT);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform1fv(u.uHist,hist);const tr=clamp(S.trace+mod('traceA')*1.15,0,1)*(1-mapK);{const k_=ordK*ordK*(3-2*ordK);gl.uniform1iv(u.uPA,setA);gl.uniform1iv(u.uPB,setB);gl.uniform1f(u.uOrdK,k_);gl.uniform1f(u.uMir,mirN);gl.uniform1f(u.uWarp,warpN);gl.uniform1f(u.uScat,scatN);gl.uniform1f(u.uSpread,S.scatter>.02?S.spread:Math.min(S.spread,.3));gl.uniform1f(u.uGrain,S.grain)}gl.uniform1f(u.uTrace,tr);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(tr>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
+const toying=()=>!plain&&(cuts.length||SP.some(s=>Math.abs(s.tw)+Math.abs(s.ln)+Math.abs(s.pr)+Math.abs(s.hl)>.004));
+const show=()=>{const u=use(toying()?'screenT':'screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,clamp(S.tape+mod('glitch')*.35,0,1));bind(1,tex.d.t,u.uDisp);gl.uniform1f(u.uJel,plain||!half?0:S.jelly*(1-.8*spaceK));gl.uniform1f(u.uRip,mod2('rip')*flat());gl.uniform1f(u.uThr,Math.min(1.1,mod('thr'))*flat());gl.uniform1f(u.uFr,-histT);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform1fv(u.uHist,hist);const tr=clamp(S.trace+mod('traceA')*1.15,0,1)*(1-mapK);{const k_=ordK*ordK*(3-2*ordK);spotU(u);toyU(u);gl.uniform1iv(u.uPA,setA);gl.uniform1iv(u.uPB,setB);gl.uniform1f(u.uOrdK,k_);gl.uniform1f(u.uMir,mirN);gl.uniform1f(u.uWarp,warpN);gl.uniform1f(u.uScat,scatN);gl.uniform1f(u.uSpread,S.scatter>.02?S.spread:Math.min(S.spread,.3));gl.uniform1f(u.uGrain,S.grain)}gl.uniform1f(u.uTrace,tr);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(tr>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
 /* ---------- Autopilot: plays the picture over the top of your own look ----------
    Nothing here edits P. Each frame gets a copy of P with the performance added (livePilot), so stopping always brings
    your look back, and the TV can run it from the few numbers the phone sends. */
@@ -1225,7 +1279,7 @@ const freeStep=()=>{const ks=[['fx',P.pFx||P.pMove],['ord',P.pOrd&&!P.pFx],['pal
   else if(k==='world'){const to=pick(WN);if(to===(mix_>.5?RB:RA))continue;if(to===6){c.vol=pick(6);c.cloud=R()<.5?1+pick(6):0;c.clear=Math.max(c.clear,.6)}hold=1;if(mix_>.5){if(!isLocked('b'))RB=to}else if(!isLocked('a'))RA=to}
   else if(k==='ord'){const o=newOrder(c,c.ord);if(o===c.ord)continue;c.ord=o;hold=Math.max(hold,.5)}
   else{if(P.pFx){for(const g of Object.values(GUESTS))for(const x in g[1])c[x]=base[x];AP.rest=!AP.rest;if(AP.rest){const g=pickGuest(c);if(g){Object.assign(c,GUESTS[g][1]);if(g==='mirrors')c.mirrors=3+pick(4);if(g!=='dream')c.clear=base.clear}}}
-   if(P.pMove){AP.mv=R()<.7?makeMove(R,P.pFar>.6):null;if(spaceK>.5&&R()<.5&&!isLocked('cloud'))c.cloud=R()<.3?0:1+pick(6)}
+   if(P.pMove){AP.mv=R()<.8?(spaceK>.5&&R()<.6?makeMove(R,P.pFar>.6):{...flairPick()}):null;if(AP.mv?.gun>9)AP.mv.gun=2.5;if(spaceK>.5&&R()<.5&&!isLocked('cloud'))c.cloud=R()<.3?0:1+pick(6)}
    if(P.pOrd){const o=newOrder(c,c.ord);c.ord=o}hold=Math.max(hold,.5)}
   return}};
 const pickGuest=c=>{const on=Object.keys(GUESTS).filter(k=>c[k]>(k==='mirrors'?1:.05)),ok=Object.keys(GUESTS).filter(g=>!on.includes(g)&&!isLocked(g)&&!on.some(x=>(FIGHT[g]||[]).includes(x))&&!(spaceK>.5&&g==='warp'));return ok.length?ok[pick(ok.length)]:null};
@@ -1269,13 +1323,13 @@ let lit_=false;setInterval(()=>{if(document.hidden)return;const on=P.pilot>0&&ro
 
 /* ---------- the unseen hand, and shots in formation ---------- */
 // sound or a routine can pick up any touch tool, whatever your own finger is set to
-const G={on:false,lv:0,xy:[0,0],t:0,push:0,swirl:0,part:0,light:0,paint:0,gun:0};
-const handStep=dt=>{const mv=P_.pilot&&!plain&&playing?AP.mv:null,tl=mv?.tool||{},boost=hearing()||far?.55+.75*lev[4]:1,m={push:mod('hStir'),swirl:mod('hWhirl'),part:mod('hCarve'),light:mod('hGlow'),paint:mod('hPaint')};let top=0;
- for(const k in m){const to=Math.max(Math.min(1.4,m[k]*1.25),(tl[k]||0)*boost*(.55+.45*P_.pFar));G[k]+=(to-G[k])*(1-Math.exp(-dt*(to>G[k]?14:3.5)));top=Math.max(top,G[k])}
+const G={on:false,lv:0,xy:[0,0],t:0,push:0,swirl:0,part:0,light:0,paint:0,shat:0,melt:0,drop:0,prism:0,hole:0,plant:0,slice:0,gun:0};let curMv=null;
+const handStep=dt=>{const mv=P_.pilot&&!plain&&playing?AP.mv||FL.mv:playing&&!plain?FL.mv:null,fe=mv&&mv===FL.mv?Math.pow(Math.sin(Math.PI*clamp(FL.t/FL.dur,0,1)),.7)*(.55+.6*P_.flair)/(.55+.45*P_.pFar):1,tl=mv?.tool||{},boost=hearing()||far?.55+.75*lev[4]:1,m={push:mod('hStir'),swirl:mod('hWhirl'),part:mod('hCarve'),light:mod('hGlow'),paint:mod('hPaint'),shat:0,melt:0,drop:0,prism:0,hole:0,plant:0,slice:0};curMv=mv;let top=0;
+ for(const k in m){const to=Math.max(Math.min(1.4,m[k]*1.25),(tl[k]||0)*fe*boost*(.55+.45*P_.pFar));G[k]+=(to-G[k])*(1-Math.exp(-dt*(to>G[k]?14:3.5)));top=Math.max(top,G[k])}
  const cm=CAM.on&&S.camHand>.02?CAM.m:null,ce=cm?clamp((cm.e-.10)*2.2,0,1)*S.camHand*(P_.cloud===7&&spaceK>.5?.4:1):0;if(ce>.02){for(const[k,v]of[['push',1.2],['swirl',.45],['paint',.35],['light',.25]])G[k]=Math.max(G[k],ce*v);top=Math.max(top,ce)}
  G.lv=top;const real=(role==='screen'?farN:pts.size)>0;G.on=!real&&top>.03&&playing&&!plain;G.t+=dt*(.55+.5*S.speed)*(1+1.2*(hearing()||far?lev[4]:.3));const p=(PATHS[mv?.path]||PATHS.drift)(G.t),ca_=CAM.w/CAM.h,ms=Math.min(innerWidth,innerHeight),hs=Math.max(innerWidth/ms/ca_,innerHeight/ms);if(ce>.02){p[0]=(cm.x-.5)*hs*ca_;p[1]=(cm.y-.5)*hs}const d=[p[0]-G.xy[0],p[1]-G.xy[1]];G.xy=p;
  // flat worlds: the same hand drags the skin about, and hits punch through it
- if(G.on&&spaceK<.5&&Math.hypot(...d)<.2){const q=Math.min(innerWidth,innerHeight),g=Math.min(1,G.push+G.swirl*.8+G.part*.5+G.light*.3+G.paint*.4)*.9;at=[.5+(p[0]+off[0])*q/innerWidth,.5+(p[1]+off[1])*q/innerHeight];force[0]+=(d[0]-p[1]*G.swirl*dt*1.2)*g;force[1]+=(d[1]+p[0]*G.swirl*dt*1.2)*g}
+ if(G.on&&spaceK<.5&&Math.hypot(...d)<.2){const q=Math.min(innerWidth,innerHeight),g=Math.min(1,G.push+G.swirl*.15+G.paint*.35+G.melt*.5)*.9;at=[.5+(p[0]+off[0])*q/innerWidth,.5+(p[1]+off[1])*q/innerHeight];force[0]+=(d[0]-p[1]*G.swirl*dt*1.2)*g;force[1]+=(d[1]+p[0]*G.swirl*dt*1.2)*g}
  // a routine's volleys, on the beat if there is one
  if(mv?.form||mv?.gun){AP.gun=(AP.gun??1)-dt;if(AP.gun<=0&&(hits!==AP.gh||AP.gun<-.5)){AP.gun=mv.gun||3;if(spaceK>.5){if(cam.f)volley(mv.form||0,.5+.3*P_.pFar)}else ringIn(mv.form||0,.7)}AP.gh=hits}};
 const ringIn=(form,s)=>{const n=[1,5,2,3,5,2][form]||1,a=R()*6.28;for(let i=0;i<n;i++)skims.push({a:a+i*6.283/n*(form===3?.25:1),r:.95,s:Math.min(1.2,s)*(n>2?.6:.9)});skims=skims.slice(-6)};
@@ -1328,6 +1382,45 @@ $('camfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 $('cambg').onclick=()=>{clearInterval(bgT);let n=3;const t=()=>{if(n){camUI(`Step out of the picture… ${n--}`);buzz(10)}else{clearInterval(bgT);CAM.bg=(CAM.bg||0)+1;buzz([20,40,20]);camUI('Background saved. Keep the camera still and step back in.')}};t();bgT=setInterval(t,1000)};
 addEventListener('pagehide',()=>{if(CAM.stream)camStop('')});camUI_=()=>camUI();camUI();
 const camAsk=()=>{const t=role==='remote'||away;toast(t?'This look needs your camera, a photo or a video.':'This look needs a photo or video of yours.',t?'Use camera':'Choose one',()=>{toast('');t?camGo():$('camfile').click()},12000)};
+/* ---------- the finger in flat worlds, and moves the picture makes by itself ---------- */
+// two touches can be live at once: yours, and the unseen hand's. Twist and bulge sit on springs so they wobble back.
+const SP=[0,1].map(()=>({on:false,x:0,y:0,px:0,py:0,tw:0,tv:0,ln:0,lv:0,hold:0,dir:1,dn:0,drop:0,vx:0,vy:0,trav:0,pr:0,pv:0,hl:0,hv:0,sx:0,sy:0,sd:null,tick:0,s:{}}));let flings=[],markE=0;
+// toys: little worlds you plant, and cuts that slide apart and heal
+let seeds=[],cuts=[],toyHit=0;
+const plant=(x,y,r)=>{const here=mix_>.5?RB:RA;let w;do w=pick(6);while(w===here);if(seeds.length>=6){const o=seeds.reduce((a,b)=>a.t>b.t?a:b);seeds.splice(seeds.indexOf(o),1)}const q={x,y,r,w,t:0,o:0,v:0,s:R()*6};seeds.push(q);return q};
+const slice=(x,y,dx,dy,a)=>{const l=Math.hypot(dx,dy)||1;cuts.push({x,y,nx:-dy/l,ny:dx/l,o:0,v:0,t:0,a});cuts=cuts.slice(-2);buzz([12,20,25])};
+const toyStep=(dt,flat)=>{const n=Math.max(1,Math.ceil(dt/.02)),h=dt/n;for(const q of seeds){q.t+=dt;const to=q.t<(q.life||7)?q.r*(1+.06*Math.sin(q.t*2.4+q.s)+.25*lev[0]*(plain?0:S.shape)*(hearing()||far?1:0)):0;for(let i=0;i<n;i++){q.v+=((to-q.o)*60-q.v*8)*h;q.o+=q.v*h}}seeds=seeds.filter(q=>q.t<(q.life||7)+1&&flat);
+ for(const c of cuts){c.t+=dt;const to=c.t<1.5?c.a:0;for(let i=0;i<n;i++){c.v+=((to-c.o)*48-c.v*7)*h;c.o+=c.v*h}}cuts=cuts.filter(c=>c.t<3.2&&flat);
+ if(hits!==toyHit){toyHit=hits;if(flat){const a=mod('hSeed'),b=mod('hSlice');if(a>.15){const t=hits*2.4,q=.14+.24*R();plant(Math.cos(t)*q,Math.sin(t)*q,.06+.09*Math.min(1,a)).life=2.2}if(b>.15&&!(hits%2)){const t=R()*6.28;slice((R()-.5)*.3,(R()-.5)*.3,Math.cos(t),Math.sin(t),.05+.10*Math.min(1,b))}}}};
+const fling=(x,y,vx,vy,s)=>{flings.push({x,y,vx,vy,s,l:.85,n:1});flings=flings.slice(-6)};
+const burst=(x,y,s)=>{const a=R()*6.28;for(let i=0;i<5;i++)fling(x,y,Math.cos(a+i*1.2566)*.95,Math.sin(a+i*1.2566)*.95,s)};
+const flatStep=dt=>{const flat=playing&&!plain?clamp(1-spaceK*1.6,0,1):0,down=(role==='screen'?farN:pts.size)===1&&touch[0]>-9,mine={twist:S.fTwist,lens:S.fLens,port:S.fPort,paint:S.fPaint,shat:S.fShat,melt:S.fMelt,drop:S.fDrop,shot:S.fShot,prism:S.fPrism,hole:S.fHole,plant:S.fPlant,slice:S.fSlice},hers={twist:G.swirl,lens:G.light*.85,port:G.part,paint:G.paint,shat:G.shat,melt:G.melt,drop:G.drop,shot:0,prism:G.prism,hole:G.hole,plant:G.plant,slice:G.slice};
+ const poke=(x,y,s)=>{if(pokes.length<4){const m=Math.min(innerWidth,innerHeight);pokes.push([.5+(x+off[0])*m/innerWidth,.5+(y+off[1])*m/innerHeight,s])}};
+ SP.forEach((s,i)=>{const d3=spaceK>.5,f=d3?{twist:0,lens:0,port:0,paint:0,shat:0,melt:0,drop:0,shot:0,plant:0,slice:0,hole:0,prism:i?G.prism:S.tPrism}:i?hers:mine,on=playing&&!plain&&(flat>0||d3&&f.prism>.03)&&(i?G.on:down),[x,y]=i?G.xy:touch;
+  if(on){if(!s.on){s.x=s.px=x;s.y=s.py=y;s.hold=0;s.trav=0;s.vx=s.vy=0;s.dir=-s.dir;s.drop=0;s.sx=x;s.sy=y;s.tick=i?.5:0;s.sd=null;if(f.plant>.03&&!i){s.sd=plant(x,y,.10);buzz(14)}if(f.drop>.03&&!i){poke(x,y,1.3*f.drop);s.drop=.3}}else{s.px=s.x;s.py=s.y;s.x=x;s.y=y;const d=Math.hypot(x-s.px,y-s.py);s.trav+=d;s.vx+=((x-s.px)/Math.max(dt,.008)-s.vx)*.4;s.vy+=((y-s.py)/Math.max(dt,.008)-s.vy)*.4}
+   if(f.plant>.03){if(i){if((s.tick-=dt)<=0){s.tick=1.1;plant(x,y,.08+.06*R()).life=4}}else if(Math.hypot(x-s.sx,y-s.sy)>.17){s.sx=x;s.sy=y;s.sd=plant(x,y,.085);buzz(10)}else if(s.sd&&s.hold>.3){s.sd.r=Math.min(.30,s.sd.r+dt*.11);s.sd.t=Math.min(s.sd.t,.5)}}
+   if(f.slice>.03&&i&&(s.tick-=dt)<=0){s.tick=2.1;slice(x,y,s.vx||1,s.vy||.3,.11)}
+   s.hold+=dt;s.dn=Math.min(1,s.dn+dt*7);s.s=f;if(f.drop>.03&&(s.drop-=dt)<=0){s.drop=i?.55:s.trav>.02?.17:.38;poke(x,y,(i?.8:.75)*f.drop)}}
+  else{if(s.on&&!i&&flat>0&&f.slice>.03&&Math.hypot(s.x-s.sx,s.y-s.sy)>.12)slice((s.x+s.sx)/2,(s.y+s.sy)/2,s.x-s.sx,s.y-s.sy,.15*f.slice);if(s.on&&!i&&flat>0&&f.shot>.03){const v=Math.hypot(s.vx,s.vy);if(v>.5){const k=Math.min(2.2,v)/v;for(const t of[-.22,0,.22])fling(s.x,s.y,(s.vx*Math.cos(t)-s.vy*Math.sin(t))*k,(s.vx*Math.sin(t)+s.vy*Math.cos(t))*k,f.shot)}else burst(s.x,s.y,f.shot*(.7+Math.min(1,s.hold)*.6));buzz(20)}s.px=s.x;s.py=s.y;s.dn=Math.max(0,s.dn-dt*5)}
+  s.on=on;const grow=.8+1.5*Math.min(1,s.hold/2.2),tt=on?s.s.twist*grow*s.dir*1.25:0,tl=on?s.s.lens*grow*1.15:0;
+  for(let n=Math.max(1,Math.ceil(dt/.02)),h=dt/n;n--;){s.tv+=((tt-s.tw)*40-s.tv*5.5)*h;s.tw+=s.tv*h;s.lv+=((tl-s.ln)*46-s.lv*6.5)*h;s.ln+=s.lv*h;s.pv+=(((on?s.s.prism:0)*Math.min(1.35,.8+s.hold*.3)-s.pr)*55-s.pv*9)*h;s.pr+=s.pv*h;s.hv+=(((on?s.s.hole:0)*Math.min(1.6,.6+s.hold*.5)-s.hl)*40-s.hv*9)*h;s.hl+=s.hv*h}
+  if(s.dn>.05&&Math.max(s.s.port||0,s.s.paint||0,s.s.shat||0,s.s.melt||0)>.02)markE=12});
+ for(const k of flings){k.l-=dt;k.x+=k.vx*dt;k.y+=k.vy*dt;k.n+=dt;if(k.n>.035&&pokes.length<4){k.n=0;poke(k.x,k.y,k.s*.62*Math.min(1,k.l*2.5))}}flings=flat?flings.filter(k=>k.l>0):[];
+ toyStep(dt,flat>0);markE=Math.max(0,markE-dt);if(markE>0&&!plain){const m=Math.min(innerWidth,innerHeight),w=Math.round(200*innerWidth/m),h=Math.round(200*innerHeight/m);if(!tex.k1||tex.k1.w!==w||tex.k1.h!==h){drop(tex.k1);drop(tex.k2);tex.k1=target(w,h,half);tex.k2=target(w,h,half);for(const k of['k1','k2']){gl.bindFramebuffer(gl.FRAMEBUFFER,tex[k].f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}gl.clearColor(0,0,0,1)}
+  const u=use('mark',tex.k2);bind(0,tex.k1.t,u.uOld);gl.uniform2f(u.uRes,w,h);gl.uniform2f(u.uOff,...off);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uDt,playing?dt:0);gl.uniform4fv(u.uB,SP.flatMap(s=>[s.x,s.y,s.px,s.py]));gl.uniform4fv(u.uS,SP.flatMap(s=>['port','paint','shat','melt'].map(k=>s.on?Math.min(1,s.s[k]||0)*s.dn*flat:0)));tri();[tex.k1,tex.k2]=[tex.k2,tex.k1]}};
+const spotU=u=>{const k=plain?0:clamp(1-spaceK*1.6,0,1);if(u.uSpot)gl.uniform4fv(u.uSpot,SP.flatMap(s=>[s.x,s.y,s.tw*k,clamp(s.ln,-.5,2.5)*k]))};
+const toyU=u=>{if(!u.uToy)return;const k=plain?0:clamp(1-spaceK*1.6,0,1);gl.uniform2fv(u.uToy,SP.flatMap(s=>[plain?0:Math.max(0,s.pr),Math.max(0,s.hl)*k]));const a=new Float32Array(8),o=new Float32Array(2);cuts.forEach((c,i)=>{a.set([c.x,c.y,c.nx,c.ny],i*4);o[i]=c.o*k});gl.uniform4fv(u.uCutL,a);gl.uniform1fv(u.uCutO,o)};
+const seedU=u=>{const a=new Float32Array(24),w=new Int32Array(6);if(!plain)seeds.forEach((q,i)=>{a.set([q.x,q.y,Math.max(0,q.o),q.s],i*4);w[i]=q.w});gl.uniform4fv(u.uSeed,a);gl.uniform1iv(u.uSeedW,w);gl.uniform1i(u.uSeedN,plain?0:seeds.length)};
+// which world a portal opens onto: the second one if it differs, never one that needs extra passes
+const portTo=()=>{const a=mix_>.5?RB:RA,b=mix_>.5?RA:RB;return b!==a&&b<6?b:(a+3)%6};
+
+// moves that suit each world: path, tools, and a volley for some. Used when nobody is touching it, and by Free play.
+const FLAIR={0:[['orbit',{swirl:1}],['gather',{drop:1}],['spiral',{light:1}],['flower',{paint:.8}],['gather',{},4],['orbit',{prism:1}],['drift',{slice:1}]],1:[['drift',{light:1}],['eight',{part:1}],['drift',{melt:1,push:.5}],['eight',{drop:.9}],['eight',{plant:1}],['drift',{hole:1}]],2:[['drift',{push:.6}],['orbit',{swirl:.9}],['gather',{light:1}],['eight',{melt:.9}],['flower',{plant:1}],['drift',{prism:1}]],3:[['eight',{drop:1}],['flower',{shat:1}],['spiral',{paint:.9}],['orbit',{light:1}],['eight',{slice:1}],['orbit',{prism:1}]],4:[['drift',{light:1}],['spiral',{part:1}],['gather',{drop:1}],['orbit',{swirl:.8}],['drift',{hole:1}],['flower',{plant:1}]],5:[['spiral',{swirl:1}],['flower',{paint:1,push:.6}],['drift',{drop:1}],['eight',{part:.9}],['orbit',{hole:1}],['drift',{plant:1}]],7:[['eight',{drop:.7}],['orbit',{light:.7}],['flower',{paint:.7}],['drift',{shat:.55}],['orbit',{prism:.8}],['drift',{slice:1}]]},
+ FLAIR3=[[['spiral',{swirl:1,light:.4}],['drift',{push:.8,paint:.5}],['eight',{light:.5},4],['gather',{light:.6}],['orbit',{swirl:.8},2],['drift',{hole:1}],['eight',{slice:1}],['drift',{plant:1}]],[['drift',{push:1}],['eight',{push:.6},3],['orbit',{swirl:.7},1],['eight',{slice:1}],['drift',{plant:1}]],[['drift',{light:.9}],['orbit',{swirl:.6},1],['spiral',{push:.8}],['drift',{plant:1}],['orbit',{prism:1}]],[['orbit',{swirl:1}],['eight',{push:.5},5],['gather',{light:.5}],['eight',{slice:1}],['drift',{hole:1}]],[['flower',{paint:1,push:.7}],['eight',{push:1}],['orbit',{swirl:1}],['eight',{slice:1}],['orbit',{prism:.9}]],[['gather',{push:.6}],['eight',{swirl:.9}],['drift',{push:.7},4],['eight',{slice:1}],['drift',{hole:1}]]];
+let flairWas='';const flairPick=()=>{const l=spaceK>.5?FLAIR3[P.vol]||FLAIR3[0]:FLAIR[mix_>.5?RB:RA]||FLAIR[5];let q,n=9;do q=l[pick(l.length)];while(n--&&q[0]+Object.keys(q[1])===flairWas);flairWas=q[0]+Object.keys(q[1]);return M(q[0],q[1],q[2]||0,q[2]?60:0)};
+const FL={mv:null,t:0,dur:4,wait:5,hit:0};
+const flairStep=dt=>{const f=P_.flair,busy=(role==='screen'?farN:pts.size)>0;if(busy){FL.mv=null;FL.wait=Math.max(FL.wait,3.5);return}if(f<.02||calm||plain||!playing||P_.pilot&&AP.mv){FL.mv=null;return}
+ if(FL.mv){FL.t+=dt;if(FL.t>FL.dur){FL.mv=null;FL.wait=(4+8*R())*(1.55-f)}}else{FL.wait-=dt;if(FL.wait<=0&&(hits!==FL.hit||FL.wait<-1.2)){FL.mv=flairPick();FL.t=0;FL.dur=3.5+2.5*R();AP.gun=.5}FL.hit=hits}};
 // where each movable effect runs: before the melt (world shader) or after it (screen shader), cross-fading on a change
 let patNow=P.cloud||0,patK=patNow?1:0,mirN=1,warpN=0,scatN=0,mapN=0,mapK=0,ordNow=-1,setA=[-1,-1,-1],setB=setA,preN=[2,1,0],ordK=1;
 const ordSets=i=>{const c=PERM[i]||PERM[0],at=c.indexOf(3),three=a=>{const q=a.filter(x=>x<3).reverse();while(q.length<3)q.push(-1);return q};return{pre:three(c.slice(0,at)),post:three(c.slice(at+1)),map:c.indexOf(4)<at}};
@@ -1351,14 +1444,14 @@ phase=(phase+run*S.drift*.14+dt*mod('hue')*.55)%1;
  else if(S.become>.02){mx+=run*S.become*.16;if(mx>=1){RA=RB;do RB=pick(WN);while(RB===RA);mx=0}mix=mx}
  else{mx+=(S.mix-mx)*ease;mix=clamp(mx+w*.45*Math.sin(T*.19)*(S.mix>.02&&S.mix<.98?1:0),0,1)}
  mix_=mix;spaceK=plain?(pw===6?1:0):(RA===6?1-mix:0)+(RB===6?mix:0);const md=mod('mids'),hi=mod('highs'),warp=(1-spaceK)*(S.warp+md*.75+w*.25*(.5+.5*Math.sin(T*.29)));
- camTick(performance.now());camDraw(dt);handStep(dt);orderStep(dt);if(patNow!==P.cloud){patK=Math.max(0,patK-dt*1.4);if(!patK)patNow=P.cloud}else patK=Math.min(1,patK+dt*(patNow?.8:9));if(!patNow)patK=0;
+ camTick(performance.now());camDraw(dt);if((pts.size||farN)&&spaceK<.5&&!plain)force=force.map(v=>v*S.fSmear);flairStep(dt);handStep(dt);flatStep(dt);orderStep(dt);if(live3!==(spaceK>.5)||plainNow!==plain){live3=spaceK>.5;plainNow=plain;markHand()}if(patNow!==P.cloud){patK=Math.max(0,patK-dt*1.4);if(!patK)patNow=P.cloud}else patK=Math.min(1,patK+dt*(patNow?.8:9));if(!patNow)patK=0;
  if(half){skinT=Math.min(skinT+dt*60,4);while(skinT>=1){skinT--;const u=use('push',tex.e);bind(0,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,tex.e.w,tex.e.h);gl.uniform2f(u.uAt,...at);gl.uniform2f(u.uForce,...force);gl.uniform1f(u.uJelly,plain?0:S.jelly);
    const k=new Float32Array(12);if(plain||!playing)pokes.length=0;pokes.splice(0,4).forEach((p,i)=>k.set(p,i*3));gl.uniform3fv(u.uPoke,k);tri();[tex.d,tex.e]=[tex.e,tex.d];force=[0,0]}}else force=[0,0];
  // paused means still: the world and its feedback only redraw while something is being changed by hand
  if(pts.size||kz0)dirty=Math.max(dirty,.35);if(playing)dirty=0;else{dirty=Math.max(0,dirty-dt);if(!dirty&&drawn===W+'x'+H){show();return}}drawn=W+'x'+H;
  const nebOn=plain?pw===6:RA===6||RB===6&&(mix>.004||camKeyed());nebLive=nebOn;if(nebOn){nebCam(dt,dz);nebMv[0]+=dz;nebMv[1]+=dr;nebT+=dt;const skip=q_<.22?2:q_<.5?1:0;if(nebSkip>=skip||!tex.n){nebula(nebT,nebMv[0],nebMv[1],now_.pal);nebMv=[0,0];nebT=0;nebSkip=0}else nebSkip++}
  const u=use('world',tex.b),f=(k,v)=>gl.uniform1f(u[k],v);
- bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed*gated:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F*(1-spaceK),Math.sin(A)*F*(1-spaceK));f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);scatN=clamp(S.scatter+hi*.6,0,1);f('uScat',scatN);if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);bind(2,(nebOn&&tex.n||tex.d).t,u.uNeb);bind(3,nebOn&&tex.n?tex.n.t2:tex.d.t,u.uNeb2);gl.uniform2f(u.uNmv,nebMv[0],nebMv[1]);if(nebOn){gl.uniform4fv(u.uSight,nebSee.s);gl.uniform2fv(u.uKind,nebSee.k);gl.uniform4fv(u.uSun,nebSee.u);gl.uniform3fv(u.uSunDir,[nebSee.d[0],nebSee.d[1],nebSee.d[2]]);f('uStars',S.stars);f('uRush',nebSee.rush);f('uCutOn',nebSee.cut<50?1:0);gl.uniform1i(u.uScene,P.vol)}gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
+ bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed*gated:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F*(1-spaceK),Math.sin(A)*F*(1-spaceK));f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);scatN=clamp(S.scatter+hi*.6,0,1);f('uScat',scatN);if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);bind(2,(nebOn&&tex.n||tex.d).t,u.uNeb);bind(3,nebOn&&tex.n?tex.n.t2:tex.d.t,u.uNeb2);gl.uniform2f(u.uNmv,nebMv[0],nebMv[1]);if(nebOn){gl.uniform4fv(u.uSight,nebSee.s);gl.uniform2fv(u.uKind,nebSee.k);gl.uniform4fv(u.uSun,nebSee.u);gl.uniform3fv(u.uSunDir,[nebSee.d[0],nebSee.d[1],nebSee.d[2]]);f('uStars',S.stars);f('uRush',nebSee.rush);f('uCutOn',nebSee.cut<50?1:0);gl.uniform1i(u.uScene,P.vol)}gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...(G.on?G.xy:touch));spotU(u);seedU(u);{const mk_=markE>0&&tex.k1&&!plain;f('uMarkOn',mk_?1:0);bind(5,(mk_?tex.k1:tex.a).t,u.uMark);gl.uniform1i(u.uC,portTo())}
  f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);warpN=warp;f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',mirN);gl.uniform1iv(u.uPre,preN);f('uTrIn',mapN*mapK);f('uLines',S.lines);f('uThick',S.thick);f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5*flat());f('uClear',Math.max(S.clear,.75*spaceK));f('uSpace',spaceK);f('uJel',plain?2:half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*(.10+.38*S.clear),0,.42));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
  f('uDz',clamp(dz*.55+(playing?Math.sign(S.zoom||1)*.0025:0),-.2,.2));f('uDr',dr);f('uHue',S.drift*dt*1.6);f('uEcho',S.echo<.005?0:Math.pow(.25+.75*S.echo,dt*60*.5)*Math.min(1,S.echo*4));
  {const c7=x=>x===7&&!CAM.on?5:x;gl.uniform1i(u.A,c7(plain?pw:RA));gl.uniform1i(u.B,c7(RB));f('uKeyed',camKeyed()?1:0);f('uCamLn',S.camLn);f('uCamWin',CAM.on&&RA===7&&!plain&&S.echo>.55&&mix<.5?1:0);camBind(u,4)}gl.uniform1i(u.uMode,P.mode);
@@ -1370,7 +1463,7 @@ let kz=0,kr=0,last=0,slow=0,fast=0;
 const MODES_=['Auto','Smooth','Balanced','Sharp','Ultra'],FIX=[null,.12,.5,1,1.6];let perf=load('melt.perf',0),learned=load('melt.learned',{n:.35,w:.75}),q_=.5,roof={n:1.6,w:1},win=[],calmN=0,lazy=1,fps=0,fpsAt=0,fpsN=0,farFps=null,raisedAt=0;
 if(!(perf>=0&&perf<5))perf=0;if(!learned||!(learned.n>=0&&learned.w>=0))learned={n:.35,w:.75};
 const setQ=()=>{q_=perf?FIX[perf]:learned[nebLive?'n':'w'];scale=Math.round((.42+.58*Math.min(1,q_))*12)/12;if(perf)lazy=1};
-const pace=real=>{fpsN++;const t=performance.now();if(t-fpsAt>1000){fps=Math.round(fpsN*1000/(t-fpsAt));fpsAt=t;fpsN=0;showFps();if(role==='screen')send({fps,st:P.pilot?AP.i:-1})}
+const pace=real=>{fpsN++;const t=performance.now();if(t-fpsAt>1000){fps=Math.round(fpsN*1000/(t-fpsAt));fpsAt=t;fpsN=0;showFps();if(role==='screen')send({fps,st:P.pilot?AP.i:-1,d3:spaceK>.5?1:0})}
  const k=nebLive?'n':'w';if(k!==pace.k){pace.k=k;win=[];calmN=0;lazy=1}setQ();if(perf||real>.25||!playing)return;win.push(real*1000);if(win.length<20)return;
  win.sort((a,b)=>a-b);const ms=win.slice(4,16).reduce((a,b)=>a+b)/12,goal=lazy===2?33.4:16.7;win=[];
  if(ms>goal*1.22){if(t-raisedAt<5000)roof[k]=Math.max(0,learned[k]-.03);calmN=0;if(learned[k]<=.02&&ms>27)lazy=2;learned[k]=Math.max(0,learned[k]-clamp((ms-goal)/70,.05,.30));store('melt.learned',learned)}
@@ -1431,7 +1524,7 @@ $('gback').onclick=()=>{if(stepN)stepN--;else path=null;showStep(1)};
 $('gnext').onclick=()=>{const g=GUIDES[path],t=g[stepN];if(t[3]==='remote'&&role!=='remote')setRole('remote',true);if(stepN<g.length-1){stepN++;showStep(1)}else{const m=path==='mirror';path=null;showStep();$('box').close();if(m)shut(true)}};
 $('copy').onclick=()=>navigator.clipboard.writeText('https://'+$('link').textContent).then(()=>note('copy','Copied')).catch(()=>{getSelection().selectAllChildren($('link'));note('copy','Selected')});
 let had=-1;
-const status=()=>{const scr=others('screen'),sc=scr.length,re=others('remote').length;farFps=Number.isFinite(scr[0]?.presence.fps)?scr[0].presence.fps:null;farStepNo=Number.isFinite(scr[0]?.presence.st)?scr[0].presence.st:-1;if(role==='remote'){showFps();handTell()}
+const status=()=>{const scr=others('screen'),sc=scr.length,re=others('remote').length;farFps=Number.isFinite(scr[0]?.presence.fps)?scr[0].presence.fps:null;if(role==='remote'){const d=scr[0]?.presence.d3,v=d===1||d===0?!!d:null;if(v!==live3){live3=v;markHand()}}farStepNo=Number.isFinite(scr[0]?.presence.st)?scr[0].presence.st:-1;if(role==='remote'){showFps();handTell()}
  note('roomnote',sc&&!roomDead||sc?'Your screen is ready and waiting.':re?'Your remote is ready and waiting.':away?(role==='remote'?'Looking for the TV…':'Not connected to a TV yet.'):roomDead?'This device isn’t connected. Both need to be signed in to the same Claude account.':!farLink?'Connecting…':sc?'Your screen is ready and waiting.':re?'Your remote is ready and waiting.':'Connected. Waiting for your other device.');
  $('roomnote').classList.toggle('ok',!!(sc||re));$('roomnote').hidden=path==='mirror';
  if(role==='remote'){note('padnote',sc?'Drag to smear the TV. Pinch to zoom, twist to turn.':away?'Looking for the TV… Keep its code page open.':roomDead?'Not connected. Check you’re signed in to Claude on both.':'Waiting for the screen. On the TV, open this page and choose “This is the screen”.')}
@@ -1475,7 +1568,7 @@ if(!away)(async()=>{const r=await window.claude.use('room');if(r)addLink(r,true)
 
 // ---- versions: release.py rewrites the two lines between these marks
 /*VERS*/
-const BUILD=[20,'Camera, photos and video','Jan 1, 10:18 AM'],VERS=[[19,'Autopilot, routines and 3D cloud shapes','Jan 1, 10:08 AM'],[18,'Versions menu and look links','Jan 1, 9:34 AM'],[17,'Launch shots through 3D','Jan 1, 9:28 AM'],[16,'3D touch tools','Jan 1, 9:17 AM'],[14,'Six 3D spaces','Jan 1, 8:46 AM'],[10,'First nebula','Jan 1, 8:26 AM'],[8,'One-tap sound reactions','Jan 1, 8:08 AM'],[7,'Flat worlds only, with jelly surface','Jan 1, 7:59 AM'],[3,'The original melt','Jan 1, 7:11 AM']];
+const BUILD=[21,'Finger tools for every world','Jan 1, 11:15 AM'],VERS=[[20,'Camera, photos and video','Jan 1, 10:18 AM'],[19,'Autopilot, routines and 3D cloud shapes','Jan 1, 10:08 AM'],[18,'Versions menu and look links','Jan 1, 9:34 AM'],[17,'Launch shots through 3D','Jan 1, 9:28 AM'],[16,'3D touch tools','Jan 1, 9:17 AM'],[14,'Six 3D spaces','Jan 1, 8:46 AM'],[10,'First nebula','Jan 1, 8:26 AM'],[8,'One-tap sound reactions','Jan 1, 8:08 AM'],[7,'Flat worlds only, with jelly surface','Jan 1, 7:59 AM'],[3,'The original melt','Jan 1, 7:11 AM']];
 /*END*/
 const WEB='https://statisticalpanda.github.io/melt-machine/',root=away?location.pathname.replace(/index\.html$/,'').replace(/v\/\d+\/$/,''):WEB;
 const openVers=()=>{const ul=$('verlist');ul.textContent='';[BUILD,...VERS].forEach(([n,name,when],i)=>{const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');b.textContent=name;t.textContent=`Version ${n}, ${when}`;d.append(b,t);
@@ -1558,7 +1651,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 if(build()){if(calm)for(let i=0;i<30;i++)frame(.03,0);requestAnimationFrame(loop);setTimeout(()=>$('hint').classList.add('off'),9000)}else $('fail').hidden=false;
 let was='';try{was=sessionStorage.getItem('melt.role')}catch{}if(location.hash==='#screen')was='screen';const inv=/^#join-([A-Z0-9]{6})$/i.exec(location.hash);if(away&&inv)was='';if(was==='screen'||(was==='remote'&&!away))setRole(was);if(away){let c=inv?.[1];try{c=c||(was==='remote'&&sessionStorage.getItem('melt.join'))}catch{}if(c)join(c)}
 openLook()||safeStart();
-window.melt={cam:()=>({on:CAM.on,far:CAM.far,w:CAM.w,h:CAM.h,n:CAM.n,m:{...CAM.m},bg:CAM.bg}),camGo:()=>camGo(),camBg:()=>{CAM.bg++},ap:()=>({i:AP.i,t:+AP.clock.toFixed(2),ord:AP.out?.ord,RA,RB,G:{...G},lk:AP.lk,mv:AP.mv,out:AP.out&&{...AP.out},P:{...P},err:gl.getError()}),gen:generate,rts:()=>ROUTINES,P:()=>P,set_:(k,v)=>{P[k]=v;sync()},seen:()=>seen(),shots:()=>shots.length+'/'+booms.length,see:()=>[...nebSee.s.slice(0,8),...nebSee.d,...nebSee.k],turn:v=>{T+=v},z:v=>{Z=v},q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
+window.melt={fl:()=>({mv:FL.mv,wait:FL.wait,sp:SP.map(s=>({...s})),markE,fl:flings.length,seeds:seeds.length,cuts:cuts.length,vc:vcuts.length,lamps:lamps.length,vh:vh.s}),flair:m=>{FL.mv=M(m[0],m[1],m[2]||0,60);FL.t=0;FL.dur=m[3]||5;AP.gun=.4},flairs:()=>[FLAIR,FLAIR3],cam:()=>({on:CAM.on,far:CAM.far,w:CAM.w,h:CAM.h,n:CAM.n,m:{...CAM.m},bg:CAM.bg}),camGo:()=>camGo(),camBg:()=>{CAM.bg++},ap:()=>({i:AP.i,t:+AP.clock.toFixed(2),ord:AP.out?.ord,RA,RB,G:{...G},lk:AP.lk,mv:AP.mv,out:AP.out&&{...AP.out},P:{...P},err:gl.getError()}),gen:generate,rts:()=>ROUTINES,P:()=>P,set_:(k,v)=>{P[k]=v;sync()},seen:()=>seen(),shots:()=>shots.length+'/'+booms.length,see:()=>[...nebSee.s.slice(0,8),...nebSee.d,...nebSee.k],turn:v=>{T+=v},z:v=>{Z=v},q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
 }
 </script>
 </body>
