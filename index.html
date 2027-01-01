@@ -37,13 +37,14 @@ button{cursor:pointer}
 #panel.shut{transform:translateY(calc(100% + 60px))}
 .bar{display:flex;gap:6px;padding:10px 12px 6px}
 .bar button,.solid{flex:1;min-height:44px;border:0;border-radius:99px;background:var(--ink);color:var(--pale);font-weight:500;padding:0 10px}
+.bar #deep{background:#7a2bb5;color:#fff;font-weight:700}
 .bar #shuffle{background:var(--red);color:#fff;flex:1.3;font-weight:700}
 .bar button:disabled{background:#d9a91f;color:#5a3a33}
 #tabs{display:flex;flex-wrap:wrap;padding:0 8px;border-bottom:3px solid var(--ink)}
 #tabs button{flex:1 1 auto;font-size:15px;min-height:44px;border:0;background:none;border-radius:99px;padding:0 9px}
 #tabs hr{flex:0 0 100%;height:0;margin:0;border:0}#tabs{padding-bottom:6px}.only{display:block;width:100%;margin-top:8px}
 #tabs [aria-selected=true]{background:var(--ink);color:var(--sun);font-weight:700}
-.page{height:min(29vh,270px);overflow-y:auto;padding:12px 16px 20px;overscroll-behavior:contain}
+.page{overflow-y:auto;padding:12px 16px 20px;overscroll-behavior:contain}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:3px 16px;scrollbar-width:none}
 .chips button{flex:none;min-height:44px;padding:0 15px;border:2px solid var(--ink);border-radius:99px;background:var(--pale)}
 .chips [aria-pressed=true]{background:var(--ink);color:var(--sun)}
@@ -67,31 +68,48 @@ label.solid input{position:absolute;inset:0;opacity:0}
 #over [aria-pressed=true]{background:var(--ink);color:var(--sun)}
 .two .solid.only{margin:0}
 #open{position:fixed;right:14px;bottom:18px;min-height:48px;padding:0 20px;border:0;border-radius:99px;background:var(--sun);font-weight:700}
-@media(min-width:760px){#panel{left:16px;right:auto;bottom:16px;width:390px;border-radius:26px}#panel.shut{transform:translateY(calc(100% + 80px))}.page{height:min(46vh,400px)}#open{right:auto;left:16px}}
+@media(min-width:760px){#panel{left:16px;right:auto;bottom:16px;width:390px;border-radius:26px}#panel.shut{transform:translateY(calc(100% + 80px))}#open{right:auto;left:16px}}
+</style>
+<style>
+:root{--ph:min(30vh,280px)}.page{height:var(--ph)}
+#grip{display:block;width:100%;height:22px;border:0;background:none;padding:0;touch-action:none;cursor:ns-resize}#grip::before{content:"";display:block;width:52px;height:6px;border-radius:9px;background:var(--ink);opacity:.45;margin:5px auto 0}
+.bar{padding-top:2px}#tabs{flex-wrap:nowrap;padding-bottom:6px}#tabs button{padding:0 6px}
+.card{border:2px solid var(--ink);border-radius:16px;padding:0 6px 0 10px;margin-bottom:8px;background:#ffdc62}.head{display:flex;align-items:center;gap:4px}.head>div{flex:1}.head>.lab{flex:1;margin:0}.more{width:40px;height:46px;border:0;background:none;padding:8px;flex:none}.more svg{transition:transform .2s;display:block}.more[aria-expanded=true] svg{transform:rotate(180deg)}.sub{padding:0 4px 10px 0}
+.solid.ghost{background:none;color:var(--ink);border:2px solid var(--ink)}#locking[aria-pressed=true]{background:var(--ink);color:var(--sun)}
+body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([aria-pressed=true]){display:none}
+/* while a slider is being dragged, everything else steps aside so the picture shows */
+#panel.tweak{background:transparent}#panel.tweak *{visibility:hidden}#panel.tweak .row.on,#panel.tweak .row.on *{visibility:visible}#panel.tweak .row.on{background:var(--sun);border-radius:14px;box-shadow:0 0 0 8px var(--sun)}
+@media(min-width:760px){:root{--ph:min(46vh,400px)}}
 </style>
 <section id="panel" aria-label="Controls">
-  <div id="over"><button id="tv">TV</button><button id="next" hidden></button><button id="plain" aria-pressed="false">Plain view</button><button id="reset">Reset all</button></div>
-  <div class="bar"><button id="hide">Hide</button><button id="undo" disabled>Undo</button><button id="nudge">Nudge</button><button id="shuffle">Shuffle</button><button id="play">Pause</button></div>
+  <div id="over"><button id="play">Pause</button><button id="tv">TV</button><button id="next" hidden></button><button id="plain" aria-pressed="false">Plain view</button></div>
+  <button id="grip" aria-label="Make the controls taller or shorter"></button>
+  <div class="bar"><button id="hide">Hide</button><button id="undo" disabled>Undo</button><button id="nudge">Nudge</button><button id="shuffle">Shuffle</button><button id="deep" aria-label="Deep shuffle">Deep</button></div>
   <div id="tabs" role="tablist"></div>
   <div class="page" id="p-dream">
-    <p class="lab">Start from a look</p><div class="chips" id="looks"></div><div class="two"><button class="solid" id="keep">Keep this look</button><button class="solid" id="manage" aria-expanded="false">Edit my looks</button></div><div id="mylist" hidden></div><p class="note" id="kept" role="status" hidden></p>
-    <div data-rows="dream,detail,noise,echo"></div><button class="solid only" data-only="dream">Only this effect</button>
+    <div id="looks"></div>
+    <div class="two"><button class="solid" id="keep">Keep this look</button><button class="solid" id="manage" aria-expanded="false">Edit my looks</button></div>
+    <div id="mylist" hidden></div><p class="note" id="kept" role="status" hidden></p>
+    <div class="two"><button class="solid ghost" id="reset">Reset everything</button><button class="solid ghost" id="locking" aria-pressed="false">Lock sliders</button></div>
   </div>
-  <div class="page" id="p-mosh" hidden><div data-rows="mosh,block,slide,tape"></div><button class="solid only" data-only="mosh">Only this effect</button></div>
-  <div class="page" id="p-scatter" hidden><div data-rows="scatter,spread,grain"></div><button class="solid only" data-only="scatter">Only this effect</button></div>
-  <div class="page" id="p-trace" hidden><div data-rows="trace,lines,thick"></div><button class="solid only" data-only="trace">Only this effect</button></div>
   <div class="page" id="p-blend" hidden>
-    <p class="lab">First world</p><div class="chips" data-pick="a"></div>
-    <div class="row"><label for="mix">Mix</label><input type="range" id="mix"></div>
+    <p class="lab">World</p><div class="chips" data-pick="a"></div>
+    <div class="row"><label for="mix">Blend in</label><input type="range" id="mix"></div>
     <p class="lab">Second world</p><div class="chips" data-pick="b"></div>
     <p class="lab">How they blend</p><div class="chips" data-pick="mode"></div>
+    <div data-rows="become,size,sides"></div>
   </div>
-  <div class="page" id="p-move" hidden><div data-rows="flow,dir,curl,become,glide,speed,zoom,spin,warp,wander,size,mirrors,sides"></div><p class="note">Fast, busy settings can trouble people with photosensitive epilepsy.</p></div>
+  <div class="page" id="p-fx" hidden>
+    <div data-rows="clear"></div><p class="note" style="margin:0 0 8px">Turn Clarity up if things get muddy.</p>
+    <div data-card="dream|detail,noise"></div><div data-card="mosh|block,slide"></div><div data-card="scatter|spread,grain"></div><div data-card="trace|lines,thick"></div><div data-card="echo|"></div><div data-card="mirrors|"></div><div data-card="tape|"></div>
+  </div>
+  <div class="page" id="p-move" hidden><div data-rows="speed,zoom,spin,jelly"></div><div data-card="flow|dir,curl"></div><div data-rows="warp,wander,glide"></div><p class="note">Fast, busy settings can trouble people with photosensitive epilepsy.</p></div>
   <div class="page" id="p-color" hidden><p class="lab">Palette</p><div class="pals" id="pals"></div><div data-rows="drift,stripes,soft,ink"></div></div>
   <style>
-#meter{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 8px}#meter span{display:block;font-size:14px;font-weight:400}
+#meter{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:2px 0 8px}#meter span{display:block;font-size:14px;font-weight:400}
 #meter div{height:14px;border:2px solid var(--ink);border-radius:9px;background:var(--pale);overflow:hidden}#meter i{display:block;height:100%;width:100%;background:var(--red);transform:scaleX(0);transform-origin:0 50%}
 #mic[aria-pressed=true],#sys[aria-pressed=true]{background:var(--red);color:#fff}select{width:100%;height:44px;font:inherit;color:inherit;border:2px solid var(--ink);border-radius:12px;background:var(--pale);padding:0 10px;margin-bottom:8px}
+#p-beat .grp{margin:14px 0 2px;padding-top:10px;border-top:3px solid var(--ink)}.row.au{grid-template-columns:92px 84px 1fr;gap:8px}.row.au select{margin:0;padding:0 4px 0 8px;font-size:15px;height:40px}
 #p-beat details{font-size:15px;font-weight:400}#p-beat summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#p-beat li{margin:6px 0}body:not(.away) .web,body.away .claude{display:none}#p-beat ul{margin:0 0 8px;padding-left:20px}
   </style>
   <div class="page" id="p-beat" hidden>
@@ -100,9 +118,20 @@ label.solid input{position:absolute;inset:0;opacity:0}
     <div class="two" id="sysrow" hidden><button class="solid" id="sys" aria-pressed="false">This computer’s sound</button></div>
     <div class="two" id="songbar" hidden><button class="solid" id="songplay">Pause song</button></div>
     <label class="lab" for="input" id="inputlab" hidden>Listen through</label><select id="input" hidden></select>
-    <p class="note" id="beatnote">Pulsing at 112 beats a minute. Tap along to any song to match it.</p>
-    <div id="meter" aria-hidden="true"><span>Bass<div><i></i></div></span><span>Mids<div><i></i></div></span><span>Highs<div><i></i></div></span></div>
-    <div data-rows="beat,mids,highs,sens"></div>
+    <p class="note" id="beatnote">A soft pulse at 112 beats a minute until you pick a sound or tap a tempo.</p>
+    <div id="meter" aria-hidden="true"><span>Bass<div><i></i></div></span><span>Mids<div><i></i></div></span><span>Highs<div><i></i></div></span><span>Hits<div><i></i></div></span><span>Volume<div><i></i></div></span></div>
+    <p class="lab">How strongly</p><div class="chips" id="feel"></div>
+    <div data-rows="power,sens,smooth"></div>
+    <div class="card"><div class="head"><p class="lab">Choose what the sound moves</p><button class="more" aria-expanded="false" aria-label="Choose what the sound moves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden>
+    <p class="note" style="margin:0 0 6px">The menu beside each one picks what sets it off.</p>
+    <p class="lab grp">Moves the worlds themselves</p>
+    <div data-mods="shape,speedA,beat,spinA,swap"></div>
+    <p class="lab grp">Hits it like a touch</p>
+    <div data-mods="punch,rip,thr,mids,flowA"></div>
+    <div data-rows="buzz" id="buzzrow"></div>
+    <p class="lab grp">Drives the effects</p>
+    <div data-mods="hue,highs,det,glitch,line"></div>
+    </div></div>
     <details><summary>Reacting to what this device is playing</summary><ul>
       <li>On a phone, web pages can’t hear other apps. Play the music out loud and use Microphone, or choose a Song file to read the sound directly.</li>
       <li class="web">On a computer, use Chrome or Edge and press “This computer’s sound”. Pick the tab that’s playing, or your whole screen, and turn on the option to share audio. Only the sound is used, never the picture.</li>
@@ -120,7 +149,7 @@ label.solid input{position:absolute;inset:0;opacity:0}
 #pad b{font:400 26px/1.1 Shrikhand,Rubik,serif;color:var(--sun)}#pad p{margin:0;font-size:15px}
 #dot{position:absolute;left:0;top:0;width:84px;height:84px;margin:-42px;border-radius:50%;background:var(--red);border:6px solid var(--sun);opacity:0;transition:opacity .3s}
 body.remote #c{opacity:0}body.remote #hint,body.screen #hint,body.screen #panel,body.screen #open{display:none}
-body.remote .page{height:max(200px,calc(100dvh - 470px))}
+body.remote .page{height:max(var(--ph),calc(100dvh - 450px))}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);display:flex;gap:10px;align-items:center;background:var(--sun);border:3px solid var(--ink);border-radius:22px;padding:8px 10px 8px 18px}
 #toast button{min-height:44px;border:0;border-radius:99px;padding:0 16px;background:var(--red);color:#fff;font-weight:700;flex:none}
 body.screen #toast{font-size:clamp(16px,2vw,30px);top:auto;bottom:5vh}
@@ -208,16 +237,21 @@ mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 </script>
 
 <script id="world" type="x-shader">
-uniform vec2 uRes,uOff,uTouch;uniform float T,Z,uRot,uMix,uWarp,uSize,uSides,uMir,uEcho,uStripes,uSoft,uInk,uPulse,uDz,uDr,uHue,uPhase,uDream,uDetail,uNoise,uStep,uMosh,uScat,uBlock,uSlide,uGrain,uSpread,uHold,uCurl;uniform vec2 uFlow;
+uniform vec2 uRes,uOff,uTouch;uniform float T,Z,uRot,uMix,uWarp,uSize,uSides,uMir,uEcho,uStripes,uSoft,uInk,uPulse,uDz,uDr,uHue,uPhase,uDream,uDetail,uNoise,uStep,uMosh,uScat,uBlock,uSlide,uGrain,uSpread,uHold,uCurl;uniform vec2 uFlow;uniform float uClear,uJel,uShape,uLv,uLive,uSpec[16];
+// loudness of one slice of the sound, 0 = deepest, 1 = highest
+float sp(float x){x=clamp(x,0.,1.)*15.;int i=int(x);return mix(uSpec[i],uSpec[min(i+1,15)],fract(x));}
+float tri(float x){return abs(fract(x)-.5)*2.;}
+
 uniform int A,B,uMode;uniform vec3 uPal[6];uniform vec3 uInkC,uHi;uniform sampler2D uPrev,uDisp;out vec4 o;
 
 // Every world returns: colour phase (one turn = whole palette), shade, ink, glow
 vec4 tunnel(vec2 p){
  float s=TAU/uSides,a=atan(p.y,p.x),r=length(p)+.004;
+ r*=1.-.55*uShape*sp(tri(a/TAU*floor(uSides*.5+.5)+.5));
  float tw=log(r)*.35+.25*sin(T*.3);a+=tw;
  float d=cos(floor(.5+a/s)*s-a)*r,l=log(d+.012)*1.5-Z;
  float seg=sin(a*uSides+3.*sin(l*1.3+T*.4));
- float t=l*.5+.13*seg;
+ float t=l*.5+(.13+.22*uLv)*seg;
  return vec4(t,.82+.28*sin(l*TAU),0.,smoothstep(.10,.0,r));
 }
 vec4 hills(vec2 p){
@@ -225,14 +259,14 @@ vec4 hills(vec2 p){
  for(int i=0;i<10;i++){
   float z=float(i)+1.02-f,id=float(i)+b,k=mod(id,97.);
   float x=p.x*z*1.25+k*7.3+sin(T*.2+k)*.3;
-  float n=ns(vec2(x*1.3,k));n+=.45*pow(abs(sin(x*2.1+k)),9.)*(.5+.5*sin(k*2.4))+.05*sin(x*9.+T);
+  float n=ns(vec2(x*1.3,k));n+=uShape*1.5*sp(tri(p.x*.55+k*.13))*(.55+.45*sin(x*3.));n+=.45*pow(abs(sin(x*2.1+k)),9.)*(.5+.5*sin(k*2.4))+.05*sin(x*9.+T);
   float h=.13+(-.52+.62*n)/z;
   if(p.y<h){float e=(h-p.y)*z;
    float t=k/6.+e*.62+.05*sin(x*5.+e*9.-T);
    return vec4(t,1.08-.35*smoothstep(0.,1.1,e),smoothstep(.035,.02,e),0.);}
  }
  vec2 q=p-vec2(.12*sin(T*.13),.52);float r=length(q),a=atan(q.y,q.x);
- float ray=.05*sin(a*uSides*2.+T*.6+r*6.);
+ r/=1.+.55*uLv;float ray=(.05+.10*uLv)*sin(a*uSides*2.+T*.6+r*6.);
  return vec4(r*1.15+ray-T*.09,1.05,smoothstep(.016,.008,abs(r-.17)),smoothstep(.17,.165,r));
 }
 vec4 eyes(vec2 p){
@@ -240,13 +274,13 @@ vec4 eyes(vec2 p){
  float best=9.,bx=0.,by=0.,bh=0.,br=0.;float r0=floor(q.y/.7);
  for(int j=-1;j<=1;j++){float row=r0+float(j),x=q.x+.5*mod(row,2.),c=floor(x),fx=x-c-.5,y=q.y-(row+.5)*.7;
   float h=h1(vec2(mod(c,N)+3.,mod(row,64.)+11.));
-  float op=1.-pow(.5+.5*sin(T*.8+h*40.),40.);
-  float d=abs(y)-.28*op*(1.-fx*fx/.2116);
+  float ev=sp(h)*uShape;float op=(1.+.75*ev)-pow(.5+.5*sin(T*.8+h*40.),40.);
+  float d=abs(y)-min(.28*op,.44)*(1.-fx*fx/.2116);
   if(d<best){best=d;bx=fx;by=y;bh=h;br=row;}}
  if(best<0.){
   vec2 g=.075*vec2(sin(T*.9+bh*6.3),.6*cos(T*.7+bh*9.));
   vec2 v=uTouch-p;float l=length(v);if(uTouch.x>-9.&&l>.01){vec2 er=p/r,et=vec2(-er.y,er.x);g=.08*vec2(dot(v,et),dot(v,er))/l;}
-  float d=length(vec2(bx,by)-g),an=atan(by-g.y,bx-g.x);
+  float d=length(vec2(bx,by)-g)/(1.+.85*sp(bh)*uShape),an=atan(by-g.y,bx-g.x);
   float pup=smoothstep(.075,.065,d),iris=smoothstep(.185,.175,d);
   float gl=smoothstep(.03,.02,length(vec2(bx,by)-g-vec2(.045,.05)));
   return vec4(bh+d*2.2+.03*sin(an*14.),mix(1.,1.1,iris),max(pup*(1.-gl),max(smoothstep(.02,.001,abs(d-.18)),smoothstep(-.035,-.02,best))),max(1.-iris,gl));
@@ -258,14 +292,14 @@ vec4 scales(vec2 p){
  float r0=floor(q.y/.5);vec4 res=vec4(0.,1.,1.,0.);
  for(int j=2;j>=-2;j--){float k=r0+float(j),x=q.x+.5*mod(k,2.),c=floor(x);vec2 d=vec2(x-c-.5,q.y-k*.5);float l=length(d);
   if(l<.66){float h=h1(vec2(mod(c,N)+5.,mod(k,64.)));
-   float wave=sin(k*.35-T*1.2+h);
+   float ev=sp(h)*uShape;l*=1.-.34*ev;float wave=sin(k*.35-T*1.2+h)+2.2*ev;
    float rib=smoothstep(.02,.008,abs(d.x))*smoothstep(.5,.3,l);
    return vec4(l*.85+k/12.+h*.1+.12*wave,.78+.5*smoothstep(-.5,.6,d.y)+.12*wave,max(smoothstep(.61,.63,l),rib*.9),smoothstep(.07,.04,length(d-vec2(-.17,.34)))*.8);}
  }
  return res;
 }
 vec2 way(float z){return vec2(sin(z*.5)*.55,cos(z*.37)*.45);}
-float cave(vec3 p){vec3 q=p;q.xy-=way(p.z);float g=dot(sin(q*1.8),cos(q.yzx*1.8))/1.8;return max(g*.62,.5-length(q.xy));}
+float cave(vec3 p){vec3 q=p;q.xy-=way(p.z);float g=dot(sin(q*1.8),cos(q.yzx*1.8))/1.8;float aa=atan(q.y,q.x);return max((g+.28*uLv)*.6,.5+.5*uShape*sp(tri(aa/TAU*3.+p.z*.05))-length(q.xy));}
 vec4 caves(vec2 p){
  float cz=Z*2.2;vec3 ro=vec3(way(cz),cz);vec2 dv=(way(cz+1.5)-way(cz))/1.5;
  vec3 rd=normalize(vec3(p*1.15+dv,1.));float t=.05;
@@ -278,10 +312,10 @@ vec4 caves(vec2 p){
 }
 vec4 liquid(vec2 p){
  float f=fract(Z*.6),b=floor(Z*.6),v=0.,w=0.;
- vec2 q=p+.35*vec2(ns(p*1.7+T*.16),ns(p*1.7+9.-T*.13));
+ vec2 q=p+(.35+1.1*uLv)*vec2(ns(p*1.7+T*.16),ns(p*1.7+9.-T*.13));
  for(int i=0;i<5;i++){float k=float(i)-f,a=sin(3.14159*(k+1.)/5.);a=max(a,0.)*exp2(-k*.55);float id=mod(float(i)+b,61.);
   v+=a*ns((q+.06*float(i))*exp2(k)*1.5+id*13.7+T*.1*vec2(sin(id),cos(id)));w+=a;}
- v/=w;float u=ns(q*3.+v*6.+T*.2);
+ v/=w;v+=.28*uShape*sp(clamp(v*1.3-.15,0.,1.));float u=ns(q*3.+v*6.+T*.2);
  return vec4(v*2.1+.16*u+T*.03,.86+.4*u,0.,smoothstep(.83,.87,u)*.8);
 }
 vec4 world(int i,vec2 p){
@@ -296,14 +330,14 @@ vec2 eddy(vec2 p){float e=.04,c=psi(p);return vec2(psi(p+vec2(0,e))-c,c-psi(p+ve
 float lum(vec3 c){return dot(c,vec3(.3,.55,.15));}
 void main(){
  float m0=min(uRes.x,uRes.y);vec2 uv=gl_FragCoord.xy/uRes,P=(gl_FragCoord.xy-.5*uRes)/m0-uOff;
- vec2 D=texture(uDisp,uv).xy,p=P-D;
+ vec2 D=texture(uDisp,uv).xy*(1.-.85*uJel),p=P-D;
  p*=rot(uRot);
  if(uMir>1.5){float s=TAU/(uMir*2.),a=atan(p.y,p.x);a=abs(mod(a+s,2.*s)-s);p=length(p)*vec2(cos(a),sin(a));p*=rot(T*.07);}
  vec3 wide=vec3(.5);if(uDream>.01){wide=textureLod(uPrev,uv,5.5).rgb;p+=uDream*.42*(vec2(wide.r-wide.b,lum(wide)-.45));}
  // scatter: throw each speck of the picture off its spot, more in some places than others
  vec2 spk=vec2(0);if(uScat>.005){vec2 sc=floor((P+4.)*mix(420.,38.,uGrain*uGrain));float a_=h1(sc)*TAU,l_=h1(sc+31.);spk=vec2(cos(a_),sin(a_))*l_*l_*uScat*(.02+1.1*uSpread*uSpread)*mix(1.,smoothstep(.3,.8,ns(P*1.8+T*.15))*1.5,.8);p+=spk;}
- p/=uSize*(1.+.10*uPulse);
- p+=uWarp*(.17*sin(p.yx*3.1+vec2(T*.5,-T*.43))+.08*sin(p.yx*7.3+vec2(-T*.7,T*.6)));
+ p/=uSize*(1.+.30*uPulse);
+ p+=uWarp*(1.-.45*uClear)*(.17*sin(p.yx*3.1+vec2(T*.5,-T*.43))+.08*sin(p.yx*7.3+vec2(-T*.7,T*.6)));
  float m=uMix;vec4 a,b;
  if(uMode==4||m<.995)a=world(A,p);if(m>.005)b=world(B,p);
  if(!(uMode==4||m<.995))a=b;if(!(m>.005))b=a;
@@ -355,12 +389,12 @@ void main(){
   // the static is made of the palette's own colours, in soft latent-sized cells
   float tick=floor(T*7.);vec2 cell=floor((P+4.)*34.);float n1=h1(cell+tick*1.7),n2=h1(floor((P+4.)*120.)+tick*2.3);
   vec3 nz=mix(uPal[int(n1*5.99)],n2>.5?uHi:uInkC,.35*n2);
-  float na=uNoise*patch_*st;
+  float na=uNoise*patch_*st*(1.-.75*uClear);
   old=mix(old,nz,na*.085);old+=(n2-.5)*na*.06;
   old=mix(old,settle(old),(.10-.04*patch_*uNoise)*st);
   old=hue(old,uHue);
   // how strongly the prompt (the two worlds) pulls back on the loop, patch by patch
-  float guide=mix(.5,.045,pow(uDream,.5))*(1.25-.8*patch_*min(1.,uNoise+.3));
+  float guide=(mix(.5,.045,pow(uDream,.5))+.30*uClear*uClear)*(1.25-.8*patch_*min(1.,uNoise+.3));
   k=max(k,1.-clamp(guide*uStep,0.,1.));
  }else old=hue(textureLod(uPrev,pv,0.).rgb,uHue);
  // datamosh: blocks lose their refresh and keep sliding along stale motion
@@ -369,22 +403,36 @@ void main(){
   vec3 bm=textureLod(uPrev,bu,5.).rgb;vec2 mv=vec2(bm.r-bm.b,bm.g-.42)*.02+vec2(.004*sin(T*.6+bc.y*4.),-.006)+texture(uDisp,bu).xy*.05;
   vec2 mu=uv-mv*px*uStep*uSlide*2.4;vec3 mc=textureLod(uPrev,mu,0.).rgb;
   float hk=held*(1.-.012*uStep);old=mix(old,mc,held);k=max(k,hk);in_=1.;}
- k=max(k,min(.965,fl*190.));k=max(k,uHold);k*=in_;
+ k=max(k,min(.965-.16*uClear,fl*190.));k*=1.-uLive;k=max(k,uHold);k*=in_;
  o=vec4(clamp(mix(col,old,k),0.,1.),1);
 }
 </script>
 
 <script id="push" type="x-shader">
-uniform sampler2D uDisp;uniform vec2 uRes,uAt,uForce;uniform float uDecay;out vec4 o;
-void main(){vec2 uv=gl_FragCoord.xy/uRes,p=uv;vec2 d=texture(uDisp,uv).xy;d=texture(uDisp,uv-d*.03).xy*uDecay;
- if(abs(d.x)+abs(d.y)<.006)d*=.9;
+uniform sampler2D uDisp;uniform vec2 uRes,uAt,uForce;uniform float uDecay,uJelly,uDt;uniform vec3 uPoke[4];out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy/uRes,px=1./uRes;vec4 s=texture(uDisp,uv);s=texture(uDisp,uv-s.xy*.03);vec2 d=s.xy*uDecay,v=s.zw;
+ vec2 lap=texture(uDisp,uv+vec2(px.x,0)).xy+texture(uDisp,uv-vec2(px.x,0)).xy+texture(uDisp,uv+vec2(0,px.y)).xy+texture(uDisp,uv-vec2(0,px.y)).xy-4.*s.xy;
+ v+=uJelly*(-130.*d*uDt+lap*.30/max(uDt,.008));v*=exp(-uDt*mix(30.,2.6,sqrt(uJelly)));
  vec2 asp=uRes/min(uRes.x,uRes.y),r=(uv-uAt)*asp;float g=exp(-dot(r,r)/.028);
- d+=uForce*g*(1.-.5*length(d));d+=vec2(-r.y,r.x)*g*length(uForce)*1.2;o=vec4(clamp(d,-.9,.9),0,1);}
+ d+=uForce*g*(1.-.5*length(d));d+=vec2(-r.y,r.x)*g*length(uForce)*1.2;v+=uForce*g*uJelly*9.;
+ // punches: each pushes the skin outward from one spot, like a thumb from behind
+ for(int i=0;i<4;i++){vec2 q=(uv-uPoke[i].xy)*asp;float l=length(q)+1e-4,w=.17+.12*min(abs(uPoke[i].z),1.5);v+=q/l*(l/w)*exp(.5-.5*l*l/(w*w))*uPoke[i].z*1.25;}
+ d+=v*uDt;if(abs(d.x)+abs(d.y)+.1*(abs(v.x)+abs(v.y))<.004){d*=.9;v*=.9;}
+ o=vec4(clamp(d,-.9,.9),clamp(v,-9.,9.));}
 </script>
 
 <script id="screen" type="x-shader">
-uniform sampler2D uTex;uniform vec2 uRes;uniform float T,uTape,uTrace,uLines,uThick;uniform vec3 uInkC,uHi;out vec4 o;
-void main(){vec2 uv=gl_FragCoord.xy/uRes;float y=uv.y,tp=uTape;
+uniform sampler2D uTex;uniform vec2 uRes;uniform float T,uTape,uTrace,uLines,uThick,uRip,uThr,uFr,uShock;uniform vec3 uInkC,uHi;uniform vec2 uOff;uniform float uHist[32],uJel;uniform sampler2D uDisp;
+float hist(float x){x=clamp(x,0.,30.99);int i=int(x);return mix(uHist[i],uHist[i+1],fract(x));}out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy/uRes;
+ // rings of sound run outward from the centre, newest in the middle; throb swells the whole frame
+ {float m0=min(uRes.x,uRes.y);vec2 q=(gl_FragCoord.xy-.5*uRes)/m0-uOff;float rr=length(q)+1e-4,x=rr*26.-1.+uFr;
+  float h=hist(x),sl=hist(x+1.)-hist(x-1.);vec2 dir=q/rr;
+  q-=dir*(h*.075+sl*.05)*uRip*smoothstep(0.,.12,rr)*(1.-.45*smoothstep(.4,1.2,rr));
+  q-=texture(uDisp,uv).xy*uJel*.85;
+  q/=1.+.30*uThr;q+=vec2(-dir.y,dir.x)*uThr*.035*sin(rr*9.);
+  uv=((q+uOff)*m0+.5*uRes)/uRes;uv=1.-abs(1.-abs(uv));}
+ float y=uv.y,tp=uTape;
  float roll=smoothstep(.12,0.,abs(fract(y*.7-T*.11)-.5));
  float j=(ns(vec2(y*90.,T*9.))-.5)*.012+(ns(vec2(y*7.,T*2.))-.5)*.06*roll+step(.93,h1(vec2(floor(y*34.),floor(T*5.))))*(h1(vec2(floor(y*34.),9.))-.5)*.16*tp;
  uv.x=clamp(uv.x+j*tp,.001,.999);float s=.011*tp+.02*tp*roll;
@@ -416,27 +464,39 @@ const PALS=[
  ['Two inks','#ff4d2e','#fff0d2','#ff4d2e','#1243c4','#fff0d2','#1243c4','#0b1440','#fffaf0']];
 const DEF={dream:['Feeds itself',0,1,.001,0],detail:['Hallucinate',0,1,.001,.5],noise:['Half-formed',0,1,.001,.3],become:['Rate of change',0,1,.001,0],mosh:['Datamosh',0,1,.001,0],block:['Block size',0,1,.001,.5],slide:['Slide',0,1,.001,.5],
  scatter:['Scatter',0,1,.001,0],spread:['Throw',0,1,.001,.5],grain:['Speck size',0,1,.001,.25],
- trace:['Map trace',0,1,.001,0],lines:['Line count',0,1,.001,.3],thick:['Thickness',0,1,.001,.25],flow:['Flow',0,1,.001,.4],dir:['Direction',0,360,.5,200],curl:['Swirl',0,1,.001,.6],glide:['Glide',0,1,.001,.35],
- speed:['Speed',0,2,.001,.8],zoom:['Zoom out / in',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.3],wander:['Wander',0,1,.001,.3],
- mirrors:['Mirrors',1,12,1,1],sides:['Sides',3,12,1,7],size:['Size',.4,2.2,.001,1],mix:['Mix',0,1,.001,.35],echo:['Echo',0,1,.001,.45],
- drift:['Colour drift',0,1,.001,.25],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.05],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,.06],beat:['Bass pulse',0,1,.001,.35],mids:['Mids bend',0,1,.001,.4],highs:['Highs sparkle',0,1,.001,.3],sens:['Sensitivity',0,1,.001,.5]};
+ trace:['Map trace',0,1,.001,0],lines:['Line count',0,1,.001,.3],thick:['Thickness',0,1,.001,.25],clear:['Clarity',0,1,.001,.6],flow:['Flow',0,1,.001,0],dir:['Direction',0,360,.5,200],curl:['Swirl',0,1,.001,.6],glide:['Glide',0,1,.001,.35],
+ jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
+ mirrors:['Mirrors',1,12,1,1],sides:['Sides',3,12,1,7],size:['Size',.4,2.2,.001,1],mix:['Mix',0,1,.001,0],echo:['Echo',0,1,.001,0],
+ drift:['Colour drift',0,1,.001,.12],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.15],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,0],power:['Overall power',0,2,.001,1],sens:['Sensitivity',0,1,.001,.55],smooth:['Snappy / smooth',0,1,.001,.25],
+ shape:['Reshape',0,1,.001,.65],s_shape:['Reshape trigger',0,4,1,0],speedA:['Speed up',0,1,.001,0],s_speedA:['Speed up trigger',0,4,1,4],beat:['Zoom surge',0,1,.001,.3],s_beat:['Zoom surge trigger',0,4,1,0],spinA:['Spin kick',0,1,.001,0],s_spinA:['Spin kick trigger',0,4,1,3],swap:['Change world',0,1,.001,0],s_swap:['Change world trigger',0,4,1,3],punch:['Punches',0,1,.001,.6],s_punch:['Punches trigger',0,4,1,3],buzz:['Phone buzz',0,1,.001,.6],rip:['Ripples',0,1,.001,.25],s_rip:['Ripples trigger',0,4,1,0],thr:['Throb',0,1,.001,.2],s_thr:['Throb trigger',0,4,1,3],mids:['Bend',0,1,.001,0],s_mids:['Bend trigger',0,4,1,1],flowA:['Push flow',0,1,.001,0],s_flowA:['Push flow trigger',0,4,1,1],hue:['Shift colour',0,1,.001,.25],s_hue:['Shift colour trigger',0,4,1,1],highs:['Sparkle',0,1,.001,0],s_highs:['Sparkle trigger',0,4,1,2],det:['Detail',0,1,.001,0],s_det:['Detail trigger',0,4,1,2],glitch:['Glitch',0,1,.001,0],s_glitch:['Glitch trigger',0,4,1,3],line:['Ink lines',0,1,.001,.3],s_line:['Ink lines trigger',0,4,1,2]};
+const MODS=['punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', 'mids', 'flowA', 'hue', 'highs', 'det', 'glitch', 'line'];
+// sound settings belong to the room you're in, so picking a look or shuffling leaves them alone
+const AUD=['buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
 const L=(name,a,b,mode,pal,o)=>({name,a,b,mode,pal,...o});
 const LOOKS=[
- L('Fever dream',2,4,5,0,{dream:.72,detail:.6,noise:.4,become:.45,flow:.45,mix:.35,echo:.2,zoom:.3,spin:.06,soft:.75,ink:.15,warp:.35,drift:.12,tape:.05}),
- L('Eternal spiral',0,2,5,2,{dream:.8,detail:.7,noise:.3,become:.35,mix:.4,echo:.3,zoom:.55,spin:.3,soft:.6,ink:.1,warp:.3,drift:.1}),
- L('Barely there',5,1,5,5,{dream:.85,detail:.45,noise:.55,become:.5,mix:.4,zoom:.2,soft:.9,ink:0,warp:.5,drift:.15,tape:.1}),
- L('Growing things',3,5,5,2,{dream:.9,detail:.95,noise:.25,become:.3,mix:.45,zoom:.18,spin:-.1,soft:.5,ink:.2,warp:.4,drift:.08}),
- L('Endless river',5,1,5,0,{flow:.95,dir:205,curl:.75,dream:.6,detail:.7,noise:.15,become:.55,mix:.3,zoom:.2,soft:.6,ink:.15,warp:.4,drift:.2}),
- L('Lost keyframe',1,2,5,1,{mosh:.75,dream:.35,detail:.4,noise:.1,become:.6,mix:.3,zoom:.35,soft:.35,ink:.25,echo:.2,tape:.15}),
- L('Survey map',4,1,5,0,{trace:1,dream:.55,detail:.35,noise:.1,become:.35,mix:.4,zoom:.3,soft:1,ink:0,warp:.4}),
- L('Dust storm',2,3,5,3,{flow:.6,scatter:.7,spread:.45,grain:.3,dream:.45,detail:.3,noise:.2,become:.35,mix:.35,zoom:.3,soft:.5,ink:.2}),
- L('Sunday melt',1,2,1,1,{flow:0,mix:.42,echo:.42,zoom:.3,warp:.3}),
- L('Down the drain',0,3,0,3,{flow:0,mix:.45,echo:.6,zoom:.55,spin:.25,sides:5}),
- L('Watchers',2,5,3,5,{flow:0,mix:.3,echo:.3,zoom:.25,stripes:1}),
- L('Cathedral',4,0,0,4,{flow:0,mix:.35,echo:.5,mirrors:6,zoom:.4,soft:.3}),
- L('Oil lamp',5,1,0,2,{flow:.35,mix:.2,echo:.7,zoom:.12,warp:.7,soft:.15,speed:.6}),
- L('Dead channel',3,4,2,7,{flow:0,mix:.5,echo:.55,tape:.7,zoom:-.3}),
- L('Wasp nest',0,2,4,1,{flow:0,mix:.35,echo:.35,stripes:1,sides:6,zoom:.3})];
+ L('Fever dream',2,4,5,0,{g:2,dream:.55,detail:.55,noise:.2,become:.2,zoom:.3,soft:.6,ink:.25}),
+ // one effect at a time
+ L('Clean tunnel',0,2,0,1,{g:0,zoom:.4,ink:.6,clear:1}),
+ L('Dream',2,2,0,0,{g:0,dream:.75,detail:.7,noise:.15,zoom:.22,soft:.5,ink:.25,clear:.35}),
+ L('Datamosh',1,1,0,1,{g:0,mosh:.7,block:.6,zoom:.35,ink:.5}),
+ L('Scatter',2,2,0,1,{g:0,scatter:.45,spread:.22,grain:.55,zoom:.15,ink:.5}),
+ L('Contour map',4,4,0,5,{g:0,trace:1,lines:.35,zoom:.25,soft:1,ink:0}),
+ L('Mirror hall',3,3,0,4,{g:0,mirrors:5,zoom:.25,spin:.1,ink:.6,clear:1}),
+ L('River',5,5,0,0,{g:0,flow:.85,dir:205,curl:.7,soft:.5,ink:.2,clear:.3}),
+ L('Echoes',0,0,0,2,{g:0,echo:.75,spin:.3,zoom:.45,ink:.5,sides:5}),
+ // two that work together
+ L('Mapped eyes',2,2,0,0,{g:1,trace:.95,lines:.25,dream:.45,detail:.4,zoom:.25,soft:.7,ink:0}),
+ L('Moshed hills',1,1,0,4,{g:1,mosh:.6,tape:.45,zoom:.3,ink:.4}),
+ L('Dream mirrors',4,4,0,1,{g:1,dream:.55,detail:.6,mirrors:4,zoom:.3,soft:.5,ink:.25}),
+ L('Mirrored river',5,5,0,3,{g:1,flow:.7,curl:.6,mirrors:3,soft:.4,ink:.3}),
+ L('Dripping eyes',2,3,1,1,{g:1,mix:.45,zoom:.25,ink:.6,clear:1}),
+ L('Dusty spiral',0,0,0,3,{g:1,scatter:.3,spread:.2,grain:.5,dream:.35,spin:.35,zoom:.35,sides:6}),
+ L('Scaly peep show',3,2,3,2,{g:1,mix:.4,stripes:1,zoom:.25,ink:.6,clear:1}),
+ // everything melts
+ L('Eternal spiral',0,2,5,2,{g:2,dream:.7,detail:.7,noise:.25,become:.3,echo:.2,zoom:.55,spin:.3,soft:.6,ink:.2,clear:.3}),
+ L('Growing things',3,5,5,2,{g:2,dream:.85,detail:.95,noise:.2,become:.25,zoom:.18,spin:-.1,soft:.5,ink:.2,clear:.15}),
+ L('Endless river',5,1,5,0,{g:2,flow:.95,dir:205,curl:.75,dream:.6,detail:.7,become:.4,zoom:.2,soft:.6,ink:.15,clear:.15}),
+ L('Lost keyframe',1,2,5,1,{g:2,mosh:.75,dream:.35,become:.5,zoom:.35,soft:.35,ink:.25,tape:.15,clear:.3})];
 const base=()=>Object.fromEntries(Object.entries(DEF).map(([k,d])=>[k,d[4]]));
 const fill=l=>({...base(),a:l.a,b:l.b,mode:l.mode,pal:l.pal,...Object.fromEntries(Object.keys(DEF).filter(k=>k in l).map(k=>[k,l[k]]))});
 const clean=s=>{const r=fill(LOOKS[0]);for(const k in DEF){const v=Number(s?.[k]);if(s?.[k]!=null&&isFinite(v)){const d=DEF[k];r[k]=clamp(d[3]===1?Math.round(v):v,d[1],d[2]);}}
@@ -452,6 +512,10 @@ const buzz=n=>{try{navigator.vibrate?.(n)}catch{}};
 const note=(i,t)=>$(i).textContent=t;
 const lockHTML=(k,n)=>`<button class="lock" data-lock="${k}" aria-pressed="false" aria-label="Lock ${n} so Shuffle and Nudge leave it alone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="sh" d="M7 11V7a5 5 0 0 1 9.6-2"/><rect x="4.5" y="11" width="15" height="10" rx="2.5"/></svg></button>`;
 const rowHTML=k=>`<div class="row lk"><label for="${k}">${DEF[k][0]}</label><input type="range" id="${k}">${lockHTML(k,DEF[k][0])}</div>`;
+const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+document.querySelectorAll('[data-card]').forEach(e=>{const[m,sub]=e.dataset.card.split('|'),only=['dream','mosh','scatter','trace','echo','mirrors','tape'].includes(m);e.className='card';
+ e.innerHTML=`<div class="head"><div data-rows="${m}"></div><button class="more" aria-expanded="false" aria-label="More for ${DEF[m][0]}">${chev}</button></div><div class="sub" hidden>${sub?`<div data-rows="${sub}"></div>`:''}${only?`<button class="solid only" data-only="${m}">Only this effect</button>`:''}</div>`});
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{const u=b.closest('.card').querySelector('.sub');u.hidden=!u.hidden;b.setAttribute('aria-expanded',!u.hidden)});
 document.querySelectorAll('[data-rows]').forEach(e=>e.innerHTML=e.dataset.rows.split(',').map(rowHTML).join(''));
 {const m=$('mix').closest('.row');m.classList.add('lk');m.insertAdjacentHTML('beforeend',lockHTML('mix','Mix'));
 const lab=(chips,k)=>{const p=chips.previousElementSibling,w=document.createElement('div');w.className='labrow';p.replaceWith(w);w.append(p);w.insertAdjacentHTML('beforeend',lockHTML(k,p.textContent))};
@@ -459,11 +523,15 @@ document.querySelectorAll('[data-pick]').forEach(e=>lab(e,e.dataset.pick));lab($
 const locks=new Set([].concat(load('melt.locks',[])));const drawLocks=()=>document.querySelectorAll('[data-lock]').forEach(b=>b.setAttribute('aria-pressed',locks.has(b.dataset.lock)));
 document.querySelectorAll('[data-lock]').forEach(b=>b.onclick=()=>{const k=b.dataset.lock;locks.has(k)?locks.delete(k):locks.add(k);store('melt.locks',[...locks]);buzz(8);drawLocks()});drawLocks();
 const keepLocked=(next,old)=>{for(const k of locks)if(k in old)next[k]=old[k];return next};
+if(!navigator.vibrate)$('buzzrow').hidden=true;
+const SRCN=['Bass','Mids','Highs','Hits','Volume'];
+document.querySelectorAll('[data-mods]').forEach(e=>e.innerHTML=e.dataset.mods.split(',').map(k=>`<div class="row au"><label for="${k}">${DEF[k][0]}</label><select id="s_${k}" aria-label="${DEF[k][0]} trigger">${SRCN.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select><input type="range" id="${k}"></div>`).join(''));
 const names={a:WORLDS,b:WORLDS,mode:MODES};
 document.querySelectorAll('[data-pick]').forEach(e=>{const k=e.dataset.pick;names[k].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.dataset.i=i;b.onclick=()=>{remember();P[k]=i;if(k!=='mode'){recast();pw=i;showPlain()}else hold=1;buzz(8);sync()};e.append(b)})});
 PALS.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',p[0]);b.innerHTML=p.slice(1,7).map(c=>`<i style="background:${c}"></i>`).join('');b.onclick=()=>{remember();P.pal=i;buzz(8);sync()};$('pals').append(b)});
 const ordered=()=>mine.sort((x,y)=>x.o-y.o);
-const drawLooks=()=>{$('looks').textContent='';[...ordered().map(l=>[l.n,l.look]),...LOOKS.map(l=>[l.name,fill(l)])].forEach(([n,l])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();P=clean(l);recast();buzz(12);sync()};$('looks').append(b)})};
+const drawLooks=()=>{const box=$('looks');box.textContent='';const row=(t,ls)=>{if(!ls.length)return;const p=document.createElement('p'),c=document.createElement('div');p.className='lab';p.textContent=t;c.className='chips';ls.forEach(([n,l])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();P=keepSound(clean(l),P);recast();buzz(12);sync()};c.append(b)});box.append(p,c)};
+ row('Yours',ordered().map(l=>[l.n,l.look]));['One effect at a time','Two together','Everything melts'].forEach((t,g)=>row(t,LOOKS.filter(l=>l.g===g).map(l=>[l.name,fill(l)])))};
 let cloud=null;const saveMine=()=>{store('melt.mine',mine);drawLooks()};
 const push=l=>{if(!cloud)return;cloud.doc(l.id).set({n:l.n,o:l.o,look:{...l.look}}).then(()=>{l.s=1;store('melt.mine',mine)}).catch(()=>{})};
 const drawList=()=>{const box=$('mylist');box.textContent='';if(!mine.length)box.textContent='Nothing kept yet.';
@@ -479,52 +547,82 @@ const sync=()=>{for(const k in DEF){const e=$(k),d=DEF[k];e.value=P[k];e.style.s
 const remember=()=>{past.push({...P});if(past.length>40)past.shift()};
 for(const k in DEF){const e=$(k),d=DEF[k];[e.min,e.max,e.step]=[d[1],d[2],d[3]];e.id=k;
  let held=false;
- e.oninput=()=>{if(!held){remember();held=true}let v=+e.value;if(d[1]<0&&Math.abs(v)<.03){if(P[k])buzz(6);v=0}if(d[3]===1&&v!==P[k]){buzz(6);hold=1}P[k]=v;sync()};
+ e.oninput=()=>{if(!held){remember();held=true}let v=+e.value;if(d[1]<0&&Math.abs(v)<.03){if(P[k])buzz(6);v=0}if(d[3]===1&&v!==P[k]){buzz(6);if(!AUD.includes(k))hold=1}P[k]=v;sync()};
  e.onchange=()=>held=false}
-const TABS=[['dream','Dream'],['mosh','Datamosh'],['scatter','Scatter'],['trace','Map trace'],['blend','Worlds'],['move','Motion'],['color','Colour'],['beat','Beat']];
-TABS.forEach(([id,n],i)=>{if(i===4)$('tabs').append(Object.assign(document.createElement('hr'),{role:'presentation'}));const b=document.createElement('button');b.id='t-'+id;b.textContent=n;b.setAttribute('role','tab');b.setAttribute('aria-selected',!i);b.onclick=()=>TABS.forEach(([j])=>{$('p-'+j).hidden=j!==id;$('t-'+j).setAttribute('aria-selected',j===id)});$('tabs').append(b)});
+const TABS=[['dream','Looks'],['blend','World'],['fx','Effects'],['move','Motion'],['color','Colour'],['beat','Sound']];
+TABS.forEach(([id,n],i)=>{const b=document.createElement('button');b.id='t-'+id;b.textContent=n;b.setAttribute('role','tab');b.setAttribute('aria-selected',!i);b.onclick=()=>TABS.forEach(([j])=>{$('p-'+j).hidden=j!==id;$('t-'+j).setAttribute('aria-selected',j===id)});$('tabs').append(b)});
 const R=Math.random,pick=n=>Math.floor(R()*n);
 $('nudge').onclick=()=>{remember();buzz(10);const old={...P},n={...P};
- for(const k in DEF){const d=DEF[k],g=d[2]-d[1];if(k==='glide')continue;if(k==='dir')n[k]=(P[k]+(R()-.5)*90+360)%360;
+ for(const k in DEF){const d=DEF[k],g=d[2]-d[1];if(k==='glide'||AUD.includes(k))continue;if(k==='dir')n[k]=(P[k]+(R()-.5)*90+360)%360;
   else if(d[3]===1){if(R()<.15)n[k]=clamp(P[k]+(R()<.5?-1:1),d[1],d[2])}
-  else if(P[k]===0&&d[1]===0){if(R()<.07)n[k]=R()*.35}
+  else if(P[k]===0&&d[1]===0)continue;
+  else if(k==='clear'||k==='jelly')continue;
   else n[k]=clamp(P[k]+(R()-.5)*g*.28,d[1],d[2])}
  if(R()<.3)do n.b=pick(6);while(n.b===n.a);
  P=clean(keepLocked(n,old));if(P.b!==old.b)recast();sync()};
 $('shuffle').onclick=()=>{const old={...P};remember();buzz([10,30,14]);const a=pick(6);let b=pick(5);if(b>=a)b++;
- const dr=R()<.7;P={...P,flow:R()<.8?.3+R()*.7:0,dir:R()*360,curl:R(),a,b,mode:dr?5:pick(6),pal:pick(8),dream:dr?.5+R()*.45:0,detail:.3+R()*.7,noise:R()*.8,become:dr?.2+R()*.5:0,block:R(),slide:.2+R()*.8,spread:R()*.8,grain:R()*.6,lines:R()*.7,thick:R()*.5,mosh:R()<.3?.3+R()*.6:0,scatter:R()<.25?.15+R()*.6:0,trace:R()<.25?.3+R()*.7:0,mix:.2+R()*.5,echo:R()*.75,speed:.4+R()*.8,zoom:R()<.25?-R()*.5:.1+R()*.6,spin:(R()-.5)*.7,warp:R()*R(),mirrors:R()<.65?1:2+pick(7),sides:3+pick(8),size:.7+R()*.7,drift:R()*.6,stripes:R()<.7?1:2,soft:dr?.4+R()*.6:R()*.2,ink:dr?R()*.3:.35+R()*.6,tape:R()<.75?R()*.12:R()*.8,wander:R()*.6};P=clean(keepLocked(P,old));recast();sync()};
-document.querySelectorAll('[data-only]').forEach(b=>b.onclick=()=>{remember();const k=b.dataset.only;for(const e of['dream','mosh','scatter','trace'])P[e]=e===k?Math.max(P[e],.8):0;P.echo=P.tape=0;buzz(12);sync()});
+ const n={...base(),a,b,pal:pick(8),clear:P.clear,jelly:P.jelly,glide:P.glide,sides:3+pick(8),size:.75+R()*.5,ink:.3+R()*.4,soft:R()*.45,drift:R()*.3,zoom:.12+R()*.2};
+ const FX={dream:[3,()=>{n.dream=.45+R()*.35;n.detail=.4+R()*.5;n.noise=R()*.25;n.soft=.4+R()*.4;n.ink=.15+R()*.2}],trace:[1.5,()=>{n.trace=1;n.lines=.15+R()*.35;n.thick=.15+R()*.3;n.soft=.8}],mirrors:[2,()=>{n.mirrors=3+pick(5)}],
+  mosh:[1.2,()=>{n.mosh=.45+R()*.35;n.block=.3+R()*.6}],scatter:[1,()=>{n.scatter=.3+R()*.25;n.spread=.12+R()*.15;n.grain=.4+R()*.3}],flow:[1.5,()=>{n.flow=.55+R()*.4;n.dir=R()*360;n.curl=.3+R()*.5}],echo:[1.2,()=>{n.echo=.45+R()*.35}],blend:[2,()=>{n.mix=.3+R()*.3;n.mode=pick(6)}],none:[1,()=>{}]};
+ const draw=not=>{const ks=Object.keys(FX).filter(k=>!not.includes(k));let t=R()*ks.reduce((q,k)=>q+FX[k][0],0);return ks.find(k=>(t-=FX[k][0])<=0)||ks[0]};
+ // pairs that fight each other are left out
+ const CLASH={scatter:['mosh','trace','flow'],mosh:['scatter','flow','echo'],flow:['mosh','scatter','echo'],echo:['mosh','flow','dream'],dream:['echo'],trace:['scatter'],none:[]};
+ const lead=draw([]);FX[lead][1]();if(lead!=='none'&&R()<.45)FX[draw([lead,'none',...(CLASH[lead]||[])])][1]();
+ const mv=R();if(mv<.5)n.zoom=.25+R()*.35;else if(mv<.7)n.spin=(R()<.5?-1:1)*(.2+R()*.3);else if(mv<.8)n.zoom=-.2-R()*.3;if(R()<.3)n.become=.15+R()*.2;
+ P=keepSound(n,old);P=clean(keepLocked(P,old));recast();sync()};
+document.querySelectorAll('[data-only]').forEach(b=>b.onclick=()=>{remember();const k=b.dataset.only;for(const e of['dream','mosh','scatter','trace','echo','tape'])P[e]=e===k?Math.max(P[e],.7):0;P.mirrors=k==='mirrors'?Math.max(P.mirrors,4):1;buzz(12);sync()});
 const HOME=()=>fill(LOOKS[0]);
-document.querySelectorAll('.page').forEach(pg=>{const ks=[...pg.querySelectorAll('input[type=range]')].map(e=>e.id);if(!ks.length||pg.id==='p-blend')return;
+const FEEL={Normal:{},Punchy:{punch:1,thr:.55,rip:0,shape:.35,beat:.2,smooth:.1},Dancing:{shape:1,beat:.5,spinA:.4,punch:.3,rip:0,power:1.2,smooth:.12},Ripples:{rip:1,punch:0,shape:.25,beat:0,thr:0},Flowing:{flowA:1,mids:.6,shape:.3,punch:0,beat:0,thr:0,rip:.2,smooth:.6},Glitchy:{glitch:.9,highs:.5,swap:.4,shape:.3,punch:.3,rip:0,smooth:.05},Gentle:{power:.5,smooth:.6},'Full blast':{power:1.7,shape:1,speedA:.4,beat:.6,spinA:.4,punch:.8,rip:.5,thr:.4,hue:.6,glitch:.2,smooth:.1}};
+for(const n in FEEL){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();const h=HOME();for(const k of AUD)if(k!=='sens')P[k]=FEEL[n][k]??h[k];buzz(12);sync()};$('feel').append(b)}
+document.querySelectorAll('.page').forEach(pg=>{const ks=[...pg.querySelectorAll('input[type=range],[data-mods] select')].map(e=>e.id);if(!ks.length||pg.id==='p-blend')return;
  const b=document.createElement('button');b.className='solid only';b.textContent='Reset this page';b.onclick=()=>{remember();const h=HOME();for(const k of ks)P[k]=h[k];if(pg.id==='p-color')P.pal=h.pal;hold=1;buzz(12);sync()};
- const o=pg.querySelector('[data-only]');if(o){const w=document.createElement('div');w.className='two';o.replaceWith(w);w.append(o,b)}else pg.append(b)});
+ const o=pg.querySelector('[data-only]');if(o){const w=document.createElement('div');w.className='two';pg.append(b)}else pg.append(b)});
 $('reset').onclick=()=>{remember();P=HOME();recast();buzz([10,30,10]);sync()};
 // plain view hides every effect without touching the settings behind it
-const OFF={dream:0,echo:0,mosh:0,scatter:0,trace:0,tape:0,flow:0,warp:0,wander:0,noise:0,drift:0,beat:0,mids:0,highs:0,mirrors:1,soft:0,glide:.15,size:1,stripes:1,ink:.6,mix:0,become:0};
+const OFF={dream:0,echo:0,mosh:0,scatter:0,trace:0,tape:0,flow:0,warp:0,wander:0,noise:0,drift:0,mirrors:1,soft:0,glide:.15,size:1,stripes:1,ink:.6,mix:0,become:0};
 let plain=false,pw=0;const showPlain=()=>{$('plain').setAttribute('aria-pressed',plain);$('next').hidden=!plain;$('tv').hidden=plain;tell();$('next').textContent=WORLDS[pw]+' \u203a';$('next').setAttribute('aria-label',`Showing ${WORLDS[pw]}. Next world`)};
 $('plain').onclick=()=>{plain=!plain;pw=RA;if(!plain)hold=1;buzz(10);showPlain()};$('next').onclick=()=>{pw=(pw+1)%6;buzz(8);showPlain()};
+// deep shuffle: pile on several effects and let it melt
+$('deep').onclick=()=>{const old={...P};remember();buzz([10,30,10,30,20]);const a=pick(6);let b=pick(5);if(b>=a)b++;const on=(p,lo,hi)=>R()<p?lo+R()*(hi-lo):0;
+ P=clean(keepLocked(keepSound({...base(),jelly:P.jelly,glide:P.glide,a,b,mode:R()<.6?5:pick(6),pal:pick(8),dream:.6+R()*.35,detail:.4+R()*.6,noise:R()*.5,become:.2+R()*.5,mix:.2+R()*.5,echo:on(.5,.2,.7),mosh:on(.35,.3,.8),scatter:on(.25,.15,.5),spread:.1+R()*.3,grain:.2+R()*.5,trace:on(.2,.4,1),lines:R()*.6,flow:on(.7,.3,1),dir:R()*360,curl:R(),clear:R()*.3,zoom:R()<.25?-R()*.5:.1+R()*.6,spin:(R()-.5)*.8,warp:R()*.7,wander:R()*.6,mirrors:R()<.7?1:2+pick(6),sides:3+pick(8),size:.7+R()*.7,drift:R()*.6,soft:.3+R()*.6,ink:R()*.35,tape:on(.25,.1,.6)},old),old));recast();sync()};
 $('undo').onclick=()=>{if(past.length){P=past.pop();recast();buzz(8);sync()}};
 const setPlay=v=>{playing=v;$('play').textContent=v?'Pause':'Play';tell()};$('play').onclick=()=>setPlay(!playing);setPlay(playing);
 const shut=v=>{$('panel').classList.toggle('shut',v);$('panel').inert=v;$('open').hidden=!v;if(v)$('hint').classList.add('off')};
 $('hide').onclick=()=>shut(true);$('open').onclick=()=>shut(false);
 $('keep').onclick=()=>{if(mine.length>=40){$('kept').hidden=false;return note('kept','You have 40 looks. Delete one to keep another.')}
- let k=1;while(mine.some(m=>m.n==='Mine '+k))k++;const l={id:newId(),n:'Mine '+k,o:Math.min(0,...mine.map(m=>m.o))-1,look:{...P}};mine.push(l);saveMine();push(l);if(!$('mylist').hidden)drawList();buzz(12);$('kept').hidden=false;note('kept',`Kept as “${l.n}”. Rename it under Edit my looks.`);$('looks').scrollTo({left:0})};
+ let k=1;while(mine.some(m=>m.n==='Mine '+k))k++;const l={id:newId(),n:'Mine '+k,o:Math.min(0,...mine.map(m=>m.o))-1,look:{...P}};mine.push(l);saveMine();push(l);if(!$('mylist').hidden)drawList();buzz(12);$('kept').hidden=false;note('kept',`Kept as “${l.n}”. Rename it under Edit my looks.`);$('p-dream').scrollTo({top:0})};
 (async()=>{const[db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);if(!db||!user)return;let id;try{id=await user.id()}catch{}if(!id)return;
  cloud=db.collection('data/users/'+id);
  cloud.onSnapshot(sn=>{if(sn.metadata?.fromCache)return;const seen=sn.docs.map(d=>{const v=d.data();return{id:d.id,n:String(v.n||'Look').slice(0,40),o:Number(v.o)||0,look:clean(v.look),s:1}}),ids=new Set(seen.map(l=>l.id)),own=mine.filter(l=>!l.s&&!ids.has(l.id));
   mine=[...seen,...own];saveMine();if(!$('mylist').hidden&&!$('mylist').contains(document.activeElement))drawList();own.forEach(push)},()=>{cloud=null})})();
 if(document.fullscreenEnabled){$('full').hidden=false;$('full').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true})}
 drawLooks();sync();
+$('locking').onclick=()=>{const v=document.body.classList.toggle('locking');$('locking').setAttribute('aria-pressed',v);$('locking').textContent=v?'Done locking':'Lock sliders'};
+// see the picture while dragging a slider
+if(matchMedia('(max-width:759px)').matches)document.querySelectorAll('input[type=range]').forEach(e=>{const end=()=>{$('panel').classList.remove('tweak');e.closest('.row').classList.remove('on')};
+ e.addEventListener('input',()=>{if(e.matches(':active')&&role!=='remote'){$('panel').classList.add('tweak');e.closest('.row').classList.add('on')}});for(const v of['change','pointerup','pointercancel','touchend','blur'])e.addEventListener(v,end)});
+// drag or tap the handle to size the panel
+{const g=$('grip'),sizes=[.16,.30,.52];let y0=0,h0=0,moved=false,cur=load('melt.ph',null);const put=h=>{cur=clamp(h,90,innerHeight*.62);document.documentElement.style.setProperty('--ph',cur+'px')};if(cur)put(cur);
+ const now=()=>document.querySelector('.page:not([hidden])').offsetHeight;
+ g.onpointerdown=e=>{try{g.setPointerCapture(e.pointerId)}catch{}y0=e.clientY;h0=now();moved=false};g.onpointermove=e=>{if(!g.hasPointerCapture?.(e.pointerId))return;if(Math.abs(e.clientY-y0)>4)moved=true;if(moved)put(h0+y0-e.clientY)};
+ g.onpointerup=()=>moved&&store('melt.ph',cur);g.onclick=()=>{if(moved){moved=false;return}const f=now()/innerHeight,i=sizes.findIndex(v=>v>f+.03);put(innerHeight*(i<0?sizes[0]:sizes[i]));store('melt.ph',cur)}}
 
 /* ---------- beat: tapped tempo or a song ---------- */
-let taps=[],tapN=0,farPulse=null;
+let taps=[],tapN=0;
 $('tap').onclick=()=>{const n=performance.now();if(taps.length&&n-taps.at(-1)>2000)taps=[];taps.push(n);taps=taps.slice(-6);beat0=n;tapN++;buzz(15);
  if(taps.length>1)bpm=clamp(60000/((n-taps[0])/(taps.length-1)),40,220);note('beatnote',taps.length>1?`Pulsing at ${Math.round(bpm)} beats a minute.`:'Keep tapping…');tell()};
 // One analyser measures either the mic or a song file. Nothing is recorded; only three loudness numbers leave it.
 let ac,an,bins,mute,micNode=null,micStream=null;const au=new Audio();au.loop=true;
-const lev=[0,0,0],avg=[.2,.15,.1],top_=[.5,.4,.3],BANDS=[[1,4],[8,42],[64,200]];
+// five levels (bass, mids, highs, hits, volume) plus a 16-slice spectrum, all 0 to 1
+const lev=[0,0,0,0,0],spec=new Float32Array(16),hist=new Float32Array(32);let histT=0,hits=0,far=null,heardAt=0,flux=.02,hitAt=0,prevB=null;
+const BANDS=[[1,4],[7,40],[60,190],null,[1,220]],EDGE=Array.from({length:17},(_,i)=>Math.round(1.5*Math.pow(150,i/16))+Math.min(i,3));
+const rng=n=>Array.from({length:n},()=>({lo:.25,hi:.45})),RB_=rng(5),RS=rng(16);
+// judge each band against its own recent quiet and loud, so a whisper of music and a loud room both fill the range
+const fit=(t,o,dt)=>{o.lo+=(t-o.lo)*(t<o.lo?1-Math.exp(-dt*9):1-Math.exp(-dt*.28));o.hi+=(t-o.hi)*(t>o.hi?1-Math.exp(-dt*30):1-Math.exp(-dt*.35));
+ const sp=Math.max(o.hi-o.lo,.10);return t<.05?0:clamp((t-o.lo-sp*.08)/sp*(.45+1.2*P.sens),0,1)};
+const mean=(a,b)=>{let t=0;for(let k=a;k<=b;k++)t+=bins[k];return t/((b-a+1)*255)};
 const hearing=()=>!!micStream||(!!an&&!au.paused);
-const engine=async()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.5;bins=new Uint8Array(an.frequencyBinCount);
+const engine=async()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.3;an.minDecibels=-88;an.maxDecibels=-18;bins=new Uint8Array(an.frequencyBinCount);
   mute=ac.createGain();mute.gain.value=0;an.connect(mute);mute.connect(ac.destination);const sg=ac.createMediaElementSource(au);sg.connect(an);sg.connect(ac.destination)}await ac.resume()};
 const songState=()=>{$('songplay').textContent=au.paused?'Play song':'Pause song'};au.onplay=au.onpause=songState;
 const micOff=t=>{micStream?.getTracks().forEach(x=>x.stop());micNode?.disconnect();micStream=micNode=null;$('mic').setAttribute('aria-pressed',false);note('mic','Microphone');$('sys').setAttribute('aria-pressed',false);note('sys','This computer’s sound');$('input').hidden=$('inputlab').hidden=true;if(t)note('beatnote',t)};
@@ -547,15 +645,23 @@ $('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(micStream
  try{const ready=engine();await au.play();await ready;note('beatnote','Reacting to your song.')}catch{note('beatnote',au.error?'This browser can’t play that file. Try an MP3.':'Press Play song to start it.')}songState()};
 $('songplay').onclick=async()=>{try{await ac?.resume();if(au.paused){if(micStream)micOff();await au.play()}else au.pause()}catch{note('beatnote','This browser can’t play that file. Try an MP3.')}note('beatnote',au.paused?'Song paused. Back to the tapped tempo.':'Reacting to your song.')};
 const bars=[...document.querySelectorAll('#meter i')];
-// each band is judged against its own recent loudness, so quiet rooms and loud ones both move the picture
-const listen=now=>{const raw=[0,0,0];
- if(hearing()){an.getByteFrequencyData(bins);BANDS.forEach(([a,b],i)=>{let t=0;for(let k=a;k<=b;k++)t+=bins[k];t/=(b-a+1)*255;avg[i]+=(t-avg[i])*.012;top_[i]=Math.max(t,top_[i]+(avg[i]-top_[i])*.004);
-   raw[i]=t<.035?0:clamp((t-avg[i]*.92)/Math.max(top_[i]-avg[i]*.92,.07)*(.5+1.1*P.sens),0,1)})}
- else if(farPulse)raw.splice(0,3,...farPulse);
- else raw[0]=Math.exp(-Math.max(0,((now-beat0)/60000*bpm)%1)*4);
- raw.forEach((v,i)=>lev[i]+=(v-lev[i])*(v>lev[i]?[.5,.3,.45][i]:[.16,.08,.14][i]));
+const listen=now=>{const dt=clamp((now-heardAt)/1000,.001,.1);heardAt=now;const raw=[0,0,0,0,0],rs=new Float32Array(16);let direct=false;
+ if(hearing()){an.getByteFrequencyData(bins);BANDS.forEach((b,i)=>{if(b)raw[i]=fit(mean(b[0],b[1]),RB_[i],dt)});
+  for(let i=0;i<16;i++)rs[i]=fit(mean(EDGE[i],Math.max(EDGE[i],EDGE[i+1]-1)),RS[i],dt);
+  // a hit is a sudden rise across the low half, well above the usual wobble
+  let fx=0;if(prevB)for(let k=1;k<60;k++)fx+=Math.max(0,bins[k]-prevB[k]);fx/=59*255;prevB=bins.slice(0,60);
+  if(fx>flux*(2.3-.9*P.sens)+.012&&now-hitAt>150){hitAt=now;hits++;lev[3]=1;if(P.buzz>.02&&playing&&role!=='screen')buzz(Math.round(8+46*P.buzz*Math.min(1,P.power)))}flux+=(fx-flux)*(1-Math.exp(-dt*1.6))}
+ else if(far){direct=true;far.lv.forEach((v,i)=>raw[i]=v);far.sp.forEach((v,i)=>rs[i]=v);if(raw[3]>.8&&now-hitAt>150&&lev[3]<.6){hitAt=now;hits++}}
+ else{ // no sound: a made-up kick follows the tempo, softly until someone taps one
+  const b=(now-beat0)/60000*bpm,f=Math.max(0,b%1),g=tapN?1:.3,n=Math.floor(b);raw[0]=Math.exp(-f*5)*g;raw[4]=raw[0]*.7;raw[2]=Math.exp(-((f*2)%1)*7)*g*.5;raw[1]=(.5+.5*Math.sin(b*1.57))*g*.6;
+  for(let i=0;i<16;i++)rs[i]=i<5?raw[0]*(1-i*.12):raw[i<11?1:2]*(.5+.5*Math.sin(n*2.4+i*1.9));if(n!==listen.n){if(listen.n!=null){hitAt=now;hits++;lev[3]=g}listen.n=n}}
+ const up=1-Math.exp(-dt/(.008+.09*P.smooth)),down=1-Math.exp(-dt/(.07+.6*P.smooth*P.smooth)),q=direct?.55:0;
+ for(let i=0;i<5;i++)if(i===3&&!direct)lev[3]*=Math.exp(-dt/(.10+.3*P.smooth));else lev[i]+=(raw[i]-lev[i])*(q||(raw[i]>lev[i]?up:down));
+ for(let i=0;i<16;i++)spec[i]+=(rs[i]-spec[i])*(q||(rs[i]>spec[i]?up:down));
+ histT+=dt*34;while(histT>=1){histT--;hist.copyWithin(1,0);hist[0]=lev[P.s_rip]}
  if(!$('p-beat').hidden)bars.forEach((b,i)=>b.style.transform=`scaleX(${lev[i].toFixed(3)})`)};
-const getPulse=now=>{listen(now);return playing?lev[0]*P.beat:0};
+// how hard one thing is being pushed right now
+const mod=k=>plain||!playing?0:lev[P['s_'+k]]*S[k]*S.power;
 
 /* ---------- picture ---------- */
 const cv=$('c');let gl,pr={},tex={},scale=1,W=0,H=0,half=true;
@@ -589,7 +695,13 @@ let at=[0,0],force=[0,0];
 const use=(id,to)=>{const q=pr[id];gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,to?to.f:null);gl.viewport(0,0,to?to.w:W,to?to.h:H);return q.u};
 const bind=(n,t,l)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(l,n)};
 const tri=()=>gl.drawArrays(gl.TRIANGLES,0,3);
-const show=()=>{const u=use('screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,S.tape);gl.uniform1f(u.uTrace,S.trace);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(S.trace>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
+let swapAt=0,mix_=0;const pokes=[];let pokeN=0,wasHi=0;
+const punchStep=()=>{const a=S.punch*S.power;if(a<.01||plain||!playing)return;const m=Math.min(innerWidth,innerHeight),spot=(x,y)=>[.5+(x+off[0])*m/innerWidth,.5+(y+off[1])*m/innerHeight],v=lev[P.s_punch];
+ // a big thump lands near the middle and walks around; bright sounds tap lightly further out
+ if(hits!==pokeN&&P.s_punch===3||P.s_punch!==3&&v>.75&&punchStep.v<=.75){const t=hits*2.4,q=.10+.22*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*(.7+.6*lev[4])])}pokeN=hits;punchStep.v=v;
+ if(lev[2]>.8&&wasHi<=.8){const t=R()*6.28,q=.25+.3*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*-.45])}wasHi=lev[2]};
+const mod2=k=>plain||!playing?0:S[k]*S.power;
+const show=()=>{const u=use('screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,clamp(S.tape+mod('glitch')*.35,0,1));bind(1,tex.d.t,u.uDisp);gl.uniform1f(u.uJel,half?S.jelly:0);gl.uniform1f(u.uRip,mod2('rip'));gl.uniform1f(u.uThr,Math.min(1.1,mod('thr')));gl.uniform1f(u.uFr,-histT);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform1fv(u.uHist,hist);gl.uniform1f(u.uTrace,S.trace);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(S.trace>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
 const frame=(dt,now)=>{
  resize();farStep(dt);
  const Q=plain?{...P,...OFF}:P,tau=.06+2.6*Q.glide*Q.glide,ease=1-Math.exp(-dt/tau);hold=Math.max(0,hold-dt/(tau*2.2+.25));for(const k in DEF)S[k]=DEF[k][3]===1?Q[k]:S[k]+(Q[k]-S[k])*ease;
@@ -597,18 +709,19 @@ const frame=(dt,now)=>{
  // keep the centre of the picture in the part the panel leaves free
  const open=!$('panel').classList.contains('shut'),m=Math.min(innerWidth,innerHeight),r=$('panel').getBoundingClientRect(),wide=innerWidth>=760;
  const ox=open&&wide?(r.width+16)/2/m:0,oy=open&&!wide?$('panel').offsetHeight/2/m:0,oe=off.init?1-Math.exp(-dt*6):1;off.init=1;off[0]+=(ox-off[0])*oe;off[1]+=(oy-off[1])*oe;
- const pu=getPulse(now),run=playing?dt*S.speed:0,w=S.wander;
- T+=run;const dz=run*(S.zoom*(1+.4*w*Math.sin(T*.23))*.75+pu*.5*Math.sign(S.zoom||1))+kz,dr=run*(S.spin+.25*w*Math.sin(T*.17))*.9+kr;kz=kr=0;
- Z+=dz;if(Z<1)Z+=64*61;rot+=dr;phase=(phase+run*S.drift*.14)%1;
+ listen(now);punchStep();const way_=Math.sign(S.zoom||1),run=playing?dt*S.speed*(1+mod('speedA')*4):0,w=S.wander,live=Math.min(1.6,mod('shape'));
+ if(S.swap>.02&&!plain&&playing){const every=Math.max(2,Math.round(34-32*Math.min(1,S.swap*Math.max(.5,S.power))));if(hits-swapAt>=every){swapAt=hits;RA=mix_>.5?RA:RB;do RB=pick(6);while(RB===RA);if(mix_<=.5){const t=RA;RA=RB;RB=t}hold=.8}}else swapAt=hits;
+ T+=run;const dz=run*(S.zoom*(1+.4*w*Math.sin(T*.23))*.75)+dt*mod('beat')*2.1*way_+kz,dr=run*(S.spin+.25*w*Math.sin(T*.17))*.9+dt*mod('spinA')*2.6*Math.sign(S.spin||1)+kr;kz=kr=0;
+ Z+=dz;if(Z<1)Z+=64*61;rot+=dr;phase=(phase+run*S.drift*.14+dt*mod('hue')*.55)%1;
  let mix;
  if(plain){hold=0;mix=0}
  else if(S.become>.02){mx+=run*S.become*.16;if(mx>=1){RA=RB;do RB=pick(6);while(RB===RA);mx=0}mix=mx}
  else{mx+=(S.mix-mx)*ease;mix=clamp(mx+w*.45*Math.sin(T*.19)*(S.mix>.02&&S.mix<.98?1:0),0,1)}
- const md=playing&&!plain?lev[1]*S.mids:0,hi=playing&&!plain?lev[2]*S.highs:0,warp=S.warp+md*.38+w*.25*(.5+.5*Math.sin(T*.29));
- if(half){const u=use('push',tex.e);bind(0,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,tex.e.w,tex.e.h);gl.uniform2f(u.uAt,...at);gl.uniform2f(u.uForce,...force);gl.uniform1f(u.uDecay,Math.exp(-dt*.75));tri();[tex.d,tex.e]=[tex.e,tex.d]}force=[0,0];
+ mix_=mix;const md=mod('mids'),hi=mod('highs'),warp=S.warp+md*.75+w*.25*(.5+.5*Math.sin(T*.29));
+ if(half){const u=use('push',tex.e);bind(0,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,tex.e.w,tex.e.h);gl.uniform2f(u.uAt,...at);gl.uniform2f(u.uForce,...force);gl.uniform1f(u.uDecay,Math.exp(-dt*(.75+2.2*S.jelly)));gl.uniform1f(u.uJelly,S.jelly);gl.uniform1f(u.uDt,Math.min(dt,.034));{const k=new Float32Array(12);if(plain||!playing)pokes.length=0;pokes.splice(0,4).forEach((p,i)=>k.set(p,i*3));gl.uniform3fv(u.uPoke,k)}tri();[tex.d,tex.e]=[tex.e,tex.d]}force=[0,0];
  const u=use('world',tex.b),f=(k,v)=>gl.uniform1f(u[k],v);
- bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=S.flow*S.flow*.0115*(playing?S.speed*(.55+.45*Math.min(1,pu+.4)):0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+md*.5,0,1))}f('uMosh',S.mosh);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.45,0,1));if(S.dream>.01||S.mosh>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+hi*.6,0,1.3));f('uNoise',S.noise);f('uStep',playing?clamp(dt*60,.3,2.2):.0);bind(1,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
- f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',S.mirrors);f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink);f('uPulse',pu);f('uPhase',phase);
+ bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',playing?clamp(dt*60,.3,2.2):.0);bind(1,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
+ f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',S.mirrors);f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5);f('uClear',S.clear);f('uJel',half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*.55+Math.max(0,mod('mids'))*.15,0,.62));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
  f('uDz',clamp(dz*.55+Math.sign(S.zoom||1)*.0025,-.2,.2));f('uDr',dr);f('uHue',S.drift*dt*1.6);f('uEcho',S.echo<.005?0:Math.pow(.25+.75*S.echo,dt*60*.5)*Math.min(1,S.echo*4));
  gl.uniform1i(u.A,plain?pw:RA);gl.uniform1i(u.B,RB);gl.uniform1i(u.uMode,P.mode);
  gl.uniform3fv(u.uPal,now_.pal.slice(0,18));gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));
@@ -631,14 +744,14 @@ tell=()=>{if(role!=='remote'||!room)return;const look={};for(const k in P)look[k
 const padTell=e=>{if(role!=='remote')return;acc.x+=force[0];acc.y+=force[1];acc.z+=kz;acc.r+=kr;force=[0,0];kz=kr=0;
  send({pad:{x:rnd(acc.x),y:rnd(acc.y),z:rnd(acc.z),r:rnd(acc.r),u:rnd(at[0]),v:rnd(at[1]),d:pts.size}});
  const d=$('dot');d.style.opacity=pts.size?1:0;if(e)d.style.transform=`translate(${e.clientX}px,${e.clientY}px)`};
-const remotePulse=now=>{if(now-lastPulse<36)return;lastPulse=now;listen(now);const on=hearing();if(on)send({lv:lev.map(v=>Math.round(v*100)/100)});else if(remotePulse.on)send({lv:null});remotePulse.on=on};
+const remotePulse=now=>{if(now-lastPulse<36)return;lastPulse=now;listen(now);const on=hearing();if(on)send({lv:lev.map(v=>Math.round(v*99)),sp:[...spec].map(v=>Math.round(v*99))});else if(remotePulse.on)send({lv:null,sp:null});remotePulse.on=on};
 const farStep=dt=>{if(role!=='screen')return;const g=1-Math.exp(-dt*14);force[0]+=owed.x*g;force[1]+=owed.y*g;kz+=owed.z*g;kr+=owed.r*g;for(const k in owed)owed[k]*=1-g};
 const num=(v,d=0)=>Number.isFinite(v)?v:d;
 const obey=p=>{const m=p.presence,h=heard.get(p.peer)||{first:true};
  const lk=JSON.stringify(m.look);if(m.look&&lk!==h.look){const old=P;P=clean(m.look);if(h.casts!==m.casts||P.a!==old.a||P.b!==old.b)recast();else if(['mode','pal','mirrors','sides','stripes'].some(k=>P[k]!==old[k]))hold=1;sync()}else if(h.casts!==m.casts&&!h.first)recast();
  if(typeof m.playing==='boolean'&&m.playing!==playing)setPlay(m.playing);
  if(m.bpm)bpm=clamp(num(m.bpm,112),40,220);if(m.tapN!==h.tapN&&!h.first)beat0=performance.now();
- farPulse=Array.isArray(m.lv)?[0,1,2].map(i=>clamp(num(m.lv[i]),0,1)):null;
+ far=Array.isArray(m.lv)&&Array.isArray(m.sp)?{lv:[0,1,2,3,4].map(i=>clamp(num(m.lv[i])/99,0,1)),sp:Array.from({length:16},(_,i)=>clamp(num(m.sp[i])/99,0,1))}:null;
  if(!!m.plain!==plain||num(m.pw)!==pw){if(plain&&!m.plain)hold=1;plain=!!m.plain;pw=clamp(Math.round(num(m.pw)),0,5);showPlain()}
  const d=m.pad;if(d&&typeof d==='object'){if(h.pad&&d!==h.pad)for(const k of['x','y','z','r'])owed[k]=clamp(owed[k]+num(d[k])-num(h.pad[k]),-2,2);
   at=[clamp(num(d.u,.5),0,1),clamp(num(d.v,.5),0,1)];const q=Math.min(innerWidth,innerHeight);touch=d.d?[(at[0]-.5)*innerWidth/q,(at[1]-.5)*innerHeight/q]:[-99,-99]}
@@ -673,11 +786,11 @@ const status=()=>{const sc=others('screen').length,re=others('remote').length;
  if(role==='solo'){if(sc&&had!==sc)toast('Your TV screen is ready','Use as remote',()=>setRole('remote'),12000);else if(!sc)toast('')}
  had=role==='screen'?re:sc};
 const layPad=()=>{$('pad').style.height=padH()+30+'px'};
-const setRole=(n,stay)=>{role=n;had=-1;heard.clear();farPulse=null;toast('');try{sessionStorage.setItem('melt.role',n)}catch{}
+const setRole=(n,stay)=>{role=n;had=-1;heard.clear();far=null;toast('');try{sessionStorage.setItem('melt.role',n)}catch{}
  document.body.classList.toggle('remote',n==='remote');document.body.classList.toggle('screen',n==='screen');$('pad').hidden=n!=='remote';if($('box').open&&!stay)$('box').close();
  $('hide').textContent=n==='remote'?'Leave':'Hide';note('tv',n==='remote'?'TV on':'TV');$('still').style.display=$('full').style.display=n==='remote'?'none':'';
  if(n==='screen'){shut(true);document.documentElement.requestFullscreen?.().catch(()=>{});navigator.wakeLock?.request('screen').catch(()=>{})}else{shut(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
- if(n==='remote'){layPad();navigator.wakeLock?.request('screen').catch(()=>{});tell()}else send({role:n==='screen'?'screen':null,look:null,pad:null,lv:null});$('pairing').hidden=!(away&&n==='screen');if(away){if(n==='screen')hostCode();else if(n==='solo'){pairing++;pairLink?.close?.();pairLink=null;try{sessionStorage.removeItem('melt.join')}catch{}}}status()};
+ if(n==='remote'){layPad();navigator.wakeLock?.request('screen').catch(()=>{});tell()}else send({role:n==='screen'?'screen':null,look:null,pad:null,lv:null,sp:null});$('pairing').hidden=!(away&&n==='screen');if(away){if(n==='screen')hostCode();else if(n==='solo'){pairing++;pairLink?.close?.();pairLink=null;try{sessionStorage.removeItem('melt.join')}catch{}}}status()};
 const padRO=new ResizeObserver(()=>role==='remote'&&layPad());padRO.observe($('panel'));addEventListener('resize',()=>role==='remote'&&layPad());$('panel').addEventListener('transitionend',()=>role==='remote'&&layPad());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&role!=='solo')navigator.wakeLock?.request('screen').catch(()=>{})});
 const hideOld=$('hide').onclick;$('hide').onclick=()=>role==='remote'?setRole('solo'):hideOld();
@@ -768,7 +881,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 
 if(build()){if(calm)for(let i=0;i<30;i++)frame(.03,0);requestAnimationFrame(loop);setTimeout(()=>$('hint').classList.add('off'),9000)}else $('fail').hidden=false;
 let was='';try{was=sessionStorage.getItem('melt.role')}catch{}if(location.hash==='#screen')was='screen';const inv=/^#join-([A-Z0-9]{6})$/i.exec(location.hash);if(away&&inv)was='';if(was==='screen'||(was==='remote'&&!away))setRole(was);if(away){let c=inv?.[1];try{c=c||(was==='remote'&&sessionStorage.getItem('melt.join'))}catch{}if(c)join(c)}
-window.melt={set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,i*33)}};
+window.melt={show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
 }
 </script>
 </body>
