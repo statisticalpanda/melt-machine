@@ -327,13 +327,18 @@ vec3 settle(vec3 c){vec3 s=vec3(0);float w=0.;for(int i=0;i<8;i++){vec3 k=i<6?uP
 // A swirling current with no start or end; eddies drift and re-form
 float psi(vec2 p){return ns(p*1.5+vec2(T*.11,-T*.08))+.45*ns(p*3.4+vec2(-T*.13,T*.1)+7.);}
 vec2 eddy(vec2 p){float e=.04,c=psi(p);return vec2(psi(p+vec2(0,e))-c,c-psi(p+vec2(e,0)))/e;}
+// Reads a shrunken copy of the last frame with smooth cubic weights. Plain bilinear reads show
+// that copy's pixel grid, and the loop then amplifies the grid into boxy cells.
+vec3 soft(vec2 uv,int l){vec2 sz=vec2(textureSize(uPrev,l)),st=uv*sz-.5,i=floor(st),f=st-i,a=1.-f;
+ vec2 w0=a*a*a/6.,w1=2./3.-.5*f*f*(2.-f),w3=f*f*f/6.,g1=1.-w0-w1,g0=w0+w1,p0=(i-.5+w1/g0)/sz,p1=(i+1.5+w3/g1)/sz;float L=float(l);
+ return (textureLod(uPrev,p0,L).rgb*g0.x+textureLod(uPrev,vec2(p1.x,p0.y),L).rgb*g1.x)*g0.y+(textureLod(uPrev,vec2(p0.x,p1.y),L).rgb*g0.x+textureLod(uPrev,p1,L).rgb*g1.x)*g1.y;}
 float lum(vec3 c){return dot(c,vec3(.3,.55,.15));}
 void main(){
  float m0=min(uRes.x,uRes.y);vec2 uv=gl_FragCoord.xy/uRes,P=(gl_FragCoord.xy-.5*uRes)/m0-uOff;
  vec2 D=texture(uDisp,uv).xy*(1.-.5*uJel),p=P-D;
  p*=rot(uRot);
  if(uMir>1.5){float s=TAU/(uMir*2.),a=atan(p.y,p.x);a=abs(mod(a+s,2.*s)-s);p=length(p)*vec2(cos(a),sin(a));p*=rot(T*.07);}
- vec3 wide=vec3(.5);if(uDream>.01){wide=textureLod(uPrev,uv,5.5).rgb;p+=uDream*.42*(vec2(wide.r-wide.b,lum(wide)-.45));}
+ vec3 wide=vec3(.5);if(uDream>.01){wide=soft(uv,5);p+=uDream*.36*(vec2(wide.r-wide.b,lum(wide)-.45));}
  // scatter: throw each speck of the picture off its spot, more in some places than others
  vec2 spk=vec2(0);if(uScat>.005){vec2 sc=floor((P+4.)*mix(420.,38.,uGrain*uGrain));float a_=h1(sc)*TAU,l_=h1(sc+31.);spk=vec2(cos(a_),sin(a_))*l_*l_*uScat*(.02+1.1*uSpread*uSpread)*mix(1.,smoothstep(.3,.8,ns(P*1.8+T*.15))*1.5,.8);p+=spk;}
  p/=uSize*(1.+.30*uPulse);
@@ -372,12 +377,15 @@ void main(){
  if(uDream>.01){
   // steer the last frame along its own contours, at two sizes, so it curls into itself
   vec2 px1=vec2(m0)/uRes,e1=vec2(.030,0),e2=vec2(.009,0);
-  #define LG(l,e) vec2(lum(textureLod(uPrev,pv+e.xy*px1,l).rgb)-lum(textureLod(uPrev,pv-e.xy*px1,l).rgb),lum(textureLod(uPrev,pv+e.yx*px1,l).rgb)-lum(textureLod(uPrev,pv-e.yx*px1,l).rgb))
-  vec2 g1=LG(4.5,e1),g2=LG(2.5,e2);
+  #define LS(q) lum(soft(q,4))
+  #define LF(q) lum(textureLod(uPrev,q,1.6).rgb)
+  #define LG(F,e) vec2(F(pv+e.xy*px1)-F(pv-e.xy*px1),F(pv+e.yx*px1)-F(pv-e.yx*px1))
+  vec2 g1=LG(LS,e1),g2=LG(LF,e2);
   float turn=ns(P*1.6+T*.07)*2.-1.;
-  vec2 go=vec2(-g1.y,g1.x)*turn*.011+g1*.004+vec2(-g2.y,g2.x)*.0035-g2*.0016*uDetail;
+  // only along the contours: any pull toward or away from edges piles colour up into stuck cells
+  vec2 go=vec2(-g1.y,g1.x)*turn*.013+vec2(-g2.y,g2.x)*.0035*(1.-2.*step(turn,0.));
   pv+=go*uDream*uStep*px1;
-  vec3 c0=textureLod(uPrev,pv,0.).rgb,c2=textureLod(uPrev,pv,2.2).rgb,c4=textureLod(uPrev,pv,4.2).rgb;
+  vec3 c0=textureLod(uPrev,pv,0.).rgb,c2=textureLod(uPrev,pv,2.2).rgb,c4=soft(pv,4);
   // invent detail: exaggerate whatever is already there, at two sizes
   float st=uStep*uDream;
   vec3 h1_=c0-c2,h2=c2-c4;h1_=mix(vec3(lum(h1_)),h1_,.35);h2=mix(vec3(lum(h2)),h2,.6);
@@ -410,7 +418,9 @@ void main(){
   mc=hue(mc,uHue*2.);k=max(k,uMosh*.72*(1.-held));
   old=mix(mix(old,textureLod(uPrev,pv,0.).rgb,.5),mc,held);k=mix(k,1.-.006*uStep,held);in_=1.;}
  k=max(k,min(.965-.16*uClear,fl*190.));k*=1.-uLive;k=max(k,uHold);k*=in_;
- o=vec4(clamp(mix(col,old,k),0.,1.),1);
+ // a half-step of noise, so slow changes are never rounded away and left stuck
+ float di=h1(gl_FragCoord.xy+fract(T*7.3)*311.)+h1(gl_FragCoord.yx+fract(T*3.1)*173.)-1.;
+ o=vec4(clamp(mix(col,old,k)+di/255.,0.,1.),1);
 }
 </script>
 
