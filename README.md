@@ -12,6 +12,16 @@ A psychedelic visualizer that keeps re-dreaming its own last frame. It runs in t
 
 The two devices find each other through the free [PeerJS](https://peerjs.com) service, then talk directly where the network allows it.
 
+## React to music
+
+On the **Beat** page, pick a source:
+
+- **Microphone:** hears whatever is playing nearby.
+- **Song file:** reads a track straight from your device.
+- **This computer's sound:** reacts to what a tab or the computer is playing. Chrome or Edge on a computer only, because phones don't let web pages hear other apps.
+
+Sound is never recorded.
+
 ## Run it on home Wi-Fi instead
 
 With Node 18 or later, run `node server.js` and open the address it prints. This skips PeerJS, but the phone microphone needs the `https` version above.

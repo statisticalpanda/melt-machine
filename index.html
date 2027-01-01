@@ -91,12 +91,13 @@ label.solid input{position:absolute;inset:0;opacity:0}
   <style>
 #meter{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 8px}#meter span{display:block;font-size:14px;font-weight:400}
 #meter div{height:14px;border:2px solid var(--ink);border-radius:9px;background:var(--pale);overflow:hidden}#meter i{display:block;height:100%;width:100%;background:var(--red);transform:scaleX(0);transform-origin:0 50%}
-#mic[aria-pressed=true]{background:var(--red);color:#fff}select{width:100%;height:44px;font:inherit;color:inherit;border:2px solid var(--ink);border-radius:12px;background:var(--pale);padding:0 10px;margin-bottom:8px}
-#p-beat details{font-size:15px;font-weight:400}#p-beat summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#p-beat li{margin:6px 0}#p-beat ul{margin:0 0 8px;padding-left:20px}
+#mic[aria-pressed=true],#sys[aria-pressed=true]{background:var(--red);color:#fff}select{width:100%;height:44px;font:inherit;color:inherit;border:2px solid var(--ink);border-radius:12px;background:var(--pale);padding:0 10px;margin-bottom:8px}
+#p-beat details{font-size:15px;font-weight:400}#p-beat summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#p-beat li{margin:6px 0}body:not(.away) .web,body.away .claude{display:none}#p-beat ul{margin:0 0 8px;padding-left:20px}
   </style>
   <div class="page" id="p-beat" hidden>
     <p class="lab">React to</p>
     <div class="two" style="margin-top:0"><button class="solid" id="mic" aria-pressed="false">Microphone</button><label class="solid">Song file<input type="file" id="song" accept="audio/*"></label><button class="solid" id="tap">Tap tempo</button></div>
+    <div class="two" id="sysrow" hidden><button class="solid" id="sys" aria-pressed="false">This computer’s sound</button></div>
     <div class="two" id="songbar" hidden><button class="solid" id="songplay">Pause song</button></div>
     <label class="lab" for="input" id="inputlab" hidden>Listen through</label><select id="input" hidden></select>
     <p class="note" id="beatnote">Pulsing at 112 beats a minute. Tap along to any song to match it.</p>
@@ -104,8 +105,9 @@ label.solid input{position:absolute;inset:0;opacity:0}
     <div data-rows="beat,mids,highs,sens"></div>
     <details><summary>Reacting to what this device is playing</summary><ul>
       <li>On a phone, web pages can’t hear other apps. Play the music out loud and use Microphone, or choose a Song file to read the sound directly.</li>
-      <li>On Windows, turn on “Stereo Mix” under recording devices if your PC has it, tap Microphone, then pick it under Listen through.</li>
-      <li>On a Mac, a free virtual audio device such as BlackHole does the same job.</li>
+      <li class="web">On a computer, use Chrome or Edge and press “This computer’s sound”. Pick the tab that’s playing, or your whole screen, and turn on the option to share audio. Only the sound is used, never the picture.</li>
+      <li class="web">To run the TV from that computer, start its sound first, then press TV and “This device is the TV”.</li>
+      <li class="claude">On a computer, open the new page at statisticalpanda.github.io/melt-machine to react to its own sound. Claude pages can’t.</li>
       <li>With a TV, either device can listen. Sound is never recorded. Only three loudness levels go from your phone to your TV.</li></ul></details>
     <div class="two"><button class="solid" id="still" hidden>Save a still</button><button class="solid" id="full" hidden>Full screen</button></div>
     <p class="note" id="keepnote"></p>
@@ -525,14 +527,22 @@ const hearing=()=>!!micStream||(!!an&&!au.paused);
 const engine=async()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.5;bins=new Uint8Array(an.frequencyBinCount);
   mute=ac.createGain();mute.gain.value=0;an.connect(mute);mute.connect(ac.destination);const sg=ac.createMediaElementSource(au);sg.connect(an);sg.connect(ac.destination)}await ac.resume()};
 const songState=()=>{$('songplay').textContent=au.paused?'Play song':'Pause song'};au.onplay=au.onpause=songState;
-const micOff=t=>{micStream?.getTracks().forEach(x=>x.stop());micNode?.disconnect();micStream=micNode=null;$('mic').setAttribute('aria-pressed',false);note('mic','Microphone');$('input').hidden=$('inputlab').hidden=true;if(t)note('beatnote',t)};
+const micOff=t=>{micStream?.getTracks().forEach(x=>x.stop());micNode?.disconnect();micStream=micNode=null;$('mic').setAttribute('aria-pressed',false);note('mic','Microphone');$('sys').setAttribute('aria-pressed',false);note('sys','This computer’s sound');$('input').hidden=$('inputlab').hidden=true;if(t)note('beatnote',t)};
 const micOn=async id=>{const md=navigator.mediaDevices;if(!md?.getUserMedia)return note('beatnote','This browser doesn’t offer a microphone here. Try a song file.');
  note('beatnote','Asking for the microphone…');
  try{const ready=engine(),st=await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,...(id?{deviceId:{exact:id}}:{})}});await ready;micOff();au.pause();micStream=st;micNode=ac.createMediaStreamSource(st);micNode.connect(an);
   st.getAudioTracks()[0].onended=()=>micStream===st&&micOff('The microphone stopped.');$('mic').setAttribute('aria-pressed',true);note('mic','Stop mic');note('beatnote','Listening. Play some music nearby.');
   const ins=(await md.enumerateDevices()).filter(d=>d.kind==='audioinput'),sel=$('input');sel.textContent='';const cur=st.getAudioTracks()[0].getSettings?.().deviceId;ins.forEach((d,i)=>{const o=new Option(d.label||'Input '+(i+1),d.deviceId);o.selected=d.deviceId===cur;sel.append(o)});sel.hidden=$('inputlab').hidden=ins.length<2}
  catch(e){micOff(e?.name==='NotFoundError'?'No microphone found on this device.':'The microphone isn’t available yet. If you just allowed it, tap again. '+(away?'Web pages also need a secure https address to use it. A song file always works.':'The Claude phone app blocks it, so open this page in your phone’s browser, or use a song file.'))}};
-$('mic').onclick=()=>{buzz(8);micStream?micOff('Microphone off. Back to the tapped tempo.'):micOn()};$('input').onchange=e=>micOn(e.target.value);
+const sysOn=async()=>{note('beatnote','Pick what’s playing, and turn on the option to share its audio.');let st;
+ try{const ready=engine();st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false},systemAudio:'include'});await ready}
+ catch(e){return note('beatnote',e?.name==='NotAllowedError'?'Nothing was shared, so nothing changed.':'This browser can’t share its sound. Try Chrome or Edge on a computer.')}
+ const t=st.getAudioTracks()[0];if(!t){st.getTracks().forEach(x=>x.stop());return note('beatnote','That came without sound. Try again and turn on the option to share audio. In some browsers only a tab can share its sound.')}
+ st.getVideoTracks().forEach(v=>{v.enabled=false});micOff();au.pause();micStream=st;micNode=ac.createMediaStreamSource(new MediaStream([t]));micNode.connect(an);
+ t.onended=()=>micStream===st&&micOff('Stopped listening to this computer. Back to the tapped tempo.');$('sys').setAttribute('aria-pressed',true);note('sys','Stop listening');note('beatnote','Reacting to this computer’s sound.')};
+$('sys').onclick=()=>{buzz(8);$('sys').getAttribute('aria-pressed')==='true'?micOff('Stopped listening to this computer. Back to the tapped tempo.'):sysOn()};
+$('sysrow').hidden=!!window.claude?.use||/claude/.test(location.hostname)||!navigator.mediaDevices?.getDisplayMedia||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+$('mic').onclick=()=>{buzz(8);$('mic').getAttribute('aria-pressed')==='true'?micOff('Microphone off. Back to the tapped tempo.'):micOn()};$('input').onchange=e=>micOn(e.target.value);
 $('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(micStream)micOff();if(au.src)URL.revokeObjectURL(au.src);au.src=URL.createObjectURL(f);$('songbar').hidden=false;
  try{const ready=engine();await au.play();await ready;note('beatnote','Reacting to your song.')}catch{note('beatnote',au.error?'This browser can’t play that file. Try an MP3.':'Press Play song to start it.')}songState()};
 $('songplay').onclick=async()=>{try{await ac?.resume();if(au.paused){if(micStream)micOff();await au.play()}else au.pause()}catch{note('beatnote','This browser can’t play that file. Try an MP3.')}note('beatnote',au.paused?'Song paused. Back to the tapped tempo.':'Reacting to your song.')};
