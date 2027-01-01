@@ -1,0 +1,11 @@
+const {chromium}=require('./lib.js');const fs=require('fs');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:240,height:420}});p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,300)));await p.route('**fonts.g*/**',r=>r.abort());await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});await p.goto(PAGE_URL);await p.waitForTimeout(300);await p.click('#hide');
+const J=(f,a)=>p.evaluate(f,a),T=n=>J(n=>{for(let i=0;i<n;i++)melt.tick(1)},n);let k=0;const shot=async()=>{const u=await J(()=>{melt.show();return document.getElementById('c').toDataURL('image/jpeg',.9)});fs.writeFileSync(`x_${k++}.jpg`,Buffer.from(u.split(',')[1],'base64'))};
+await J(()=>{melt.q(.3);melt.set({...melt.fill(melt.LOOKS.find(x=>x.name==='Butterfly storm')),flair:0})});await T(40);
+const near=()=>J(()=>{const[ox,oy]=melt.offs(),m=Math.min(innerWidth,innerHeight),t=[(170-innerWidth/2)/m-ox,(innerHeight/2-140)/m-oy];const a=melt.flock().a.map(o=>Math.hypot(o.p[0]/o.p[2]-t[0],o.p[1]/o.p[2]-t[1]));return(a.reduce((x,y)=>x+y)/a.length).toFixed(2)}),sp=()=>J(()=>{const a=melt.flock().a.map(o=>Math.hypot(...o.v));return(a.reduce((x,y)=>x+y)/a.length).toFixed(2)});
+console.log('distance from spot before',await near());await p.mouse.move(170,140);await p.mouse.down();await T(70);console.log('held: distance',await near());await shot();
+for(let i=1;i<7;i++){await p.mouse.move(170-i*22,140+i*25);await T(1)}console.log('swiped: speed',await sp());await p.mouse.up();await T(3);await shot();await T(50);console.log('settled: speed',await sp(),'distance',await near());
+await p.mouse.move(120,200);await p.mouse.down();await T(1);await p.mouse.up();await T(2);console.log('tapped: speed',await sp());await T(5);await shot();
+for(let i=0;i<7;i++){await J(i=>{melt.set_('flKind',i)},i);await T(6);const e=await J(()=>melt.ap().err+' n'+melt.flock().n);if(!/^0/.test(e))console.log('kind',i,e)}
+await J(()=>melt.set_('flock',0));await T(40);console.log('turned off, left',await J(()=>melt.flock().n));console.log('err',await J(()=>melt.ap().err));await b.close()})().catch(e=>console.log('FAIL',e.message.slice(0,300)));

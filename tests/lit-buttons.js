@@ -1,0 +1,10 @@
+const {chromium}=require('./lib.js');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:360,height:720}});p.on('pageerror',e=>console.log('ERR',e.message));await p.route('**fonts.g*/**',r=>r.abort());await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});await p.goto(PAGE_URL);await p.waitForTimeout(200);
+const lit=()=>p.evaluate(()=>['looks','hand','feel'].map(i=>i+': '+[...document.querySelectorAll('#'+i+' [aria-pressed=true]')].map(b=>b.querySelector('b')?.textContent||b.textContent)).join(' | ')+' | worlds: '+[...document.querySelectorAll('[data-pick] [aria-pressed=true]')].map(b=>b.textContent));
+const pick=n=>p.evaluate(n=>[...document.querySelectorAll('#looks button')].find(b=>b.textContent===n).click(),n);
+console.log('start  ',await lit());for(const n of['Nebula flight','Aurora','Jellyfish sea','Thunderhead','Ink in water','Inside a fire','Deep space']){await pick(n);console.log(n,'->',(await lit()).split(' | ')[0])}
+await pick('Jellyfish sea');await p.evaluate(()=>{const e=document.getElementById('gas');e.value=.9;e.oninput()});console.log('after a slider:',await lit());
+await p.click('#t-make');await p.click('#t-blend');await p.evaluate(()=>[...document.querySelectorAll('[data-pick=vol] button')][3].click());console.log('switched to Storm:',await lit());await p.click('#undo');console.log('undo:',await lit());
+await p.evaluate(()=>{document.getElementById('nebbox').scrollIntoView()});await p.screenshot({path:'k1.png'});await p.click('#t-dream');await p.evaluate(()=>melt.step(2));await p.screenshot({path:'k0.png'});
+await p.click('#shuffle');console.log('shuffled:',(await lit()).split(' | ')[0]);await p.click('#keep');console.log('kept:',(await lit()).split(' | ')[0]);await p.reload();await p.waitForTimeout(200);console.log('reload:',(await lit()).split(' | ')[0]);await b.close()})().catch(e=>console.log('FAIL',e.message.slice(0,300)));

@@ -1,0 +1,5 @@
+node_modules/
+tests/out/
+sheet.png
+__pycache__/
+.DS_Store

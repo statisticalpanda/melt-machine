@@ -1,0 +1,4 @@
+const {chromium}=require('./lib.js');const[,,file,...looks]=process.argv;
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:390,height:780}});await p.route('**fonts.g*/**',r=>r.abort());await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});const t0=Date.now();await p.goto('file://'+file);await p.waitForTimeout(200);console.log('load',Date.now()-t0);
+for(const l of looks)console.log(l,await p.evaluate(l=>{melt.set(melt.fill(melt.LOOKS.find(x=>x.name===l)));const gl=document.getElementById('c').getContext('webgl2'),f=()=>{melt.tick(1);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))};f();f();const t=performance.now();for(let i=0;i<5;i++)f();return Math.round((performance.now()-t)/5)+' ms'},l));await b.close()})()

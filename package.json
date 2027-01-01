@@ -1,0 +1,11 @@
+{
+  "name": "melt-machine",
+  "private": true,
+  "description": "Only the tests need packages. The app itself is index.html, with no build step.",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node tests/check.js",
+    "test": "node tests/check.js && node tests/all-looks.js && node tests/autopilot.js all && node tests/pairing.js index.html"
+  },
+  "devDependencies": { "playwright": "^1.49.0", "ws": "^8.18.0" }
+}

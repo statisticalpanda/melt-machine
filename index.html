@@ -250,7 +250,7 @@ body.frozen::after{content:"";position:fixed;inset:0;border:12px solid #bfefff;b
 #box svg{display:block;width:100%;height:auto;max-height:26vh;margin:2px 0 12px;background:var(--ink);border-radius:18px}
 #box h3{font-size:20px;line-height:1.2;margin:0 0 6px}#box p{margin:0 0 10px}#box #roomnote{display:flex;gap:8px;align-items:center;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--pale);font-weight:500}
 #roomnote::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--red)}#roomnote.ok::before{background:var(--teal)}
-#steps i{display:inline-block;width:26px;height:6px;border-radius:9px;background:#d9a91f;margin-right:5px}#steps i.on{background:var(--ink)}
+#guidesteps i{display:inline-block;width:26px;height:6px;border-radius:9px;background:#d9a91f;margin-right:5px}#guidesteps i.on{background:var(--ink)}
 #box details{margin-top:12px;font-size:15px;font-weight:400}#box summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#box summary::before{content:"+";margin-right:8px}#box details[open] summary::before{content:"\2013"}#box li{margin:6px 0}#box ul{margin:0;padding-left:20px}
 .linkrow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.linkrow #link{flex:1;margin:0}.linkrow button{border:2px solid var(--ink);background:none;border-radius:10px;padding:0 12px;min-height:44px}
 </style>
@@ -287,7 +287,7 @@ a.go{display:grid;place-items:center;min-height:52px;border-radius:99px;backgrou
     <div class="two"><button class="solid ghost" id="bescreen">This is the screen</button><button class="solid ghost" id="beremote">This is the remote</button></div>
   </div>
   <div id="guide" hidden>
-    <div id="steps" aria-hidden="true"></div>
+    <div id="guidesteps" aria-hidden="true"></div>
     <div id="art"></div><h3 id="gh" tabindex="-1"></h3><p id="gp"></p>
     <div class="linkrow" id="linkrow" hidden><span id="link">claude.ai/artifact/UanycuSsj862A9eRGc2UJy#screen</span><button id="copy">Copy</button></div>
     <div class="two"><button class="solid ghost" id="gback">Back</button><button class="solid" id="gnext">Next</button></div>
@@ -2367,7 +2367,7 @@ const GUIDES={
  mirror:[['Mirror your phone to the TV','iPhone: open Control Center, tap Screen Mirroring and pick the TV. Android: open Quick Settings and tap Cast, Screen Cast or Smart View.',tvArt(mini,mini)],['Turn the phone sideways and tap Hide','The controls slide away so the TV shows just the picture. Tap Controls to bring them back. They will show on the TV too, because it copies your phone.',tvArt(swirl,mini),'solo']]};
 let path=null,stepN=0;
 const showStep=focus=>{const g=path&&GUIDES[path];$('pickset').hidden=!!g;$('guide').hidden=!g;note('besolo',role==='remote'&&!path?'Stop using as remote':'Close');if(!g)return status();const t=g[stepN];
- $('steps').innerHTML=g.map((_,i)=>`<i class="${i<=stepN?'on':''}"></i>`).join('');$('art').innerHTML=t[2];note('gh',t[0]);note('gp',t[1]);$('linkrow').hidden=t[3]!=='link';
+ $('guidesteps').innerHTML=g.map((_,i)=>`<i class="${i<=stepN?'on':''}"></i>`).join('');$('art').innerHTML=t[2];note('gh',t[0]);note('gp',t[1]);$('linkrow').hidden=t[3]!=='link';
  note('gnext',t[3]==='remote'?(role==='remote'?'Next':'This is the remote'):stepN===g.length-1?'Done':'Next');if(focus)$('gh').focus();$('box').scrollTop=0;status()};
 document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{path=b.dataset.guide;stepN=0;showStep(1)});
 $('gback').onclick=()=>{if(stepN)stepN--;else path=null;showStep(1)};
@@ -2418,7 +2418,7 @@ if(!away)(async()=>{const r=await window.claude.use('room');if(r)addLink(r,true)
 
 // ---- versions: release.py rewrites the two lines between these marks
 /*VERS*/
-const BUILD=[34,'Spaces made of dots','Jan 1, 4:13 PM'],VERS=[[33,'Still clouds you fly through','Jan 1, 4:01 PM'],[32,'Dragons, sideways layout and change switches','Jan 1, 3:39 PM'],[31,'Creatures and the cyber spiral','Jan 1, 3:16 PM'],[30,'TV pairing with a backup route','Jan 1, 2:54 PM'],[29,'TV pairing that gets through','Jan 1, 2:49 PM'],[28,'Neon objects, tilt and smoother touch','Jan 1, 1:37 PM'],[27,'Bow, Momentum and a deeper slice','Jan 1, 1:08 PM'],[26,'Sharp slice and a real comet','Jan 1, 12:48 PM'],[25,'Slicing through real fog','Jan 1, 12:11 PM'],[24,'Games, and a simpler layout','Jan 1, 11:54 AM'],[23,'Light catcher game','Jan 1, 11:39 AM'],[22,'New worlds and the finishing chain','Jan 1, 11:32 AM']];
+const BUILD=[35,'Setup guide fix','Jan 1, 4:25 PM'],VERS=[[34,'Spaces made of dots','Jan 1, 4:13 PM'],[33,'Still clouds you fly through','Jan 1, 4:01 PM'],[32,'Dragons, sideways layout and change switches','Jan 1, 3:39 PM'],[31,'Creatures and the cyber spiral','Jan 1, 3:16 PM'],[30,'TV pairing with a backup route','Jan 1, 2:54 PM'],[29,'TV pairing that gets through','Jan 1, 2:49 PM'],[28,'Neon objects, tilt and smoother touch','Jan 1, 1:37 PM'],[27,'Bow, Momentum and a deeper slice','Jan 1, 1:08 PM'],[26,'Sharp slice and a real comet','Jan 1, 12:48 PM'],[25,'Slicing through real fog','Jan 1, 12:11 PM'],[24,'Games, and a simpler layout','Jan 1, 11:54 AM'],[23,'Light catcher game','Jan 1, 11:39 AM']];
 /*END*/
 const WEB='https://statisticalpanda.github.io/melt-machine/',root=away?location.pathname.replace(/index\.html$/,'').replace(/v\/\d+\/$/,''):WEB;
 const openVers=()=>{const ul=$('verlist');ul.textContent='';[BUILD,...VERS].forEach(([n,name,when],i)=>{const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');b.textContent=name;t.textContent=`Version ${n}, ${when}`;d.append(b,t);
