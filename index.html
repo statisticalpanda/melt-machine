@@ -603,7 +603,7 @@ vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3
 uniform sampler2D uA,uB;uniform vec3 uBoxO;uniform int uStir,uSn;uniform vec4 uFin,uShot[6];uniform vec3 uShotV[6];uniform float uShotH[6];
 uniform mediump sampler3D uVol;uniform int uBn;uniform float uFine,uGas;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
 uniform vec3 uRo,uPal[6],uInkC,uHi;uniform mat3 uCam;uniform vec4 uBoom[3];uniform float uSpec[16],uCut,uTurb;uniform sampler2D uOld2;uniform int uScene;uniform float uLamp;float spec(float x){x=clamp(x,0.,1.)*15.;int i=int(x);return mix(uSpec[i],uSpec[min(i+1,15)],fract(x));}
-uniform vec4 uVH,uVC[2],uLp[4];uniform float uVO[2],uLh[4];uniform int uLn;
+uniform vec4 uVH,uLp[4];uniform float uLh[4];uniform int uLn;
 uniform vec3 uWind;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
 // wind carries the whole cloud along; turbulence folds it slowly into itself
 vec3 blow(vec3 p){p+=uWind;if(uTurb>.01)p+=(texture(uVol,p*.045+vec3(0,T*.006,T*.004)).xyz-.5)*uTurb*2.6;return p;}
@@ -671,9 +671,8 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
    ph=ht;float ac=uVH.w*.10/(r2+.03);bv+=g/sqrt(r2+1e-4)*ac*dt;bo+=bv*dt;}
   float part=0.,rim=0.;
   // gas is looked up where it came from, so whatever your finger moved stays moved
-  float dye=0.,sped=0.;if(uStir==1){vec3 bq=(p-uBoxO)/BOX;vec4 sa=air(uA,bq),sb=air(uB,bq);p-=sb.xyz;part=sb.w;dye=sa.w;sped=length(sa.xyz);float tw=min(sped*.05+length(sb.xyz)*.11,.20);if(tw>.01)p+=(texture(uVol,p*.42+vec3(0.,T*.012,0.)).xyz-.5)*tw*2.4;}
-  float gap=1.,edge=0.;for(int i=0;i<2;i++){float o_=uVO[i];if(o_<.004)continue; // a cut: the two halves stand apart, with glowing walls
-   float sd=dot(p,uVC[i].xyz)-uVC[i].w,wv=o_*(.45+.42*t)*(1.+.5*(texture(uVol,p*.35).g-.5));gap*=smoothstep(wv*.70,wv,abs(sd));edge=max(edge,exp(-pow((abs(sd)-wv)*11.,2.))*min(o_*4.,1.)*smoothstep(.9,2.6,t));p-=uVC[i].xyz*sign(sd)*min(wv,abs(sd));}
+  float dye=0.,sped=0.;if(uStir==1){vec3 bq=(p-uBoxO)/BOX;vec4 sa=air(uA,bq),sb=air(uB,bq);p-=sb.xyz*(uPat==6?1.-.6*uPatK:1.);part=sb.w;dye=sa.w;sped=length(sa.xyz);float tw=min(sped*.05+length(sb.xyz)*.11,.20);if(tw>.01)p+=(texture(uVol,p*.42+vec3(0.,T*.012,0.)).xyz-.5)*tw*2.4;}
+  float gap=1.,edge=0.;if(part>.015){float tx=texture(uVol,p*.95+vec3(0.,T*.01,0.)).g*.6+texture(uVol,p*2.3).r*.4;part=smoothstep(.12,.52,part+(tx-.5)*1.0*smoothstep(0.,.25,part));edge=part*(1.-part)*4.*smoothstep(.8,2.2,t);if(uScene==1)gap=1.-min(part,.97);}
   float open=(1.-min(part,.96))*smoothstep(.45,1.35,length(p.xy-way3(p.z).xy)+max(t-2.2,0.)*.28);
   vec3 em=vec3(0),g=vec3(0);float d=0.,mo=0.,lit=.5,away=smoothstep(1.,9.,t);
   if(uPatK>.01){mo=mold(p);if(mo>.03){ // lit from one side: a second look toward the light finds which face this is
@@ -701,7 +700,7 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
     em=mix(uInkC*.25,uPal[0],smoothstep(.02,.30,heat));em=mix(em,uPal[2],smoothstep(.22,.55,heat));em=mix(em,uPal[3],smoothstep(.45,.80,heat));em=mix(em,mix(uPal[4],uHi,.5),smoothstep(.75,1.15,heat));em*=heat*1.5+.04;d*=.75;}
   }
   if(uPatK>.01&&(uScene==1||uScene==2||uScene>5)){float k=mo*uPatK*open;vec3 mc=mix(ramp(p.z*.06+uPh+.2),uHi,.18);em=em*(1.-.45*uPatK)+mc*k*(.30+1.1*lit)*(.9+.9*uGlow);d=d*(1.-.5*uPatK)+k*.30;}
-  d*=gap;em*=gap;if(edge>.02)d+=edge*.06*(uScene==4?.3:1.);
+  d*=gap;em*=gap;if(edge>.02)d+=edge*.03*(uScene==4?.2:1.);
   // a beat sends a bright shell outward
   float sh=0.;for(int i=0;i<uBn;i++){float a=uBoom[i].w;float R=(1.-a)*3.4;float e=(length(p-uBoom[i].xyz)-R)*5.;sh+=a*exp(-e*e);}
   d+=dye*dye/(dye*dye+.12)*(uScene==4?.9:.42)*(1.-.6*float(uScene==1||uScene==2));if(d>.004||sh>.02||uScene==2){
@@ -712,7 +711,7 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
    L+=uScene>0?vec3(0):mix(base,uHi,.5)*g.y*(.28+.35*uGlow)*(.3+d);}
    for(int i=0;i<uBn;i++){vec3 v=uBoom[i].xyz-p;float a=uBoom[i].w*uBoom[i].w*.5/(.16+dot(v,v)*1.8);L+=mix(base,uHi,.45)*a*float(uScene!=3&&uScene!=4);em+=mix(ramp(.5+uPh),uHi,.3)*a*(uScene==1||uScene>6?.03:uScene==2?.12:0.);}
    for(int i=0;i<uSn;i++){vec3 v=uShot[i].xyz-p;float a=uShot[i].w*.20/(.05+dot(v,v)*2.2)*smoothstep(.3,1.6,length(uShot[i].xyz-uRo));vec3 k=mix(ramp(uShotH[i]),uHi,.45);L+=mix(base,k,.6)*a*float(uScene!=4);em+=k*a*(uScene==1||uScene>6?.018:uScene==2?.06:uScene==5?.16:0.);}
-   if(edge>.02&&uScene!=4){vec3 k=mix(ramp(.08+uPh+p.z*.05),uHi,.45);L+=k*edge*.75;em+=k*edge*.22;}
+   if(edge>.02&&uScene!=4){vec3 k=mix(ramp(.08+uPh+p.z*.05),uHi,.45);L+=mix(mix(ramp(g.z+uPh+d*.22),uHi,.3),k,.12)*edge*(uScene==3?.05:.17);em+=k*edge*(uScene==1||uScene>6?.05:0.);}
    for(int i=0;i<uLn;i++){vec3 v=uLp[i].xyz-p;float a=uLp[i].w*.52/(.09+dot(v,v)*1.5);vec3 k=mix(ramp(uLh[i]),uHi,.35);if(uScene==4)L=mix(L,k*.9,min(a*.5,.8));else L+=mix(base,k,.65)*a;em+=k*a*(uScene==1||uScene>6?.05:uScene==2?.10:uScene==5?.16:0.);}
    // light in your hand, colour you have painted, and a faint glow where gas is moving fast
    {vec3 v=uFin.xyz-p;float a=uFin.w/(.20+dot(v,v)*1.3)/(1.+dye*1.5);vec3 k=uScene==0||uScene==3?base:em;L+=mix(k,uHi,.35)*a*1.5;em+=(em*.9+mix(ramp(.6+uPh),uHi,.5)*.10)*a;}
@@ -738,13 +737,26 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
 const vec3 BOX=vec3(7.,7.,8.);
 vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return vec4(0);float z=clamp(q.z*32.-.5,0.,31.),z0=floor(z),z1=min(z0+1.,31.);vec2 c=clamp(q.xy*32.,.5,31.5)/32.;
  return mix(textureLod(S,(vec2(mod(z0,8.),floor(z0/8.))+c)/vec2(8,4),0.),textureLod(S,(vec2(mod(z1,8.),floor(z1/8.))+c)/vec2(8,4),0.),z-z0);}
-uniform sampler2D uA,uB;uniform vec3 uOrg,uOld,uRo,uRay,uVel;uniform vec4 uVH;uniform float uTm,uDown,uPush,uSwirl,uPart,uPaint,uHoldF,uDt,uSpeed;uniform vec4 uBoom[3],uShot[6];uniform vec3 uShotV[6];uniform int uBn,uSn;
+uniform sampler2D uA,uB;uniform vec3 uOrg,uOld,uRo,uRay,uVel;uniform vec4 uVH;uniform vec3 uBa[2],uBb[2];uniform vec4 uBs[2];uniform float uTm,uDown,uPush,uSwirl,uPart,uPaint,uHoldF,uDt,uSpeed;uniform vec4 uBoom[3],uShot[6];uniform vec3 uShotV[6];uniform int uBn,uSn;
 layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
 void main(){ivec2 c=ivec2(gl_FragCoord.xy),tl=c/32;vec3 w=uOrg+(vec3(vec2(c-tl*32),float(tl.y*8+tl.x))+.5)/32.*BOX,q=(w-uOld)/BOX,e=vec3(1./32.,0,0);
  vec3 back=q-air(uA,q).xyz*uDt/BOX;vec4 a=air(uA,back),b=air(uB,back);
  {vec4 x1=air(uA,back+e.xyy),x0=air(uA,back-e.xyy),y1=air(uA,back+e.yxy),y0=air(uA,back-e.yxy),z1=air(uA,back+e.yyx),z0=air(uA,back-e.yyx);a=mix(a,(x1+x0+y1+y0+z1+z0)/6.,.06);
   vec3 om=vec3((y1.z-y0.z)-(z1.y-z0.y),(z1.x-z0.x)-(x1.z-x0.z),(x1.y-x0.y)-(y1.x-y0.x))/.45;vec3 k=w*2.3+vec3(0.,uTm*.3,uTm*.2);
   a.xyz+=vec3(cos(k.y)-sin(k.z*1.3),cos(k.z)-sin(k.x*1.3),cos(k.x)-sin(k.y*1.3))*min(length(om),4.)*uDt*.36;}
+ { // the void has low pressure: gas flows toward it from all sides, which is what closes a cut
+  float g1=air(uB,back+e.xyy).w,g0=air(uB,back-e.xyy).w,h1_=air(uB,back+e.yxy).w,h0=air(uB,back-e.yxy).w,k1=air(uB,back+e.yyx).w,k0=air(uB,back-e.yyx).w;
+  a.xyz+=vec3(g1-g0,h1_-h0,k1-k0)*uDt*1.9;b.w=mix(b.w,(g1+g0+h1_+h0+k1+k0)/6.,min(1.,uDt*.45));}
+ for(int i=0;i<2;i++){if(uBs[i].x<.01)continue; // a blade: the sheet swept between two directions this frame
+  vec3 d=w-uRo,n=cross(uBa[i],uBb[i]);float ln=length(n);if(ln<1e-5)continue;n/=ln;float dp=length(d),sd=dot(d,n),ang=acos(clamp(dot(uBa[i],uBb[i]),-1.,1.));vec3 fl=d-n*sd,tg=normalize(uBb[i]-uBa[i]);
+  float al=atan(dot(fl,cross(n,uBa[i])),dot(fl,uBa[i])),soft_=.05+.10/max(dp,.6),in_=smoothstep(-soft_,0.,al)*smoothstep(ang+soft_,ang,al)*smoothstep(1.0,2.0,dp)*smoothstep(7.2,5.6,dp);if(in_<.001)continue;
+  float R=(.23+.055*dp)*uBs[i].y,gs=exp(-sd*sd/(R*R)),gw=exp(-sd*sd/(R*R*3.2)),run=(uBs[i].z+al)*dp,sg=sd<0.?-1.:1.,st=in_*uBs[i].x;
+  // ragged from the start, so it never looks like a ruler line
+  float rag=.55+.9*fract(sin(dot(floor(w*2.3),vec3(12.99,78.23,37.72)))*43758.5);
+  b.w=max(b.w,gs*st*min(1.,.80+.35*rag));
+  a.xyz+=tg*gs*st*1.5+n*sg*gw*(1.-gs*.6)*st*(1.1+1.1*rag);
+  // swirls peel off alternately on each side, like smoke behind a hand
+  float ph=run*4.6;a.xyz+=(n*sin(ph)+tg*cos(ph)*sg*.9+normalize(d)*.45*sin(ph*.7+2.))*gw*st*1.55;}
  if(uDown>.01){ // the finger is a beam reaching into the scene, wider the deeper it goes
   float t=dot(w-uRo,uRay),tc=clamp(t,.7,5.8);vec3 d=w-uRo-uRay*tc;float R=.26+.13*tc,g=uDown*exp(-dot(d,d)/(R*R));vec3 n=d/R;
   a.xyz+=(uVel*tc*1.25-a.xyz)*g*min(1.,uPush*uDt*16.)*step(.02,uPush);
@@ -757,7 +769,7 @@ void main(){ivec2 c=ivec2(gl_FragCoord.xy),tl=c/32;vec3 w=uOrg+(vec3(vec2(c-tl*3
   a.xyz+=(v*.34-a.xyz)*g*min(1.,uDt*22.);a.xyz+=(d/R*5.+cross(n,d/R)*7.)*wide*uShot[i].w*uDt*3.;
   float away=smoothstep(1.5,3.2,length(w-uRo));b.w+=g*uDt*13.*uShot[i].w*(.35+.65*away);a.w=max(a.w,exp(-dot(d,d)/.035)*.42*away*(.5+.5*uShot[i].w));}
  float sp=length(a.xyz);a.xyz*=exp(-uDt*.80)*min(1.,6./(sp+.001));a.w=min(a.w,1.8)*exp(-uDt*(uSn>0?.45:.20));
- b.xyz=(b.xyz+a.xyz*uDt)*exp(-uDt*.20);b.xyz*=min(1.,2.4/(length(b.xyz)+.001));b.w=min(b.w,1.)*exp(-uDt*.55);
+ b.xyz=(b.xyz+a.xyz*uDt)*exp(-uDt*.19);b.xyz*=min(1.,2.4/(length(b.xyz)+.001));{vec3 c=w*1.7+vec3(0.,uTm*.10,0.);float un=.5+.5*sin(c.x+1.7*sin(c.y*1.3+c.z))*cos(c.z*1.1-c.y);b.w=min(b.w,1.)*exp(-uDt*mix(.07,.42,un));}
  o=a;o2=b;}
 </script>
 
@@ -860,7 +872,7 @@ void main(){const float H=1./60.;vec2 uv=gl_FragCoord.xy/uRes,px=1./uRes;vec4 s=
 </script>
 
 <script id="screen" type="x-shader">
-uniform sampler2D uTex;uniform vec2 uRes;uniform float T,uTape,uTrace,uLines,uThick,uRip,uThr,uFr,uShock;uniform vec3 uInkC,uHi;uniform vec2 uOff;uniform float uHist[32],uJel,uMir,uWarp,uScat,uSpread,uGrain,uOrdK;uniform int uPA[3],uPB[3];uniform vec4 uSpot[2],uCutL[2];uniform float uGlw;uniform vec2 uToy[2];uniform float uCutO[2];uniform vec4 uSp[16],uSk[16];uniform int uSpN;uniform float uShake;uniform vec4 uTg[8];uniform vec2 uTh[8];uniform vec3 uPal[6];uniform sampler2D uDisp;
+uniform sampler2D uTex;uniform vec2 uRes;uniform float T,uTape,uTrace,uLines,uThick,uRip,uThr,uFr,uShock;uniform vec3 uInkC,uHi;uniform vec2 uOff;uniform float uHist[32],uJel,uMir,uWarp,uScat,uSpread,uGrain,uOrdK;uniform int uPA[3],uPB[3];uniform vec4 uSpot[2],uCutL[2];uniform float uGlw;uniform vec2 uToy[2];uniform float uCutO[2],uCutH[2];uniform vec4 uSp[16],uSk[16];uniform int uSpN;uniform float uShake;uniform vec4 uTg[8];uniform vec2 uTh[8];uniform vec3 uPal[6];uniform sampler2D uDisp;
 float hist(float x){x=clamp(x,0.,30.99);int i=int(x);return mix(uHist[i],uHist[i+1],fract(x));}out vec4 o;
 // effects placed after the melt bend the finished picture instead of the world it grows from
 vec2 post(vec2 uv,int s[3]){if(s[0]<0&&s[1]<0&&s[2]<0)return uv;float m0=min(uRes.x,uRes.y);vec2 q=(uv-.5)*uRes/m0-uOff;
@@ -887,7 +899,9 @@ void main(){vec2 uv=gl_FragCoord.xy/uRes;float dark=0.,lit=0.;vec2 tq=vec2(0);
   for(int i=0;i<2;i++){vec2 d=q-uSpot[i].xy;float l=length(d),pr=uToy[i].x,hl=uToy[i].y;if(pr>.02){float R=.25*pr;if(l<R)q=uSpot[i].xy+fold(d*rot(T*.35),5.)*(.55+.45*l/R)*rot(-T*.2);lit=max(lit,1.-smoothstep(1.5,3.5,abs(l-R)*m0*.9));}
    if(hl>.02){q=uSpot[i].xy+d*rot(hl*.11/(l+.05))*(1.+hl*.022/(l*l+.012));dark=max(dark,smoothstep(.060,.050,l/sqrt(hl)));lit=max(lit,min(1.,hl)*exp(-pow((l/sqrt(hl)-.068)*95.,2.)));}}
   q+=uShake*uShake*.03*vec2(sin(T*61.),cos(T*53.));tq=q;for(int i=0;i<8;i++){float R=uTg[i].z;if(R<.002||uTh[i].y!=0.)continue;vec2 d=q-uTg[i].xy;float l=length(d)/R;if(l<1.)q=uTg[i].xy+d*(-1.1+2.1*l*l*l)*1.7;}
-  for(int i=0;i<2;i++){float o=uCutO[i];if(abs(o)<.0015)continue;vec2 n=uCutL[i].zw;float sd=dot(q-uCutL[i].xy,n);q-=vec2(n.y,-n.x)*o*sign(sd);dark=max(dark,1.-smoothstep(abs(o)*.07,abs(o)*.07+.004,abs(sd)));}
+  for(int i=0;i<2;i++){float o=uCutO[i];if(abs(o)<.0015)continue;vec2 n=uCutL[i].zw,tg=vec2(n.y,-n.x),d=q-uCutL[i].xy;float al=dot(d,tg),sd=dot(d,n)+.035*sin(al*9.+uCutL[i].x*40.)*smoothstep(0.,.1,o)+.05*(ns(d*7.+T*.25)-.5);
+   float en=smoothstep(uCutH[i]+.16,uCutH[i]-.05,abs(al)),sg=sd<0.?-1.:1.,cell=.17,id=floor(al/cell),lo=(fract(al/cell)-.5)*cell,sw=mod(id,2.)*2.-1.;vec2 c2=vec2(lo,sd-sw*.035);float g=exp(-dot(c2,c2)*150.);
+   vec2 rr=c2*rot(sw*o*26.*g)-c2;q+=(tg*rr.x+n*rr.y)*en;q-=tg*o*1.25*sg*exp(-abs(sd)*5.5)*en;dark=max(dark,(1.-smoothstep(0.,.006+.05*o,abs(sd)))*en*smoothstep(.02,.10,o)*.8);}
 #endif
   q/=1.+.30*uThr;q+=vec2(-dir.y,dir.x)*uThr*.035*sin(rr*9.);
   uv=((q+uOff)*m0+.5*uRes)/uRes;uv=1.-abs(1.-abs(uv));}
@@ -1131,7 +1145,7 @@ let live3=null;const in3=()=>(role==='remote'&&!P.pilot?null:live3)??(P.a===6||P
 const handSet=(i,d3=in3())=>{const q=(d3?HAND:HANDF)[i][1],h=HOME(),n={};for(const k of d3?TCH:FTC)n[k]=q?q[k]??0:h[k];return n};
 const handNow=()=>{const d3=in3();return(d3?HAND:HANDF).findIndex((_,i)=>{const q=handSet(i,d3);return Object.keys(q).every(k=>Math.abs(P[k]-q[k])<.002)})};
 const drawHand=()=>{const d3=in3();if(drawHand.was===d3)return;drawHand.was=d3;for(const box of['hand','handbar']){$(box).textContent='';(d3?HAND:HANDF).forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();Object.assign(P,handSet(i,d3));buzz(10);sync();if(box==='handbar')$('handbar').hidden=true};$(box).append(b)})}
- $('stack3').hidden=!d3;$('stackf').hidden=d3;note('handlab',d3?'What your finger does in 3D':'What your finger does in flat worlds');note('handnote',d3?'Hold still to gather gas, then let go to burst it. Tap for a puff. Slice: swipe right across. Black hole: hold, then let go. Lanterns: tap to hang a light. Launch: tap to fire, hold to charge, or drag to spray. With two fingers, drag to look around, pinch to fly and twist to roll.':'Hold longer to twist or bulge further, then let go and it springs back. Portal opens onto your second world. With Plant, tap to grow a little world, or hold for a bigger one. With Slice, swipe right across. With Launch, flick to throw or tap to burst. Two fingers pinch and turn.')};
+ $('stack3').hidden=!d3;$('stackf').hidden=d3;note('handlab',d3?'What your finger does in 3D':'What your finger does in flat worlds');note('handnote',d3?'Hold still to gather gas, then let go to burst it. Tap for a puff. Slice: swipe through the gas and watch it curl and drift back. Black hole: hold, then let go. Lanterns: tap to hang a light. Launch: tap to fire, hold to charge, or drag to spray. With two fingers, drag to look around, pinch to fly and twist to roll.':'Hold longer to twist or bulge further, then let go and it springs back. Portal opens onto your second world. With Plant, tap to grow a little world, or hold for a bigger one. With Slice, swipe right across. With Launch, flick to throw or tap to burst. Two fingers pinch and turn.')};
 $('handbtn').onclick=()=>{$('handbar').hidden=!$('handbar').hidden;buzz(6)};
 const markHand=()=>{drawHand();const i=handNow();for(const box of['hand','handbar'])[...$(box).children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('handbtn').hidden=role==='screen'||plainNow;note('handbtn','Finger: '+(i<0?'your mix':(in3()?HAND:HANDF)[i][0]))};let plainNow=false;
 const reactSet=i=>{const h=HOME(),q=REACT[i][2],n={};for(const k of MODS){n[k]=q?q[k]??0:h[k];n['s_'+k]=q?.['s_'+k]??h['s_'+k]}n.smooth=q?q.smooth:h.smooth;return n};
@@ -1316,7 +1330,7 @@ const nebCam=(dt,dz)=>{
  else if(K.gh){K.gh=false;K.t=0;K.ray=null;K.hold=0;K.sp=0;K.down*=.9}
  else if(one){if(!K.ray)K.r0=ray;K.t+=dt;if(K.ray&&K.down>.2){const v=[0,1,2].map(i=>clamp((ray[i]-K.ray[i])/Math.max(dt,.008),-4,4));K.vel=K.vel.map((a,i)=>a+(v[i]-a)*.45);K.trav+=Math.hypot(...v)*dt}else{K.vel=[0,0,0];K.trav=0}
   K.ray=ray;K.sp=Math.hypot(...K.vel);K.down=Math.min(1,K.down+dt*9);K.hold=K.sp<.28&&K.t>.28?Math.min(1,K.hold+dt*.75):Math.max(0,K.hold-dt*1.6)}
- else{if(K.ray&&K.t>0){const big=K.hold>.22,tap=K.t<.26&&K.trav<.10;if(GM.on){}else if(S.tSlice>.02&&nf===0&&K.r0&&Math.hypot(...K.ray.map((v,i)=>v-K.r0[i]))>.14)vslice(K.r0,K.ray,.42*S.tSlice);else if(S.tHole>.02||S.tPrism>.02&&!tap){}else if(S.tLamp>.02){if(tap||big)lantern(K.ray,2.6,(big?1.3:.9)*S.tLamp)}else if(S.tShot>.02&&nf===0){if(tap||big||K.sp>.5){const n0=shots.length;volley(P.form,clamp((big?.45+.55*K.hold:.35)*(.5+S.tShot*.7),.15,1),K.ray);shots.slice(P.form?n0:-1).forEach(s=>s.mine=1);buzz(big?30:10)}}
+ else{if(K.ray&&K.t>0){const big=K.hold>.22,tap=K.t<.26&&K.trav<.10;if(GM.on||S.tSlice>.02){}else if(S.tHole>.02||S.tPrism>.02&&!tap){}else if(S.tLamp>.02){if(tap||big)lantern(K.ray,2.6,(big?1.3:.9)*S.tLamp)}else if(S.tShot>.02&&nf===0){if(tap||big||K.sp>.5){const n0=shots.length;volley(P.form,clamp((big?.45+.55*K.hold:.35)*(.5+S.tShot*.7),.15,1),K.ray);shots.slice(P.form?n0:-1).forEach(s=>s.mine=1);buzz(big?30:10)}}
   else if((big||tap)&&booms.length<3&&nf===0){booms.push([...[0,1,2].map(i=>ro[i]+K.ray[i]*2.7),big?.75+.25*K.hold:.5]);buzz(big?40:12)}}K.t=0;K.ray=null;K.hold=0;K.sp=0;K.down=Math.max(0,K.down-dt*8)}
  if(one&&S.tShot>.02&&K.t>.22&&K.sp>.30&&(K.gun=(K.gun||0)-dt)<=0){K.gun=.15;fire(ray,.18+.25*S.tShot);shots.at(-1).mine=1}
  if(one||gh_)K.at=[0,1,2].map(i=>ro[i]+ray[i]*2.5);K.light+=((gh_?G.light*.85+K.hold*1.2:one?Math.max(S.tLight,G.light)*(.55+1.1*K.hold)+K.hold*2.0*(S.tHole+S.tSlice+S.tPrism+S.tLamp>.02?.1:1):0)-K.light)*(1-Math.exp(-dt*(one?8:3)));
@@ -1324,8 +1338,14 @@ const nebCam=(dt,dz)=>{
  if(playing){if(hits!==shotHit){shotHit=hits;const m=S.shoot*S.power*(plain?0:1);if(m>.05&&P.s_shoot===3||m>.05&&lev[P.s_shoot]>.6){const t=shotN*2.4,q=.25+.5*R(),d=norm([0,1,2].map(i=>f[i]+rt[i]*Math.cos(t)*q*.6+up[i]*Math.sin(t)*q));if(P.form||shotHit%4===0)volley(P.form||1+pick(5),clamp(m*(.3+.5*lev[4]),.2,1));else fire(d,clamp(m*(.3+.5*lev[4]),.15,1))}}shotStep(dt,ro)}
  volToys(dt,one&&!gh_,ray,gh_);airStep(dt)};
 // ---- toys for the 3D spaces. They live at real places in the scene, so you fly past them.
-let vcuts=[],lamps=[],vh={p:[0,0,0],s:0,v:0},vtick=0,vlamp=0,vhits=0,gr0=null;
-const vslice=(a,b,w)=>{const c=cross(a,b);if(Math.hypot(...c)<.03)return;const n=norm(c);vcuts.push({n,c:n.reduce((q,v,i)=>q+v*cam.ro[i],0),o:0,v:0,t:0,a:w});vcuts=vcuts.slice(-2);buzz([12,20,25])};
+let lamps=[],vh={p:[0,0,0],s:0,v:0},vtick=0,vlamp=0,vhits=0,gr0=null;
+const blades=[{a:null,b:null,s:0,w:1,run:0},{a:null,b:null,s:0,w:1,run:0}];let sweep=null;
+const vslice=(a,b,w)=>{if(Math.hypot(...cross(a,b))<.03)return;sweep={a,b,w,t:0,d:.16+.5*Math.hypot(...cross(a,b)),bend:(R()-.5)*.22};buzz([12,20,25])};
+const mid3=(a,b,k)=>norm(a.map((v,i)=>v+(b[i]-v)*k));
+// each frame hands the air only the stretch the blade covered since the last one
+const bladeStep=(dt,one,ray)=>{const[f,w]=blades;if(one&&S.tSlice>.02){if(f.b){f.a=f.b;const d=Math.hypot(...ray.map((v,i)=>v-f.a[i]));f.b=ray;f.run+=d;f.s=d>.003?Math.min(1,.55+d/Math.max(dt,.01)*.28)*S.tSlice:0;f.w=1;if(d>.02&&(f.bz=(f.bz||0)-dt)<=0){f.bz=.09;buzz(7)}}else{f.b=ray;f.s=0;f.run=R()*9}}else{f.b=null;f.s=0}
+ if(sweep){const q=sweep,ease=t=>t*t*(3-2*t),at3=t=>{const m=mid3(q.a,q.b,t),n=norm(cross(q.a,q.b));return norm(m.map((v,i)=>v+n[i]*q.bend*Math.sin(t*3.14)))},k0=ease(q.t/q.d);q.t=Math.min(q.d,q.t+dt);const k1=ease(q.t/q.d);w.a=at3(k0);w.b=at3(k1);w.run=k0*Math.hypot(...q.b.map((v,i)=>v-q.a[i]));w.s=Math.min(1,.5+q.w*1.3);w.w=.75+q.w*.7;if(q.t>=q.d)sweep=null}else w.s=0};
+const bladeU=u=>{gl.uniform3fv(u.uBa,blades.flatMap(b=>b.s?b.a:[0,0,1]));gl.uniform3fv(u.uBb,blades.flatMap(b=>b.s?b.b:[0,0,1]));gl.uniform4fv(u.uBs,blades.flatMap(b=>[b.s,b.w,b.run,0]))};
 const lantern=(ray,d,b,life)=>{lamps.push({p:[0,1,2].map(i=>cam.ro[i]+ray[i]*d),t:0,b,life:life||14,h:fr(shotN++*.381966+phase)});lamps=lamps.slice(-4);buzz(14)};
 const volToys=(dt,one,ray,gh)=>{const{ro,rt,up,f}=cam,K=fin;if(!playing)return;
  if(gh&&!one){if(G.slice>.3){gr0=gr0||ray;if((vtick-=dt)<=0){vtick=2.3;vslice(gr0,ray,.34);gr0=ray}}else gr0=null;if(G.plant>.3&&(vlamp-=dt)<=0){vlamp=1.3;lantern(ray,2.1+R()*1.6,.8,7)}}
@@ -1333,9 +1353,9 @@ const volToys=(dt,one,ray,gh)=>{const{ro,rt,up,f}=cam,K=fin;if(!playing)return;
  if(hits!==vhits){vhits=hits;const a=mod('hSeed'),b=mod('hSlice'),t=hits*2.4,dir=(q,w)=>norm([0,1,2].map(i=>f[i]+rt[i]*Math.cos(w)*q+up[i]*Math.sin(w)*q));if(a>.15)lantern(dir(.12+.3*R(),t),2+R()*1.8,.5+.5*Math.min(1,a),4);if(b>.15&&!(hits%2)){const w=R()*6.28;vslice(dir(.4,w),dir(.4,w+2.4+R()),.2+.2*Math.min(1,b))}}
  const n=Math.max(1,Math.ceil(dt/.02)),h=dt/n,want=one?S.tHole*Math.min(1.5,.5+K.t*.5):gh?G.hole:0;if(want>.03){const q=[0,1,2].map(i=>ro[i]+ray[i]*2.6),e=vh.s<.05?1:1-Math.exp(-dt*7);vh.p=vh.p.map((v,i)=>v+(q[i]-v)*e)}
  else if(vh.on&&vh.s>.35){boomAt(vh.p.slice(),Math.min(1,.5+vh.s*.4));buzz(40)}vh.on=want>.03;for(let i=0;i<n;i++){vh.v+=((want-vh.s)*34-vh.v*10)*h;vh.s=Math.max(0,vh.s+vh.v*h)}
- for(const c of vcuts){c.t+=dt;const to=c.t<2.6?c.a:0;for(let i=0;i<n;i++){c.v+=((to-c.o)*30-c.v*7)*h;c.o+=c.v*h}}vcuts=vcuts.filter(c=>c.t<4.6);
+ bladeStep(dt,one&&!GM.on,ray);
  for(const l of lamps){l.t+=dt;l.p[1]+=Math.sin(l.t*1.7+l.h*6)*dt*.07}lamps=lamps.filter(l=>l.t<l.life&&l.p[2]>ro[2]-.4).slice(0,4)};
-const volU=(u,all)=>{gl.uniform4f(u.uVH,...vh.p,vh.s);if(!all)return;const a=new Float32Array(8),o=new Float32Array(2),b=new Float32Array(16),h=new Float32Array(4);vcuts.forEach((c,i)=>{a.set([...c.n,c.c],i*4);o[i]=Math.max(0,c.o)});lamps.forEach((l,i)=>{b.set([...l.p,l.b*Math.min(1,l.t*3)*Math.min(1,(l.life-l.t)*.8)*(1+.9*lev[i%3]*(hearing()||far?1:0))],i*4);h[i]=l.h});gl.uniform4fv(u.uVC,a);gl.uniform1fv(u.uVO,o);gl.uniform4fv(u.uLp,b);gl.uniform1fv(u.uLh,h);gl.uniform1i(u.uLn,lamps.length)};
+const volU=(u,all)=>{gl.uniform4f(u.uVH,...vh.p,vh.s);if(!all){bladeU(u);return}const b=new Float32Array(16),h=new Float32Array(4);lamps.forEach((l,i)=>{b.set([...l.p,l.b*Math.min(1,l.t*3)*Math.min(1,(l.life-l.t)*.8)*(1+.9*lev[i%3]*(hearing()||far?1:0))],i*4);h[i]=l.h});gl.uniform4fv(u.uLp,b);gl.uniform1fv(u.uLh,h);gl.uniform1i(u.uLn,lamps.length)};
 // shots: fired from just below you toward where you point. Black holes pull them round, thick gas wears them down,
 // and they go off against planets, jellyfish or at the end of their run.
 let shots=[],shotHit=0,shotN=0;
@@ -1349,7 +1369,7 @@ const shotStep=(dt,ro)=>{const keep=[];for(const s of shots){for(const g of nebS
   if(s.life<=0||s.dead||s.p[2]<ro[2]-.5){if(s.dead!==2&&!s.quiet&&s.p[2]>ro[2]){boomAt(s.p,Math.min(1,.45+s.pow*.55));if(role!=='screen'&&s.mine)buzz(Math.round(10+25*s.pow))}}else keep.push(s)}shots=keep};
 const shotU=(u,bindH)=>{const a=new Float32Array(24),b=new Float32Array(18),h=new Float32Array(6);shots.forEach((s,i)=>{a.set([...s.p,(.35+.65*s.pow)*Math.min(1,s.life*4)],i*4);b.set(s.v,i*3);h[i]=s.h});gl.uniform4fv(u.uShot,a);gl.uniform3fv(u.uShotV,b);if(bindH)gl.uniform1fv(u.uShotH,h);gl.uniform1i(u.uSn,shots.length)};
 // move the air one step: a small 256x128 pass, skipped once everything has settled
-const airStep=dt=>{if(!half)return;const busy=vh.s>.02||fin.down>.01||booms.length||shots.length;stirE=busy?8:Math.max(0,stirE-dt);if(!stirE){stirOn=false;return}
+const airStep=dt=>{if(!half)return;const busy=blades.some(b=>b.s)||vh.s>.02||fin.down>.01||booms.length||shots.length;stirE=busy?13:Math.max(0,stirE-dt);if(!stirE){stirOn=false;return}
  if(!tex.p){for(const k of['p','q']){const a=target(256,128,true),b=target(256,128,true);gl.deleteFramebuffer(b.f);gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,b.t,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.clear(gl.COLOR_BUFFER_BIT);a.t2=b.t;tex[k]=a}stirOn=false}
  const{ro,ray}=cam,org=[ro[0]-3.5,ro[1]-3.5,ro[2]-.9],u=use('stir',tex.q),F=(k,v)=>gl.uniform1f(u[k],v);if(!stirOn){for(const k of['p']){gl.bindFramebuffer(gl.FRAMEBUFFER,tex[k].f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}gl.bindFramebuffer(gl.FRAMEBUFFER,tex.q.f);boxO=org}
  bind(0,tex.p.t,u.uA);bind(1,tex.p.t2,u.uB);gl.uniform3f(u.uOrg,...org);gl.uniform3f(u.uOld,...boxO);gl.uniform3f(u.uRo,...ro);gl.uniform3f(u.uRay,...(fin.ray||ray));gl.uniform3f(u.uVel,...fin.vel);
@@ -1541,9 +1561,9 @@ const SP=[0,1].map(()=>({on:false,x:0,y:0,px:0,py:0,tw:0,tv:0,ln:0,lv:0,hold:0,d
 // toys: little worlds you plant, and cuts that slide apart and heal
 let seeds=[],cuts=[],toyHit=0;
 const plant=(x,y,r)=>{const here=mix_>.5?RB:RA;let w;do w=FW[pick(FW.length)];while(w===here);if(seeds.length>=6){const o=seeds.reduce((a,b)=>a.t>b.t?a:b);seeds.splice(seeds.indexOf(o),1)}const q={x,y,r,w,t:0,o:0,v:0,s:R()*6};seeds.push(q);return q};
-const slice=(x,y,dx,dy,a)=>{const l=Math.hypot(dx,dy)||1;cuts.push({x,y,nx:-dy/l,ny:dx/l,o:0,v:0,t:0,a});cuts=cuts.slice(-2);buzz([12,20,25])};
+const slice=(x,y,dx,dy,a,hl)=>{const l=Math.hypot(dx,dy)||1;cuts.push({x,y,h:Math.max(.16,hl||.45),nx:-dy/l,ny:dx/l,o:0,v:0,t:0,a});cuts=cuts.slice(-2);buzz([12,20,25])};
 const toyStep=(dt,flat)=>{const n=Math.max(1,Math.ceil(dt/.02)),h=dt/n;for(const q of seeds){q.t+=dt;const to=q.t<(q.life||7)?q.r*(1+.06*Math.sin(q.t*2.4+q.s)+.25*lev[0]*(plain?0:S.shape)*(hearing()||far?1:0)):0;for(let i=0;i<n;i++){q.v+=((to-q.o)*60-q.v*8)*h;q.o+=q.v*h}}seeds=seeds.filter(q=>q.t<(q.life||7)+1&&flat);
- for(const c of cuts){c.t+=dt;const to=c.t<1.5?c.a:0;for(let i=0;i<n;i++){c.v+=((to-c.o)*48-c.v*7)*h;c.o+=c.v*h}}cuts=cuts.filter(c=>c.t<3.2&&flat);
+ for(const c of cuts){c.t+=dt;c.o=c.a*(1-Math.exp(-c.t*9))*Math.exp(-Math.max(0,c.t-.35)*.75)}cuts=cuts.filter(c=>c.t<6&&flat);
  if(hits!==toyHit){toyHit=hits;if(flat){const a=mod('hSeed'),b=mod('hSlice');if(a>.15){const t=hits*2.4,q=.14+.24*R();plant(Math.cos(t)*q,Math.sin(t)*q,.06+.09*Math.min(1,a)).life=2.2}if(b>.15&&!(hits%2)){const t=R()*6.28;slice((R()-.5)*.3,(R()-.5)*.3,Math.cos(t),Math.sin(t),.05+.10*Math.min(1,b))}}}};
 const fling=(x,y,vx,vy,s)=>{flings.push({x,y,vx,vy,s,l:.85,n:1});flings=flings.slice(-6)};
 const burst=(x,y,s)=>{const a=R()*6.28;for(let i=0;i<5;i++)fling(x,y,Math.cos(a+i*1.2566)*.95,Math.sin(a+i*1.2566)*.95,s)};
@@ -1554,7 +1574,7 @@ const flatStep=dt=>{const flat=playing&&!plain?clamp(1-spaceK*1.6,0,1):0,down=(r
    if(f.plant>.03){if(i){if((s.tick-=dt)<=0){s.tick=1.1;plant(x,y,.08+.06*R()).life=4}}else if(Math.hypot(x-s.sx,y-s.sy)>.17){s.sx=x;s.sy=y;s.sd=plant(x,y,.085);buzz(10)}else if(s.sd&&s.hold>.3){s.sd.r=Math.min(.30,s.sd.r+dt*.11);s.sd.t=Math.min(s.sd.t,.5)}}
    if(f.slice>.03&&i&&(s.tick-=dt)<=0){s.tick=2.1;slice(x,y,s.vx||1,s.vy||.3,.11)}
    s.hold+=dt;s.dn=Math.min(1,s.dn+dt*7);s.s=f;if(f.drop>.03&&(s.drop-=dt)<=0){s.drop=i?.55:s.trav>.02?.17:.38;poke(x,y,(i?.8:.75)*f.drop)}}
-  else{if(s.on&&!i&&flat>0&&f.slice>.03&&Math.hypot(s.x-s.sx,s.y-s.sy)>.12)slice((s.x+s.sx)/2,(s.y+s.sy)/2,s.x-s.sx,s.y-s.sy,.15*f.slice);if(s.on&&!i&&flat>0&&f.shot>.03){const v=Math.hypot(s.vx,s.vy);if(v>.5){const k=Math.min(2.2,v)/v;for(const t of[-.22,0,.22])fling(s.x,s.y,(s.vx*Math.cos(t)-s.vy*Math.sin(t))*k,(s.vx*Math.sin(t)+s.vy*Math.cos(t))*k,f.shot)}else burst(s.x,s.y,f.shot*(.7+Math.min(1,s.hold)*.6));buzz(20)}s.px=s.x;s.py=s.y;s.dn=Math.max(0,s.dn-dt*5)}
+  else{if(s.on&&!i&&flat>0&&f.slice>.03&&Math.hypot(s.x-s.sx,s.y-s.sy)>.12)slice((s.x+s.sx)/2,(s.y+s.sy)/2,s.x-s.sx,s.y-s.sy,.15*f.slice,Math.hypot(s.x-s.sx,s.y-s.sy)/2);if(s.on&&!i&&flat>0&&f.shot>.03){const v=Math.hypot(s.vx,s.vy);if(v>.5){const k=Math.min(2.2,v)/v;for(const t of[-.22,0,.22])fling(s.x,s.y,(s.vx*Math.cos(t)-s.vy*Math.sin(t))*k,(s.vx*Math.sin(t)+s.vy*Math.cos(t))*k,f.shot)}else burst(s.x,s.y,f.shot*(.7+Math.min(1,s.hold)*.6));buzz(20)}s.px=s.x;s.py=s.y;s.dn=Math.max(0,s.dn-dt*5)}
   s.on=on;const grow=.8+1.5*Math.min(1,s.hold/2.2),tt=on?s.s.twist*grow*s.dir*1.25:0,tl=on?s.s.lens*grow*1.15:0;
   for(let n=Math.max(1,Math.ceil(dt/.02)),h=dt/n;n--;){s.tv+=((tt-s.tw)*40-s.tv*5.5)*h;s.tw+=s.tv*h;s.lv+=((tl-s.ln)*46-s.lv*6.5)*h;s.ln+=s.lv*h;s.pv+=(((on?s.s.prism:0)*Math.min(1.35,.8+s.hold*.3)-s.pr)*55-s.pv*9)*h;s.pr+=s.pv*h;s.hv+=(((on?s.s.hole:0)*Math.min(1.6,.6+s.hold*.5)-s.hl)*40-s.hv*9)*h;s.hl+=s.hv*h}
   if(s.dn>.05&&Math.max(s.s.port||0,s.s.paint||0,s.s.shat||0,s.s.melt||0)>.02)markE=12});
@@ -1562,7 +1582,7 @@ const flatStep=dt=>{const flat=playing&&!plain?clamp(1-spaceK*1.6,0,1):0,down=(r
  toyStep(dt,flat>0);markE=Math.max(0,markE-dt);if(markE>0&&!plain){const m=Math.min(innerWidth,innerHeight),w=Math.round(200*innerWidth/m),h=Math.round(200*innerHeight/m);if(!tex.k1||tex.k1.w!==w||tex.k1.h!==h){drop(tex.k1);drop(tex.k2);tex.k1=target(w,h,half);tex.k2=target(w,h,half);for(const k of['k1','k2']){gl.bindFramebuffer(gl.FRAMEBUFFER,tex[k].f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}gl.clearColor(0,0,0,1)}
   const u=use('mark',tex.k2);bind(0,tex.k1.t,u.uOld);gl.uniform2f(u.uRes,w,h);gl.uniform2f(u.uOff,...off);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uDt,playing?dt:0);gl.uniform4fv(u.uB,SP.flatMap(s=>[s.x,s.y,s.px,s.py]));gl.uniform4fv(u.uS,SP.flatMap(s=>['port','paint','shat','melt'].map(k=>s.on?Math.min(1,s.s[k]||0)*s.dn*flat:0)));tri();[tex.k1,tex.k2]=[tex.k2,tex.k1]}};
 const spotU=u=>{const k=plain?0:clamp(1-spaceK*1.6,0,1);if(u.uSpot)gl.uniform4fv(u.uSpot,SP.flatMap(s=>[s.x,s.y,s.tw*k,clamp(s.ln,-.5,2.5)*k]))};
-const toyU=u=>{if(!u.uToy)return;const k=plain?0:clamp(1-spaceK*1.6,0,1);gl.uniform2fv(u.uToy,SP.flatMap(s=>[plain?0:Math.max(0,s.pr),Math.max(0,s.hl)*k]));const a=new Float32Array(8),o=new Float32Array(2);cuts.forEach((c,i)=>{a.set([c.x,c.y,c.nx,c.ny],i*4);o[i]=c.o*k});gl.uniform4fv(u.uCutL,a);gl.uniform1fv(u.uCutO,o)};
+const toyU=u=>{if(!u.uToy)return;const k=plain?0:clamp(1-spaceK*1.6,0,1);gl.uniform2fv(u.uToy,SP.flatMap(s=>[plain?0:Math.max(0,s.pr),Math.max(0,s.hl)*k]));const a=new Float32Array(8),o=new Float32Array(2);cuts.forEach((c,i)=>{a.set([c.x,c.y,c.nx,c.ny],i*4);o[i]=c.o*k});gl.uniform4fv(u.uCutL,a);gl.uniform1fv(u.uCutO,o);gl.uniform1fv(u.uCutH,[0,1].map(i=>cuts[i]?.h||1))};
 const seedU=u=>{const a=new Float32Array(40),w=new Int32Array(10),c=new Float32Array(30),g=GM.on&&GM.kind===3,l=g?GM.fr.filter(f=>!(f.d>0)).slice(0,10):seeds;if(!plain)l.forEach((q,i)=>{a.set([q.x,q.y,g?q.r*(q.cut?Math.max(0,1-q.t*.5):1):Math.max(0,q.o),q.s],i*4);w[i]=q.w;if(g&&q.cut)c.set([q.cut[0],q.cut[1],1],i*3)});gl.uniform4fv(u.uSeed,a);gl.uniform3fv(u.uSeedC,c);gl.uniform1iv(u.uSeedW,w);gl.uniform1i(u.uSeedN,plain?0:l.length)};
 // which world a portal opens onto: the second one if it differs, never one that needs extra passes
 const portTo=()=>{const a=mix_>.5?RB:RA,b=mix_>.5?RA:RB;return b!==a&&b!==6&&b!==7?b:(a+3)%6};
@@ -1804,7 +1824,7 @@ if(!away)(async()=>{const r=await window.claude.use('room');if(r)addLink(r,true)
 
 // ---- versions: release.py rewrites the two lines between these marks
 /*VERS*/
-const BUILD=[24,'Games, and a simpler layout','Jan 1, 11:54 AM'],VERS=[[23,'Light catcher game','Jan 1, 11:39 AM'],[22,'New worlds and the finishing chain','Jan 1, 11:32 AM'],[21,'Finger tools for every world','Jan 1, 11:15 AM'],[20,'Camera, photos and video','Jan 1, 10:18 AM'],[19,'Autopilot, routines and 3D cloud shapes','Jan 1, 10:08 AM'],[18,'Versions menu and look links','Jan 1, 9:34 AM'],[17,'Launch shots through 3D','Jan 1, 9:28 AM'],[16,'3D touch tools','Jan 1, 9:17 AM'],[14,'Six 3D spaces','Jan 1, 8:46 AM'],[10,'First nebula','Jan 1, 8:26 AM'],[8,'One-tap sound reactions','Jan 1, 8:08 AM'],[7,'Flat worlds only, with jelly surface','Jan 1, 7:59 AM']];
+const BUILD=[25,'Slicing through real fog','Jan 1, 12:11 PM'],VERS=[[24,'Games, and a simpler layout','Jan 1, 11:54 AM'],[23,'Light catcher game','Jan 1, 11:39 AM'],[22,'New worlds and the finishing chain','Jan 1, 11:32 AM'],[21,'Finger tools for every world','Jan 1, 11:15 AM'],[20,'Camera, photos and video','Jan 1, 10:18 AM'],[19,'Autopilot, routines and 3D cloud shapes','Jan 1, 10:08 AM'],[18,'Versions menu and look links','Jan 1, 9:34 AM'],[17,'Launch shots through 3D','Jan 1, 9:28 AM'],[16,'3D touch tools','Jan 1, 9:17 AM'],[14,'Six 3D spaces','Jan 1, 8:46 AM'],[10,'First nebula','Jan 1, 8:26 AM'],[8,'One-tap sound reactions','Jan 1, 8:08 AM']];
 /*END*/
 const WEB='https://statisticalpanda.github.io/melt-machine/',root=away?location.pathname.replace(/index\.html$/,'').replace(/v\/\d+\/$/,''):WEB;
 const openVers=()=>{const ul=$('verlist');ul.textContent='';[BUILD,...VERS].forEach(([n,name,when],i)=>{const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');b.textContent=name;t.textContent=`Version ${n}, ${when}`;d.append(b,t);
@@ -1887,7 +1907,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 if(build()){if(calm)for(let i=0;i<30;i++)frame(.03,0);requestAnimationFrame(loop);setTimeout(()=>$('hint').classList.add('off'),9000)}else $('fail').hidden=false;
 let was='';try{was=sessionStorage.getItem('melt.role')}catch{}if(location.hash==='#screen')was='screen';const inv=/^#join-([A-Z0-9]{6})$/i.exec(location.hash);if(away&&inv)was='';if(was==='screen'||(was==='remote'&&!away))setRole(was);if(away){let c=inv?.[1];try{c=c||(was==='remote'&&sessionStorage.getItem('melt.join'))}catch{}if(c)join(c)}
 openLook()||safeStart();
-window.melt={gm:()=>({on:GM.on,t:GM.t,score:GM.score,streak:GM.streak,top:GM.top,best:GM.best,kind:GM.kind,lives:GM.lives,ready:GM.ready,ents:GM.ents.map(o=>({...o})),s:[...GM.s],fr:GM.fr.map(f=>({...f})),bombs:GM.bombs.length,phase:GM.phase,tg:GM.tg.map(g=>({x:g.x,y:g.y,k:g.t/g.life,pop:g.pop}))}),gameGo:k=>playGame(k||1),tab:id=>showTab(id),camE:e=>{CAM.m.e=e},offs:()=>[...off],fl:()=>({mv:FL.mv,wait:FL.wait,sp:SP.map(s=>({...s})),markE,fl:flings.length,seeds:seeds.length,cuts:cuts.length,vc:vcuts.length,lamps:lamps.length,vh:vh.s}),flair:m=>{FL.mv=M(m[0],m[1],m[2]||0,60);FL.t=0;FL.dur=m[3]||5;AP.gun=.4},flairs:()=>[FLAIR,FLAIR3],cam:()=>({on:CAM.on,far:CAM.far,w:CAM.w,h:CAM.h,n:CAM.n,m:{...CAM.m},bg:CAM.bg}),camGo:()=>camGo(),camBg:()=>{CAM.bg++},ap:()=>({i:AP.i,t:+AP.clock.toFixed(2),ord:AP.out?.ord,RA,RB,G:{...G},lk:AP.lk,mv:AP.mv,out:AP.out&&{...AP.out},P:{...P},err:gl.getError()}),gen:generate,rts:()=>ROUTINES,P:()=>P,set_:(k,v)=>{P[k]=v;sync()},seen:()=>seen(),shots:()=>shots.length+'/'+booms.length,see:()=>[...nebSee.s.slice(0,8),...nebSee.d,...nebSee.k],turn:v=>{T+=v},z:v=>{Z=v},q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
+window.melt={gm:()=>({on:GM.on,t:GM.t,score:GM.score,streak:GM.streak,top:GM.top,best:GM.best,kind:GM.kind,lives:GM.lives,ready:GM.ready,ents:GM.ents.map(o=>({...o})),s:[...GM.s],fr:GM.fr.map(f=>({...f})),bombs:GM.bombs.length,phase:GM.phase,tg:GM.tg.map(g=>({x:g.x,y:g.y,k:g.t/g.life,pop:g.pop}))}),gameGo:k=>playGame(k||1),tab:id=>showTab(id),camE:e=>{CAM.m.e=e},offs:()=>[...off],fl:()=>({mv:FL.mv,wait:FL.wait,sp:SP.map(s=>({...s})),markE,fl:flings.length,seeds:seeds.length,cuts:cuts.length,vc:sweep?1:0,blade:blades.map(b=>+b.s.toFixed(2)),lamps:lamps.length,vh:vh.s}),flair:m=>{FL.mv=M(m[0],m[1],m[2]||0,60);FL.t=0;FL.dur=m[3]||5;AP.gun=.4},flairs:()=>[FLAIR,FLAIR3],cam:()=>({on:CAM.on,far:CAM.far,w:CAM.w,h:CAM.h,n:CAM.n,m:{...CAM.m},bg:CAM.bg}),camGo:()=>camGo(),camBg:()=>{CAM.bg++},ap:()=>({i:AP.i,t:+AP.clock.toFixed(2),ord:AP.out?.ord,RA,RB,G:{...G},lk:AP.lk,mv:AP.mv,out:AP.out&&{...AP.out},P:{...P},err:gl.getError()}),gen:generate,rts:()=>ROUTINES,P:()=>P,set_:(k,v)=>{P[k]=v;sync()},seen:()=>seen(),shots:()=>shots.length+'/'+booms.length,see:()=>[...nebSee.s.slice(0,8),...nebSee.d,...nebSee.k],turn:v=>{T+=v},z:v=>{Z=v},q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
 }
 </script>
 </body>
