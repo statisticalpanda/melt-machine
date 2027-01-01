@@ -90,6 +90,7 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
     <div id="looks"></div>
     <div class="two"><button class="solid" id="keep">Keep this look</button><button class="solid" id="manage" aria-expanded="false">Edit my looks</button></div>
     <div id="mylist" hidden></div><p class="note" id="kept" role="status" hidden></p>
+    <p class="lab" style="margin-top:12px">Picture quality</p><div class="chips" id="perf"></div><p class="note" id="fps"></p>
     <div class="two"><button class="solid ghost" id="reset">Reset everything</button><button class="solid ghost" id="locking" aria-pressed="false">Lock sliders</button></div>
   </div>
   <div class="page" id="p-blend" hidden>
@@ -323,11 +324,13 @@ vec4 liquid(vec2 p){
  v/=w;v+=.28*uShape*sp(clamp(v*1.3-.15,0.,1.));float u=ns(q*3.+v*6.+T*.2);
  return vec4(v*2.1+.16*u+T*.03,.86+.4*u,0.,smoothstep(.83,.87,u)*.8);
 }
-vec3 gCol=vec3(0);float l00(vec3 c){return dot(c,vec3(.33));}uniform sampler2D uNeb;
+vec3 gCol=vec3(0);float l00(vec3 c){return dot(c,vec3(.33));}uniform sampler2D uNeb;uniform vec2 uNmv;
 float star(vec2 p,float n,float z){vec2 g=p*n,i=floor(g);float h=h1(i+z);if(h<.84)return 0.;vec2 c=vec2(h1(i+z+5.),h1(i+z+9.))*.7+.15;vec2 d=(fract(g)-c)/n;float s=(h-.84)*6.2;float tw=.65+.35*sin(T*3.+h*90.);
  return tw*s*(.0000035*n*n/24./(dot(d,d)*n*n*.04+.00002)+.35*exp(-abs(d.x*d.y)*9e5/n)*exp(-dot(d,d)*n*n*18.)*step(.97,h));}
+vec4 neb4(vec2 uv){vec2 sz=vec2(textureSize(uNeb,0)),st=uv*sz-.5,i=floor(st),f=st-i,a=1.-f,w0=a*a*a/6.,w1=2./3.-.5*f*f*(2.-f),w3=f*f*f/6.,g1=1.-w0-w1,g0=w0+w1,p0=(i-.5+w1/g0)/sz,p1=(i+1.5+w3/g1)/sz;
+ return (textureLod(uNeb,p0,0.)*g0.x+textureLod(uNeb,vec2(p1.x,p0.y),0.)*g1.x)*g0.y+(textureLod(uNeb,vec2(p0.x,p1.y),0.)*g0.x+textureLod(uNeb,p1,0.)*g1.x)*g1.y;}
 vec4 nebula(vec2 p){
- vec2 u=p/2.4+.5;u=1.-abs(1.-abs(u));vec4 c=texture(uNeb,u);
+ vec2 u=p*rot(-uNmv.y)/(1.+uNmv.x)/2.4+.5;u=1.-abs(1.-abs(u));vec4 c=neb4(u);
  vec3 bg=mix(uInkC*.30,uPal[0]*.16,smoothstep(-1.,1.,p.y));float st=0.;
  // three sheets of stars slide past as you travel
  for(int k=0;k<3;k++){float f=fract(Z*.10+float(k)/3.);st+=star(p*mix(1.9,.5,f)+float(k)*7.3,16.+6.*float(k),float(k)*17.+floor(Z*.10+float(k)/3.)*3.)*sin(f*3.14159);}
@@ -447,15 +450,17 @@ void main(){
 <script id="neb" type="x-shader">
 // A cloud of glowing gas, marched front to back. Density and glow both come from layered 3D noise, as in a Blender
 // volume; stars inside light it, and a second look toward each star gives the lit rims and shadows.
-uniform highp sampler3D uVol;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
+uniform mediump sampler3D uVol;uniform int uWn,uBn;uniform float uFine;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
 uniform vec3 uRo,uPal[6],uInkC,uHi;uniform mat3 uCam;uniform vec4 uWake[8],uBoom[3];uniform float uSpec[16];out vec4 o;
 vec3 way3(float z){return vec3(sin(z*.21)*1.1,cos(z*.17)*.8,z);}
 vec3 ramp(float x){x=fract(x)*6.;int i=int(x);return mix(uPal[i],uPal[(i+1)%6],smoothstep(.15,.85,fract(x)));}
 float thin(vec3 p){vec4 a=texture(uVol,p*.085);vec4 b=texture(uVol,p*.31+a.xyz*.14);return smoothstep(.53,.74,a.r*.64+b.r*.42);}
 // x density, y filament, z colour
-vec3 gas(vec3 p){vec4 a=texture(uVol,p*.085),b=texture(uVol,p*.31+a.xyz*.14),c=texture(uVol,p*1.05+b.yzx*.22),e=texture(uVol,p*3.1+c.zxy*.15);
- float n=a.r*.52+b.r*.33+c.r*.21+e.r*.09,f=1.-abs(2.*(b.g*.7+c.g*.3)-1.)*3.;f=clamp(f,0.,1.);
- return vec3(smoothstep(.625,.80,n+.05*f),f*f*(.4+.9*c.b),a.g*1.5+b.b*.5);}
+vec3 gas(vec3 p){vec4 a=texture(uVol,p*.085),b=texture(uVol,p*.31+a.xyz*.14);float n=a.r*.52+b.r*.33;
+ if(n<.40)return vec3(0.); // nothing the finer layers add could make gas here
+ vec4 c=texture(uVol,p*1.05+b.yzx*.22),e=texture(uVol,p*3.1+c.zxy*.15);
+ n+=mix(.5,c.r,.35+.65*uFine)*.21+mix(.5,e.r,uFine)*.09;float f=clamp(1.-abs(2.*(b.g*.7+c.g*.3)-1.)*3.,0.,1.);
+ return vec3(smoothstep(.61-.03*(1.-uFine),.80+.03*(1.-uFine),n+.05*f),f*f*(.4+.9*c.b),a.g*1.5+b.b*.5);}
 void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rd=uCam*normalize(vec3(q*1.15,1.)),C=vec3(0);
  float tr=1.,ji=fract(h1(gl_FragCoord.xy)+uJit),t=.35;float cz=floor(uRo.z/3.5);
  vec3 lp[3];float li[3];vec3 lc[3];bool seen[3];
@@ -464,18 +469,21 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rd=uCam*normalize(vec3(q*1
  for(int s=0;s<uSteps;s++){float dt=.075+.055*t;vec3 p=uRo+rd*(t+dt*ji);
   float part=0.,rim=0.;
   // a finger leaves a wake: gas is swept aside, curls round the gap, and its edge glows
-  for(int i=0;i<8;i++){vec4 w=uWake[i];if(w.w<.01)continue;vec3 d=p-w.xyz;float k=w.w*exp(-dot(d,d)*3.2);part+=k;rim+=w.w*exp(-dot(d,d)*1.1);p+=cross(d,uCam[2])*k*1.6+d*k*-.8;}
-  vec3 g=gas(p);float d=g.x*(1.-min(part*1.5,.97))*smoothstep(.45,1.35,length(p.xy-way3(p.z).xy)+max(t-2.2,0.)*.28);
+  for(int i=0;i<uWn;i++){vec4 w=uWake[i];vec3 d=p-w.xyz;float k=w.w*exp(-dot(d,d)*3.2);part+=k;rim+=w.w*exp(-dot(d,d)*1.1);p+=cross(d,uCam[2])*k*1.6+d*k*-.8;}
+  float open=(1.-min(part*1.5,.97))*smoothstep(.45,1.35,length(p.xy-way3(p.z).xy)+max(t-2.2,0.)*.28);
+  vec3 g=open>.01?gas(p):vec3(0);float d=g.x*open;
   // a beat sends a bright shell outward
-  float sh=0.;for(int i=0;i<3;i++){float a=uBoom[i].w;if(a<=0.)continue;float R=(1.-a)*3.4;float e=(length(p-uBoom[i].xyz)-R)*5.;sh+=a*exp(-e*e);}
+  float sh=0.;for(int i=0;i<uBn;i++){float a=uBoom[i].w;float R=(1.-a)*3.4;float e=(length(p-uBoom[i].xyz)-R)*5.;sh+=a*exp(-e*e);}
   if(d>.004||sh>.02){
    vec3 base=ramp(g.z+uPh+d*.22);vec3 L=mix(uInkC,base,.6)*(.12+.30*g.x);
-   for(int i=0;i<3;i++){vec3 v=lp[i]-p;float q2=dot(v,v);float a=li[i]/(.16+q2);if(a<.11)continue;float sdw=exp(-3.4*thin(p+v/sqrt(q2)*.38));L+=lc[i]*base*a*(.25+1.5*sdw);L+=lc[i]*a*a*.05*sdw;}
+   float ba=0.;int bi=0;vec3 bv=vec3(0);float aa[3];for(int i=0;i<3;i++){vec3 v=lp[i]-p;aa[i]=li[i]/(.16+dot(v,v));if(aa[i]>ba){ba=aa[i];bi=i;bv=v;}}
+   float sdw=ba>.14&&d>.03?exp(-3.4*thin(p+normalize(bv)*.38)):.5;
+   for(int i=0;i<3;i++){float a=aa[i];if(a<.06)continue;float q=i==bi?sdw:.5;L+=lc[i]*base*a*(.25+1.5*q)+lc[i]*a*a*.05*q;}
    L+=mix(base,uHi,.5)*g.y*(.6+.7*uGlow)*(.3+d);L+=mix(ramp(g.z+.35),uHi,.55)*rim*1.5;L+=mix(ramp(g.z+.5),uHi,.35)*sh*1.1;
    float al=1.-exp(-(d*11.+sh*.25)*dt);C+=tr*al*L*1.25;tr*=1.-al;
   }
   for(int i=0;i<3;i++)if(!seen[i]&&dot(lp[i]-uRo,rd)<t){seen[i]=true;vec3 v=lp[i]-uRo;float b=length(v-rd*dot(v,rd));C+=dot(v,rd)>0.?tr*lc[i]*li[i]*(.0035/(b*b+.0011)+.035*exp(-b*b*7.)):vec3(0);}
-  t+=dt;if(tr<.025)break;}
+  t+=d>.004||sh>.02?dt:dt*1.45;if(tr<.03||t>13.)break;}
  vec4 now=vec4(1.-exp(-C*1.25),tr);
  vec2 h=(q*rot(-uDr)/(1.+uDz))/2.4+.5;vec4 old=texture(uOld,h);float k=uKeep*step(0.,h.x)*step(h.x,1.)*step(0.,h.y)*step(h.y,1.);
  o=mix(now,old,k);}
@@ -808,14 +816,14 @@ let mirAt=0,mirI=0;const MIRS=[1,4,2,6,3,8,5];
 const mirStep=()=>{const every=Math.max(1,Math.round(9-8*S.mir));if(hits-mirAt>=every){mirAt=hits;mirI++;hold=Math.max(hold,.3)}return MIRS[mirI%7]};
 const mod2=k=>plain||!playing?0:S[k]*S.power;
 // ---- nebula: camera, wake and noise
-let vol=null,nebLive=false,nq=.8,nebN=0,steer=[0,0],booms=[],boomHit=0,wake=[],wakeAt=0;
+let vol=null,nebLive=false,nebMv=[0,0],nebSkip=0,nebN=0,steer=[0,0],booms=[],boomHit=0,wake=[],wakeAt=0;
 const makeVol=()=>{const N=64,lat=[4,8,16,32].map(n=>[0,1,2].map(()=>Float32Array.from({length:n*n*n},Math.random))),out=new Uint8Array(N*N*N*4),amp=[.5,.27,.15,.08];
  const sm=Array.from({length:4},(_,o)=>{const n=[4,8,16,32][o];return Array.from({length:N},(_,x)=>{const v=x*n/N,i=Math.floor(v),f=v-i;return[i%n,(i+1)%n,f*f*(3-2*f)]})});
  for(let z=0,k=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++,k+=4)for(let c=0;c<3;c++){let t=0;for(let o=0;o<4;o++){const n=4<<o,L=lat[o][c],[x0,x1,fx]=sm[o][x],[y0,y1,fy]=sm[o][y],[z0,z1,fz]=sm[o][z],a=z0*n*n,b=z1*n*n,p=y0*n,q=y1*n;
    const A=L[a+p+x0]+(L[a+p+x1]-L[a+p+x0])*fx,B=L[a+q+x0]+(L[a+q+x1]-L[a+q+x0])*fx,C=L[b+p+x0]+(L[b+p+x1]-L[b+p+x0])*fx,D=L[b+q+x0]+(L[b+q+x1]-L[b+q+x0])*fx,E=A+(B-A)*fy,F=C+(D-C)*fy;t+=(E+(F-E)*fz)*amp[o]}out[k+c]=clamp((t-.5)*1.7+.5,0,1)*255}
  vol=gl.createTexture();gl.bindTexture(gl.TEXTURE_3D,vol);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,N,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,out);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT],[gl.TEXTURE_WRAP_R,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_3D,k,v)};
 const way3=z=>[Math.sin(z*.21)*1.1,Math.cos(z*.17)*.8,z],norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round(400*nq/8)*8;if(!tex.n||tex.n.w!==size){drop(tex.n);drop(tex.m);tex.n=target(size,size,half);tex.m=target(size,size,half)}
+const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round((130+290*q_)/8)*8;if(!tex.n||tex.n.w!==size){drop(tex.n);drop(tex.m);tex.n=target(size,size,half);tex.m=target(size,size,half)}
  const on=touch[0]>-9,c=Math.cos(rot),s_=Math.sin(rot),tp=on?[(touch[0]*c-touch[1]*s_)/S.size,(touch[0]*s_+touch[1]*c)/S.size]:[0,0];
  // you drift toward wherever your finger is
  for(const i of[0,1])steer[i]+=((on?tp[i]*.75:0)-steer[i])*(1-Math.exp(-dt*1.3));
@@ -824,12 +832,17 @@ const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round(400*nq/8)*
  if(on){const d=norm([tp[0]*1.15,tp[1]*1.15,1]),q=[0,1,2].map(i=>ro[i]+(rt[i]*d[0]+up[i]*d[1]+f[i]*d[2])*1.25),l=wake.at(-1);if(!l||Math.hypot(l[0]-q[0],l[1]-q[1],l[2]-q[2])>.22){wake.push([...q,1]);if(wake.length>8)wake.shift()}else{l[0]=q[0];l[1]=q[1];l[2]=q[2];l[3]=Math.min(1,l[3]+dt*4)}}
  booms.forEach(b=>b[3]-=dt*1.1);booms=booms.filter(b=>b[3]>0);if(hits!==boomHit){boomHit=hits;const a=mod('punch')+mod('rip')+mod('shape')*.5;if(a>.12&&booms.length<3){const t=hits*2.4;booms.push([...[0,1,2].map(i=>ro[i]+f[i]*2.6+(rt[i]*Math.cos(t)+up[i]*Math.sin(t))*.7),Math.min(1,.5+a*.6)])}}
  const u=use('neb',tex.m),F1=(k,v)=>gl.uniform1f(u[k],v);bind(0,tex.n.t,u.uOld);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_3D,vol);gl.uniform1i(u.uVol,1);gl.uniform2f(u.uRes,size,size);
- F1('T',T);F1('uJit',(nebN++*.61803)%1);F1('uKeep',Math.pow(.66,dt*60));F1('uGlow',plain||!playing?0:Math.min(1.4,Math.max(lev[0],lev[4])*S.power*Math.max(S.shape,S.beat,S.thr,S.punch,S.hue)));F1('uDz',clamp(dz*1.0,-.12,.12));F1('uDr',dr);F1('uPh',phase);gl.uniform1i(u.uSteps,Math.round(20+22*nq));
+ F1('T',T);F1('uJit',(nebN++*.61803)%1);F1('uKeep',clamp(Math.pow(.80,dt*60),.45,.82));F1('uGlow',plain||!playing?0:Math.min(1.4,Math.max(lev[0],lev[4])*S.power*Math.max(S.shape,S.beat,S.thr,S.punch,S.hue)));F1('uDz',clamp(dz*1.0,-.12,.12));F1('uDr',dr);F1('uPh',phase);gl.uniform1i(u.uSteps,Math.round(18+22*q_));
  gl.uniform3f(u.uRo,...ro);gl.uniformMatrix3fv(u.uCam,false,[...rt,...up,...f]);gl.uniform3fv(u.uPal,pal.slice(0,18));gl.uniform3fv(u.uInkC,pal.slice(18,21));gl.uniform3fv(u.uHi,pal.slice(21,24));
- const wk=new Float32Array(32);wake.forEach((w,i)=>wk.set(w,i*4));gl.uniform4fv(u.uWake,wk);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);gl.uniform1fv(u.uSpec,spec);
- tri();[tex.n,tex.m]=[tex.m,tex.n]};
+ const wk=new Float32Array(32);wake.forEach((w,i)=>wk.set(w,i*4));gl.uniform4fv(u.uWake,wk);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);F1('uFine',clamp((size-150)/230,0,1));gl.uniform1i(u.uWn,wake.length);gl.uniform1i(u.uBn,booms.length);gl.uniform1fv(u.uSpec,spec);
+
+ // draw only the part of the cloud that can reach the screen
+ {const m=Math.min(innerWidth,innerHeight),hx=innerWidth/2/m,hy=innerHeight/2/m,k=1/(S.size*.94),pad=.10+S.warp*.3,cs=[];let x0=9,x1=-9,y0=9,y1=-9;for(const x of[-hx-off[0],hx-off[0]])for(const y of[-hy-off[1],hy-off[1]]){const X=(x*c-y*s_)*k,Y=(x*s_+y*c)*k;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
+  if(S.mirrors>1||S.mir>.02){const R=Math.max(Math.hypot(x0,y0),Math.hypot(x1,y1),Math.hypot(x0,y1),Math.hypot(x1,y0));x0=y0=-R;x1=y1=R}
+  const px=v=>Math.round(clamp(v/2.4+.5,0,1)*size),a=px(x0-pad),b=px(x1+pad),e=px(y0-pad),g=px(y1+pad);gl.enable(gl.SCISSOR_TEST);gl.scissor(a,e,Math.max(1,b-a),Math.max(1,g-e))}
+ tri();gl.disable(gl.SCISSOR_TEST);[tex.n,tex.m]=[tex.m,tex.n]};
 const show=()=>{const u=use('screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,clamp(S.tape+mod('glitch')*.35,0,1));bind(1,tex.d.t,u.uDisp);gl.uniform1f(u.uJel,plain||!half?0:S.jelly);gl.uniform1f(u.uRip,mod2('rip'));gl.uniform1f(u.uThr,Math.min(1.1,mod('thr')));gl.uniform1f(u.uFr,-histT);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform1fv(u.uHist,hist);const tr=clamp(S.trace+mod('traceA')*1.15,0,1);gl.uniform1f(u.uTrace,tr);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(tr>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
-let skinT=0,dirty=1.5,drawn='',kz0=0;
+let nebT=0,skinT=0,dirty=1.5,drawn='',kz0=0;
 const frame=(dt,now)=>{kz0=kz||kr;
  resize();farStep(dt);
  const Q=plain?{...P,...OFF}:P,tau=.06+2.6*Q.glide*Q.glide,ease=1-Math.exp(-dt/tau);hold=Math.max(0,hold-dt/(tau*2.2+.25));for(const k in DEF)S[k]=DEF[k][3]===1?Q[k]:S[k]+(Q[k]-S[k])*ease;
@@ -850,18 +863,31 @@ const frame=(dt,now)=>{kz0=kz||kr;
    const k=new Float32Array(12);if(plain||!playing)pokes.length=0;pokes.splice(0,4).forEach((p,i)=>k.set(p,i*3));gl.uniform3fv(u.uPoke,k);tri();[tex.d,tex.e]=[tex.e,tex.d];force=[0,0]}}else force=[0,0];
  // paused means still: the world and its feedback only redraw while something is being changed by hand
  if(pts.size||kz0)dirty=Math.max(dirty,.35);if(playing)dirty=0;else{dirty=Math.max(0,dirty-dt);if(!dirty&&drawn===W+'x'+H){show();return}}drawn=W+'x'+H;
- const nebOn=plain?pw===6:RA===6||RB===6&&mix>.004;nebLive=nebOn;if(nebOn)nebula(dt,dz,dr,now_.pal);
+ const nebOn=plain?pw===6:RA===6||RB===6&&mix>.004;nebLive=nebOn;if(nebOn){nebMv[0]+=dz;nebMv[1]+=dr;nebT+=dt;const skip=q_<.22?2:q_<.5?1:0;if(nebSkip>=skip||!tex.n){nebula(nebT,nebMv[0],nebMv[1],now_.pal);nebMv=[0,0];nebT=0;nebSkip=0}else nebSkip++}
  const u=use('world',tex.b),f=(k,v)=>gl.uniform1f(u[k],v);
- bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed*gated:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);bind(2,(nebOn&&tex.n||tex.d).t,u.uNeb);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
+ bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed*gated:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);bind(2,(nebOn&&tex.n||tex.d).t,u.uNeb);gl.uniform2f(u.uNmv,nebMv[0],nebMv[1]);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
  f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',plain||S.mir<.02?S.mirrors:mirStep());f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5);f('uClear',S.clear);f('uJel',plain?2:half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*(.10+.38*S.clear),0,.42));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
  f('uDz',clamp(dz*.55+(playing?Math.sign(S.zoom||1)*.0025:0),-.2,.2));f('uDr',dr);f('uHue',S.drift*dt*1.6);f('uEcho',S.echo<.005?0:Math.pow(.25+.75*S.echo,dt*60*.5)*Math.min(1,S.echo*4));
  gl.uniform1i(u.A,plain?pw:RA);gl.uniform1i(u.B,RB);gl.uniform1i(u.uMode,P.mode);
  gl.uniform3fv(u.uPal,now_.pal.slice(0,18));gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));
  tri();[tex.a,tex.b]=[tex.b,tex.a];show()};
 let kz=0,kr=0,last=0,slow=0,fast=0;
-const loop=now=>{requestAnimationFrame(loop);if(!gl||gl.isContextLost())return;const real=(now-last)/1000;last=now;const dt=clamp(real,.001,.05);if(role==='remote'){remotePulse(now);return}
- // trade sharpness for smoothness on slower phones
- if(real<.3){if(real>.027)slow++;else slow=Math.max(0,slow-.5);if(real<.0175)fast++;else fast=0;if(slow>(nebLive?18:40)){if(nebLive&&nq>.45){nq*=.86;slow=0}else if(scale>.45){scale*=.84;slow=0}}if(fast>600&&nebLive&&nq<1){nq=Math.min(1,nq*1.1);fast=0}else if(fast>1200&&scale<.95){scale=Math.min(1,scale*1.1);fast=0}}
+// Quality runs from 0 (softest, fastest) to 1. Auto watches the real frame rate and settles on what the device can
+// hold, remembering it separately for the nebula, which costs far more than the other worlds.
+const MODES_=['Auto','Smooth','Balanced','Sharp'],FIX=[null,.12,.5,1];let perf=load('melt.perf',0),learned=load('melt.learned',{n:.35,w:.75}),q_=.5,roof={n:1,w:1},win=[],calmN=0,lazy=1,fps=0,fpsAt=0,fpsN=0,farFps=null,raisedAt=0;
+if(!(perf>=0&&perf<4))perf=0;if(!learned||!(learned.n>=0&&learned.w>=0))learned={n:.35,w:.75};
+const setQ=()=>{q_=perf?FIX[perf]:learned[nebLive?'n':'w'];scale=Math.round((.42+.58*q_)*12)/12;if(perf)lazy=1};
+const pace=real=>{fpsN++;const t=performance.now();if(t-fpsAt>1000){fps=Math.round(fpsN*1000/(t-fpsAt));fpsAt=t;fpsN=0;showFps();if(role==='screen')send({fps})}
+ const k=nebLive?'n':'w';if(k!==pace.k){pace.k=k;win=[];calmN=0;lazy=1}setQ();if(perf||real>.25||!playing)return;win.push(real*1000);if(win.length<20)return;
+ win.sort((a,b)=>a-b);const ms=win.slice(4,16).reduce((a,b)=>a+b)/12,goal=lazy===2?33.4:16.7;win=[];
+ if(ms>goal*1.22){if(t-raisedAt<5000)roof[k]=Math.max(0,learned[k]-.03);calmN=0;if(learned[k]<=.02&&ms>27)lazy=2;learned[k]=Math.max(0,learned[k]-clamp((ms-goal)/70,.05,.30));store('melt.learned',learned)}
+ else if(ms<goal*1.06&&++calmN>12){calmN=0;if(learned[k]+.04<=roof[k]){learned[k]=Math.min(1,learned[k]+.04);raisedAt=t;store('melt.learned',learned)}}else if(ms>=goal*1.06)calmN=0;setQ()};
+const showFps=()=>{if($('p-dream').hidden)return;const f=role==='remote'?farFps:fps;note('fps',f?`${role==='remote'?'The TV is':'This device is'} drawing ${f} frames a second.`:'')};
+const showPerf=()=>[...$('perf').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===perf));
+MODES_.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{perf=i;if(!i){learned={n:.35,w:.75};roof={n:1,w:1}}store('melt.perf',perf);buzz(8);showPerf();tell()};$('perf').append(b)});showPerf();
+// screens that refresh 120 times a second would do double the work for no visible gain, so drawing tops out at 60
+const loop=now=>{requestAnimationFrame(loop);if(!gl||gl.isContextLost()||now-last<(lazy===2?29:10))return;const real=(now-last)/1000;last=now;const dt=clamp(real,.001,.05);if(role==='remote'){remotePulse(now);return}
+ pace(real);
  frame(dt,now)};
 
 /* ---------- TV: one device is the screen, another is the remote ----------
@@ -872,7 +898,7 @@ let room=null,roomDead=false;const acc={x:0,y:0,z:0,r:0};let owed={x:0,y:0,z:0,r
 const rnd=v=>Math.round(v*1e4)/1e4;
 const toast=(t,go,fn,ms)=>{clearTimeout(toastT);$('toast').hidden=!t;note('toasttext',t||'');$('toastgo').hidden=!go;note('toastgo',go||'');$('toastgo').onclick=fn||null;if(ms)toastT=setTimeout(()=>$('toast').hidden=true,ms)};
 const send=p=>{room?.presence(p).catch(()=>{})};
-tell=()=>{if(role!=='remote'||!room)return;const look={};for(const k in P)look[k]=rnd(P[k]);send({role:'remote',look,casts,playing,bpm:rnd(bpm),tapN,plain,pw})};
+tell=()=>{if(role!=='remote'||!room)return;const look={};for(const k in P)look[k]=rnd(P[k]);send({role:'remote',look,casts,playing,perf,bpm:rnd(bpm),tapN,plain,pw})};
 const padTell=e=>{if(role!=='remote')return;acc.x+=force[0];acc.y+=force[1];acc.z+=kz;acc.r+=kr;force=[0,0];kz=kr=0;
  send({pad:{x:rnd(acc.x),y:rnd(acc.y),z:rnd(acc.z),r:rnd(acc.r),u:rnd(at[0]),v:rnd(at[1]),d:pts.size}});
  const d=$('dot');d.style.opacity=pts.size?1:0;if(e)d.style.transform=`translate(${e.clientX}px,${e.clientY}px)`};
@@ -881,13 +907,14 @@ const farStep=dt=>{if(role!=='screen')return;const g=1-Math.exp(-dt*14);force[0]
 const num=(v,d=0)=>Number.isFinite(v)?v:d;
 const obey=p=>{const m=p.presence,h=heard.get(p.peer)||{first:true};
  const lk=JSON.stringify(m.look);if(m.look&&lk!==h.look){const old=P;P=clean(m.look);if(h.casts!==m.casts||P.a!==old.a||P.b!==old.b)recast();else if(['mode','pal','mirrors','sides','stripes'].some(k=>P[k]!==old[k]))hold=1;sync()}else if(h.casts!==m.casts&&!h.first)recast();
+ if(m.perf!==h.perf&&m.perf>=0&&m.perf<4){perf=m.perf|0;if(!perf){learned={n:.35,w:.75};roof={n:1,w:1}}}
  if(typeof m.playing==='boolean'&&m.playing!==playing)setPlay(m.playing);
  if(m.bpm)bpm=clamp(num(m.bpm,112),40,220);if(m.tapN!==h.tapN&&!h.first)beat0=performance.now();
  far=Array.isArray(m.lv)&&Array.isArray(m.sp)?{lv:[0,1,2,3,4].map(i=>clamp(num(m.lv[i])/99,0,1)),sp:Array.from({length:16},(_,i)=>clamp(num(m.sp[i])/99,0,1))}:null;
  if(!!m.plain!==plain||num(m.pw)!==pw){if(plain&&!m.plain)hold=1;plain=!!m.plain;pw=clamp(Math.round(num(m.pw)),0,5);showPlain()}
  const d=m.pad;if(d&&typeof d==='object'){if(h.pad&&d!==h.pad)for(const k of['x','y','z','r'])owed[k]=clamp(owed[k]+num(d[k])-num(h.pad[k]),-2,2);
   at=[clamp(num(d.u,.5),0,1),clamp(num(d.v,.5),0,1)];const q=Math.min(innerWidth,innerHeight);touch=d.d?[(at[0]-.5)*innerWidth/q,(at[1]-.5)*innerHeight/q]:[-99,-99]}
- heard.set(p.peer,{look:lk,casts:m.casts,tapN:m.tapN,pad:d})};
+ heard.set(p.peer,{perf:m.perf,look:lk,casts:m.casts,tapN:m.tapN,pad:d})};
 const others=r=>room?room.peers().filter(p=>p.isMe&&!p.sameTab&&p.presence.role===r):[];
 // the walkthrough: one path per kind of setup
 const tvArt=(a,b)=>`<svg viewBox="0 0 320 150" aria-hidden="true"><rect x="30" y="16" width="176" height="104" rx="8" fill="#120722" stroke="#fff1b8" stroke-width="4"/><path d="M92 134h52" stroke="#fff1b8" stroke-width="6" stroke-linecap="round"/>${a}<rect x="240" y="38" width="52" height="98" rx="10" fill="#120722" stroke="#fff1b8" stroke-width="4"/>${b}</svg>`;
@@ -910,7 +937,7 @@ $('gback').onclick=()=>{if(stepN)stepN--;else path=null;showStep(1)};
 $('gnext').onclick=()=>{const g=GUIDES[path],t=g[stepN];if(t[3]==='remote'&&role!=='remote')setRole('remote',true);if(stepN<g.length-1){stepN++;showStep(1)}else{const m=path==='mirror';path=null;showStep();$('box').close();if(m)shut(true)}};
 $('copy').onclick=()=>navigator.clipboard.writeText('https://'+$('link').textContent).then(()=>note('copy','Copied')).catch(()=>{getSelection().selectAllChildren($('link'));note('copy','Selected')});
 let had=-1;
-const status=()=>{const sc=others('screen').length,re=others('remote').length;
+const status=()=>{const scr=others('screen'),sc=scr.length,re=others('remote').length;farFps=Number.isFinite(scr[0]?.presence.fps)?scr[0].presence.fps:null;if(role==='remote')showFps();
  note('roomnote',sc&&!roomDead||sc?'Your screen is ready and waiting.':re?'Your remote is ready and waiting.':away?(role==='remote'?'Looking for the TV…':'Not connected to a TV yet.'):roomDead?'This device isn’t connected. Both need to be signed in to the same Claude account.':!farLink?'Connecting…':sc?'Your screen is ready and waiting.':re?'Your remote is ready and waiting.':'Connected. Waiting for your other device.');
  $('roomnote').classList.toggle('ok',!!(sc||re));$('roomnote').hidden=path==='mirror';
  if(role==='remote'){note('padnote',sc?'Drag to smear the TV. Pinch to zoom, twist to turn.':away?'Looking for the TV… Keep its code page open.':roomDead?'Not connected. Check you’re signed in to Claude on both.':'Waiting for the screen. On the TV, open this page and choose “This is the screen”.')}
@@ -1014,7 +1041,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 
 if(build()){if(calm)for(let i=0;i<30;i++)frame(.03,0);requestAnimationFrame(loop);setTimeout(()=>$('hint').classList.add('off'),9000)}else $('fail').hidden=false;
 let was='';try{was=sessionStorage.getItem('melt.role')}catch{}if(location.hash==='#screen')was='screen';const inv=/^#join-([A-Z0-9]{6})$/i.exec(location.hash);if(away&&inv)was='';if(was==='screen'||(was==='remote'&&!away))setRole(was);if(away){let c=inv?.[1];try{c=c||(was==='remote'&&sessionStorage.getItem('melt.join'))}catch{}if(c)join(c)}
-window.melt={raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
+window.melt={q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
 }
 </script>
 </body>
