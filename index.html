@@ -109,7 +109,8 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
 #meter{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:2px 0 8px}#meter span{display:block;font-size:14px;font-weight:400}
 #meter div{height:14px;border:2px solid var(--ink);border-radius:9px;background:var(--pale);overflow:hidden}#meter i{display:block;height:100%;width:100%;background:var(--red);transform:scaleX(0);transform-origin:0 50%}
 #mic[aria-pressed=true],#sys[aria-pressed=true]{background:var(--red);color:#fff}select{width:100%;height:44px;font:inherit;color:inherit;border:2px solid var(--ink);border-radius:12px;background:var(--pale);padding:0 10px;margin-bottom:8px}
-#p-beat .grp{margin:14px 0 2px;padding-top:10px;border-top:3px solid var(--ink)}.row.au{grid-template-columns:92px 84px 1fr;gap:8px}.row.au select{margin:0;padding:0 4px 0 8px;font-size:15px;height:40px}
+#p-beat .grp{margin:14px 0 2px;padding-top:10px;border-top:3px solid var(--ink)}#feel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 8px}#feel button{min-height:62px;border:2px solid var(--ink);border-radius:16px;background:var(--pale);text-align:left;padding:8px 12px;line-height:1.2}#feel b{display:block;font-weight:700}#feel span{display:block;font-size:13px;font-weight:400;margin-top:2px}#feel [aria-pressed=true]{background:var(--ink);color:var(--sun)}#auto[aria-pressed=true]{background:var(--ink);color:var(--sun)}#custom:empty{display:none}
+.row.au{grid-template-columns:92px 84px 1fr;gap:8px}.row.au select{margin:0;padding:0 4px 0 8px;font-size:15px;height:40px}
 #p-beat details{font-size:15px;font-weight:400}#p-beat summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#p-beat li{margin:6px 0}body:not(.away) .web,body.away .claude{display:none}#p-beat ul{margin:0 0 8px;padding-left:20px}
   </style>
   <div class="page" id="p-beat" hidden>
@@ -120,17 +121,21 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
     <label class="lab" for="input" id="inputlab" hidden>Listen through</label><select id="input" hidden></select>
     <p class="note" id="beatnote">A soft pulse at 112 beats a minute until you pick a sound or tap a tempo.</p>
     <div id="meter" aria-hidden="true"><span>Bass<div><i></i></div></span><span>Mids<div><i></i></div></span><span>Highs<div><i></i></div></span><span>Hits<div><i></i></div></span><span>Volume<div><i></i></div></span></div>
-    <p class="lab">How strongly</p><div class="chips" id="feel"></div>
-    <div data-rows="power,sens,smooth"></div>
-    <div class="card"><div class="head"><p class="lab">Choose what the sound moves</p><button class="more" aria-expanded="false" aria-label="Choose what the sound moves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden>
+    <div data-rows="power"></div>
+    <p class="lab">How it reacts</p>
+    <div id="feel"></div>
+    <div class="two"><button class="solid ghost" id="luck">Surprise me</button><button class="solid ghost" id="auto" aria-pressed="false">Change by itself</button></div>
+    <p class="note" id="custom"></p>
+    <div class="card"><div class="head"><p class="lab">Fine-tune</p><button class="more" aria-expanded="false" aria-label="Fine-tune the sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden>
+    <div data-rows="sens,smooth"></div>
     <p class="note" style="margin:0 0 6px">The menu beside each one picks what sets it off.</p>
     <p class="lab grp">Moves the worlds themselves</p>
-    <div data-mods="shape,speedA,beat,spinA,swap"></div>
+    <div data-mods="shape,gate,speedA,beat,spinA,swap"></div>
     <p class="lab grp">Hits it like a touch</p>
     <div data-mods="punch,rip,thr,mids,flowA"></div>
     <div data-rows="buzz" id="buzzrow"></div>
     <p class="lab grp">Drives the effects</p>
-    <div data-mods="hue,highs,det,glitch,line"></div>
+    <div data-mods="mir,hue,highs,det,glitch,traceA,line"></div>
     </div></div>
     <details><summary>Reacting to what this device is playing</summary><ul>
       <li>On a phone, web pages can’t hear other apps. Play the music out loud and use Microphone, or choose a Song file to read the sound directly.</li>
@@ -488,9 +493,9 @@ const DEF={dream:['Feeds itself',0,1,.001,0],detail:['Hallucinate',0,1,.001,.5],
  trace:['Map trace',0,1,.001,0],lines:['Line count',0,1,.001,.3],thick:['Thickness',0,1,.001,.25],clear:['Clarity',0,1,.001,.25],flow:['Flow',0,1,.001,0],dir:['Direction',0,360,.5,200],curl:['Swirl',0,1,.001,.6],glide:['Glide',0,1,.001,.35],
  jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
  mirrors:['Mirrors',1,12,1,1],sides:['Sides',3,12,1,7],size:['Size',.4,2.2,.001,1],mix:['Mix',0,1,.001,0],echo:['Echo',0,1,.001,0],
- drift:['Colour drift',0,1,.001,.12],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.15],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,0],power:['Overall power',0,2,.001,1],sens:['Sensitivity',0,1,.001,.55],smooth:['Snappy / smooth',0,1,.001,.25],
- shape:['Reshape',0,1,.001,.65],s_shape:['Reshape trigger',0,4,1,0],speedA:['Speed up',0,1,.001,0],s_speedA:['Speed up trigger',0,4,1,4],beat:['Zoom surge',0,1,.001,.3],s_beat:['Zoom surge trigger',0,4,1,0],spinA:['Spin kick',0,1,.001,0],s_spinA:['Spin kick trigger',0,4,1,3],swap:['Change world',0,1,.001,0],s_swap:['Change world trigger',0,4,1,3],punch:['Punches',0,1,.001,.6],s_punch:['Punches trigger',0,4,1,3],buzz:['Phone buzz',0,1,.001,.6],rip:['Ripples',0,1,.001,.25],s_rip:['Ripples trigger',0,4,1,0],thr:['Throb',0,1,.001,.2],s_thr:['Throb trigger',0,4,1,3],mids:['Bend',0,1,.001,0],s_mids:['Bend trigger',0,4,1,1],flowA:['Push flow',0,1,.001,0],s_flowA:['Push flow trigger',0,4,1,1],hue:['Shift colour',0,1,.001,.25],s_hue:['Shift colour trigger',0,4,1,1],highs:['Sparkle',0,1,.001,0],s_highs:['Sparkle trigger',0,4,1,2],det:['Detail',0,1,.001,0],s_det:['Detail trigger',0,4,1,2],glitch:['Glitch',0,1,.001,0],s_glitch:['Glitch trigger',0,4,1,3],line:['Ink lines',0,1,.001,.3],s_line:['Ink lines trigger',0,4,1,2]};
-const MODS=['punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', 'mids', 'flowA', 'hue', 'highs', 'det', 'glitch', 'line'];
+ drift:['Colour drift',0,1,.001,.12],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.15],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,0],power:['Strength',0,2,.001,1],sens:['Sensitivity',0,1,.001,.55],smooth:['Snappy / smooth',0,1,.001,.25],
+ shape:['Reshape',0,1,.001,.65],s_shape:['Reshape trigger',0,4,1,0],speedA:['Speed up',0,1,.001,0],s_speedA:['Speed up trigger',0,4,1,4],beat:['Zoom surge',0,1,.001,.3],s_beat:['Zoom surge trigger',0,4,1,0],spinA:['Spin kick',0,1,.001,0],s_spinA:['Spin kick trigger',0,4,1,3],swap:['Change world',0,1,.001,0],s_swap:['Change world trigger',0,4,1,3],punch:['Punches',0,1,.001,.6],s_punch:['Punches trigger',0,4,1,3],buzz:['Phone buzz',0,1,.001,.6],gate:['Only move with sound',0,1,.001,0],s_gate:['Only move with sound trigger',0,4,1,4],mir:['Switch mirrors',0,1,.001,0],s_mir:['Switch mirrors trigger',0,4,1,3],traceA:['Map lines',0,1,.001,0],s_traceA:['Map lines trigger',0,4,1,3],rip:['Ripples',0,1,.001,.25],s_rip:['Ripples trigger',0,4,1,0],thr:['Throb',0,1,.001,.2],s_thr:['Throb trigger',0,4,1,3],mids:['Bend',0,1,.001,0],s_mids:['Bend trigger',0,4,1,1],flowA:['Push flow',0,1,.001,0],s_flowA:['Push flow trigger',0,4,1,1],hue:['Shift colour',0,1,.001,.25],s_hue:['Shift colour trigger',0,4,1,1],highs:['Sparkle',0,1,.001,0],s_highs:['Sparkle trigger',0,4,1,2],det:['Detail',0,1,.001,0],s_det:['Detail trigger',0,4,1,2],glitch:['Glitch',0,1,.001,0],s_glitch:['Glitch trigger',0,4,1,3],line:['Ink lines',0,1,.001,.3],s_line:['Ink lines trigger',0,4,1,2]};
+const MODS=['gate', 'mir', 'traceA', 'punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', 'mids', 'flowA', 'hue', 'highs', 'det', 'glitch', 'line'];
 // sound settings belong to the room you're in, so picking a look or shuffling leaves them alone
 const AUD=['buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
 const L=(name,a,b,mode,pal,o)=>({name,a,b,mode,pal,...o});
@@ -526,7 +531,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 let P=clean(load('melt.look3',null)||fill(LOOKS[0])),mine=load('melt.mine',[]);
 const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 mine=(Array.isArray(mine)?mine:[]).filter(l=>l&&typeof l==='object').map((l,i)=>l.look?l:{id:newId()+i,n:'Mine '+(i+1),o:i,look:l});
-const past=[];let RA=P.a,RB=P.b,mx=P.mix;let hold=0,casts=0,role='solo',tell=()=>{},stirUp=()=>{};const recast=()=>{casts++;RA=P.a;RB=P.b;mx=P.mix;hold=1};let playing=!calm,bpm=112,beat0=performance.now();
+const past=[];let RA=P.a,RB=P.b,mx=P.mix;let hold=0,casts=0,role='solo',tell=()=>{},stirUp=()=>{},markReact_=null;const markReact=()=>markReact_?.();const recast=()=>{casts++;RA=P.a;RB=P.b;mx=P.mix;hold=1};let playing=!calm,bpm=112,beat0=performance.now();
 const buzz=n=>{try{navigator.vibrate?.(n)}catch{}};
 
 /* ---------- controls ---------- */
@@ -564,7 +569,7 @@ const drawList=()=>{const box=$('mylist');box.textContent='';if(!mine.length)box
 $('manage').onclick=()=>{const o=$('mylist').hidden;$('mylist').hidden=!o;$('manage').setAttribute('aria-expanded',o);$('manage').textContent=o?'Done':'Edit my looks';if(o)drawList()};
 const sync=()=>{for(const k in DEF){const e=$(k),d=DEF[k];e.value=P[k];e.style.setProperty('--v',(P[k]-d[1])/(d[2]-d[1])*100+'%')}
  document.querySelectorAll('[data-pick]').forEach(e=>[...e.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P[e.dataset.pick])));
- [...$('pals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P.pal));stirUp();$('undo').disabled=!past.length;if(role!=='screen')store('melt.look3',P);tell()};
+ [...$('pals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P.pal));stirUp();markReact();$('undo').disabled=!past.length;if(role!=='screen')store('melt.look3',P);tell()};
 const remember=()=>{past.push({...P});if(past.length>40)past.shift()};
 for(const k in DEF){const e=$(k),d=DEF[k];[e.min,e.max,e.step]=[d[1],d[2],d[3]];e.id=k;
  let held=false;
@@ -593,8 +598,31 @@ $('shuffle').onclick=()=>{const old={...P};remember();buzz([10,30,14]);const a=p
  P=keepSound(n,old);P=clean(keepLocked(P,old));recast();sync()};
 document.querySelectorAll('[data-only]').forEach(b=>b.onclick=()=>{remember();const k=b.dataset.only;for(const e of['dream','mosh','scatter','trace','echo','tape'])P[e]=e===k?Math.max(P[e],.7):0;P.mirrors=k==='mirrors'?Math.max(P.mirrors,4):1;buzz(12);sync()});
 const HOME=()=>fill(LOOKS[0]);
-const FEEL={Normal:{},Punchy:{punch:1,thr:.55,rip:0,shape:.35,beat:.2,smooth:.1},Dancing:{shape:1,beat:.5,spinA:.4,punch:.3,rip:0,power:1.2,smooth:.12},Ripples:{rip:1,punch:0,shape:.25,beat:0,thr:0},Flowing:{flowA:1,mids:.6,shape:.3,punch:0,beat:0,thr:0,rip:.2,smooth:.6},Glitchy:{glitch:.9,highs:.5,swap:.4,shape:.3,punch:.3,rip:0,smooth:.05},Gentle:{power:.5,smooth:.6},'Full blast':{power:1.7,shape:1,speedA:.4,beat:.6,spinA:.4,punch:.8,rip:.5,thr:.4,hue:.6,glitch:.2,smooth:.1}};
-for(const n in FEEL){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();const h=HOME();for(const k of AUD)if(k!=='sens')P[k]=FEEL[n][k]??h[k];buzz(12);sync()};$('feel').append(b)}
+const REACT=[['All-round','A bit of everything',null],
+ ['Equalizer','Shapes jump like level bars',{shape:1,line:.5,smooth:.15}],
+ ['Drum skin','Beats punch the surface',{punch:1,thr:.25,smooth:.1}],
+ ['Pond','Rings run out from the centre',{rip:1,smooth:.2}],
+ ['Breathing','Swells with the volume',{thr:1,s_thr:4,hue:.15,smooth:.85}],
+ ['Hyperspace','Bass throws you forward',{beat:1,speedA:.6,s_speedA:0,hue:.2,smooth:.25}],
+ ['Dance floor','Spins and flashes colour',{spinA:.8,hue:.8,s_hue:3,shape:.45,smooth:.12}],
+ ['Kaleidoscope','Mirrors switch on the beat',{mir:.8,shape:.4,hue:.3,smooth:.15}],
+ ['Lightning','Glowing lines on each hit',{traceA:1,det:.5,punch:.25,smooth:.3}],
+ ['Shatter','Hits break it into blocks',{glitch:1,highs:.3,smooth:.35}],
+ ['Stardust','Highs scatter it to specks',{highs:1,hue:.35,s_hue:2,smooth:.3}],
+ ['Liquid voice','Singing bends and stirs it',{mids:1,flowA:1,smooth:.55}],
+ ['World hopper','New world every few beats',{swap:.85,punch:.45,smooth:.15}],
+ ['Conductor','Stands still until it hears you',{gate:1,shape:.6,beat:.35,smooth:.3}]];
+const reactSet=i=>{const h=HOME(),q=REACT[i][2],n={};for(const k of MODS){n[k]=q?q[k]??0:h[k];n['s_'+k]=q?.['s_'+k]??h['s_'+k]}n.smooth=q?q.smooth:h.smooth;return n};
+const reactNow=()=>REACT.findIndex((_,i)=>{const q=reactSet(i);return Object.keys(q).every(k=>Math.abs(P[k]-q[k])<.002)});
+const react=(i,auto)=>{if(!auto)remember();Object.assign(P,reactSet(i));buzz(12);sync()};
+REACT.forEach(([n,d],i)=>{const b=document.createElement('button'),t=document.createElement('b'),e=document.createElement('span');t.textContent=n;e.textContent=d;b.append(t,e);b.onclick=()=>react(i);$('feel').append(b)});
+markReact_=()=>{const c=reactNow();[...$('feel').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===c));note('custom',c<0?'You’re using your own mix. Tap any reaction to replace it.':'')};
+markReact_();
+// change reactions by itself every 20-odd seconds
+let auto=load('melt.auto',false),autoAt=Date.now();const drawAuto=()=>{$('auto').setAttribute('aria-pressed',auto);$('auto').textContent=auto?'Changing by itself':'Change by itself'};drawAuto();
+$('auto').onclick=()=>{auto=!auto;autoAt=Date.now();store('melt.auto',auto);buzz(8);drawAuto()};
+$('luck').onclick=()=>{const c=reactNow();let i;do i=pick(REACT.length);while(i===c);react(i)};
+setInterval(()=>{if(!auto||!playing||role==='screen'||document.hidden||Date.now()-autoAt<22000)return;autoAt=Date.now();const c=reactNow();let i;do i=pick(REACT.length);while(i===c);react(i,true)},1000);
 document.querySelectorAll('.page').forEach(pg=>{const ks=[...pg.querySelectorAll('input[type=range],[data-mods] select')].map(e=>e.id);if(!ks.length||pg.id==='p-blend')return;
  const b=document.createElement('button');b.className='solid only';b.textContent='Reset this page';b.onclick=()=>{remember();const h=HOME();for(const k of ks)P[k]=h[k];if(pg.id==='p-color')P.pal=h.pal;hold=1;buzz(12);sync()};
  const o=pg.querySelector('[data-only]');if(o){const w=document.createElement('div');w.className='two';pg.append(b)}else pg.append(b)});
@@ -721,8 +749,10 @@ const punchStep=()=>{const a=S.punch*S.power;if(a<.01||plain||!playing)return;co
  // a big thump lands near the middle and walks around; bright sounds tap lightly further out
  if(hits!==pokeN&&P.s_punch===3||P.s_punch!==3&&v>.75&&punchStep.v<=.75){const t=hits*2.4,q=.10+.22*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*(.7+.6*lev[4])])}pokeN=hits;punchStep.v=v;
  if(lev[2]>.8&&wasHi<=.8){const t=R()*6.28,q=.25+.3*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*-.45])}wasHi=lev[2]};
+let mirAt=0,mirI=0;const MIRS=[1,4,2,6,3,8,5];
+const mirStep=()=>{const every=Math.max(1,Math.round(9-8*S.mir));if(hits-mirAt>=every){mirAt=hits;mirI++;hold=Math.max(hold,.3)}return MIRS[mirI%7]};
 const mod2=k=>plain||!playing?0:S[k]*S.power;
-const show=()=>{const u=use('screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,clamp(S.tape+mod('glitch')*.35,0,1));bind(1,tex.d.t,u.uDisp);gl.uniform1f(u.uJel,plain||!half?0:S.jelly);gl.uniform1f(u.uRip,mod2('rip'));gl.uniform1f(u.uThr,Math.min(1.1,mod('thr')));gl.uniform1f(u.uFr,-histT);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform1fv(u.uHist,hist);gl.uniform1f(u.uTrace,S.trace);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(S.trace>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
+const show=()=>{const u=use('screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,clamp(S.tape+mod('glitch')*.35,0,1));bind(1,tex.d.t,u.uDisp);gl.uniform1f(u.uJel,plain||!half?0:S.jelly);gl.uniform1f(u.uRip,mod2('rip'));gl.uniform1f(u.uThr,Math.min(1.1,mod('thr')));gl.uniform1f(u.uFr,-histT);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform1fv(u.uHist,hist);const tr=clamp(S.trace+mod('traceA')*1.15,0,1);gl.uniform1f(u.uTrace,tr);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(tr>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
 let skinT=0,dirty=1.5,drawn='',kz0=0;
 const frame=(dt,now)=>{kz0=kz||kr;
  resize();farStep(dt);
@@ -731,7 +761,7 @@ const frame=(dt,now)=>{kz0=kz||kr;
  // keep the centre of the picture in the part the panel leaves free
  const open=!$('panel').classList.contains('shut'),m=Math.min(innerWidth,innerHeight),r=$('panel').getBoundingClientRect(),wide=innerWidth>=760;
  const ox=open&&wide?(r.width+16)/2/m:0,oy=open&&!wide?$('panel').offsetHeight/2/m:0,oe=off.init?1-Math.exp(-dt*6):1;off.init=1;off[0]+=(ox-off[0])*oe;off[1]+=(oy-off[1])*oe;
- listen(now);punchStep();const way_=Math.sign(S.zoom||1),run=playing?dt*S.speed*(1+mod('speedA')*4):0,w=S.wander,live=Math.min(1.6,mod('shape'));
+ listen(now);punchStep();const way_=Math.sign(S.zoom||1),gated=plain?1:1+(Math.min(2.4,lev[P.s_gate]*2.6)-1)*S.gate,run=playing?dt*S.speed*gated*(1+mod('speedA')*4):0,w=S.wander,live=Math.min(1.6,mod('shape'));
  if(S.swap>.02&&!plain&&playing){const every=Math.max(2,Math.round(34-32*Math.min(1,S.swap*Math.max(.5,S.power))));if(hits-swapAt>=every){swapAt=hits;RA=mix_>.5?RA:RB;do RB=pick(6);while(RB===RA);if(mix_<=.5){const t=RA;RA=RB;RB=t}hold=.8}}else swapAt=hits;
  T+=run;const dz=run*(S.zoom*(1+.4*w*Math.sin(T*.23))*.75)+dt*mod('beat')*2.1*way_+kz,dr=run*(S.spin+.25*w*Math.sin(T*.17))*.9+dt*mod('spinA')*2.6*Math.sign(S.spin||1)+kr;kz=kr=0;
  Z+=dz;if(Z<1)Z+=64*61;rot+=dr;phase=(phase+run*S.drift*.14+dt*mod('hue')*.55)%1;
@@ -745,8 +775,8 @@ const frame=(dt,now)=>{kz0=kz||kr;
  // paused means still: the world and its feedback only redraw while something is being changed by hand
  if(pts.size||kz0)dirty=Math.max(dirty,.35);if(playing)dirty=0;else{dirty=Math.max(0,dirty-dt);if(!dirty&&drawn===W+'x'+H){show();return}}drawn=W+'x'+H;
  const u=use('world',tex.b),f=(k,v)=>gl.uniform1f(u[k],v);
- bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
- f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',S.mirrors);f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5);f('uClear',S.clear);f('uJel',plain?2:half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*(.10+.38*S.clear),0,.42));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
+ bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed*gated:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
+ f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',plain||S.mir<.02?S.mirrors:mirStep());f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5);f('uClear',S.clear);f('uJel',plain?2:half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*(.10+.38*S.clear),0,.42));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
  f('uDz',clamp(dz*.55+(playing?Math.sign(S.zoom||1)*.0025:0),-.2,.2));f('uDr',dr);f('uHue',S.drift*dt*1.6);f('uEcho',S.echo<.005?0:Math.pow(.25+.75*S.echo,dt*60*.5)*Math.min(1,S.echo*4));
  gl.uniform1i(u.A,plain?pw:RA);gl.uniform1i(u.B,RB);gl.uniform1i(u.uMode,P.mode);
  gl.uniform3fv(u.uPal,now_.pal.slice(0,18));gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));
