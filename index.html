@@ -99,8 +99,8 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
     <p class="lab">Second world</p><div class="chips" data-pick="b"></div>
     <p class="lab">How they blend</p><div class="chips" data-pick="mode"></div>
     <div id="nebbox" hidden><p class="lab grp">What your finger does</p><div class="chips" id="hand"></div>
-    <div class="card"><div class="head"><p class="lab">Stack your own</p><button class="more" aria-expanded="false" aria-label="Stack your own touch effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden><div data-rows="tPush,tSwirl,tPart,tLight,tPaint,tSteer"></div></div></div>
-    <p class="note" style="margin:0 0 8px">Hold still to gather gas, then let go to burst it. Tap for a puff. With two fingers, drag to look around, pinch to fly and twist to roll.</p><p class="lab grp">Which 3D space</p><div class="chips" data-pick="vol"></div><div data-rows="gas,stars,sights"></div><p class="note" style="margin:0 0 8px">Sights are planets, black holes, galaxies and pulsars.</p></div>
+    <div class="card"><div class="head"><p class="lab">Stack your own</p><button class="more" aria-expanded="false" aria-label="Stack your own touch effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden><div data-rows="tPush,tSwirl,tPart,tLight,tPaint,tSteer,tShot"></div></div></div>
+    <p class="note" style="margin:0 0 8px">Hold still to gather gas, then let go to burst it. Tap for a puff. With Launch, tap to fire, hold to charge, or drag to spray. With two fingers, drag to look around, pinch to fly and twist to roll.</p><p class="lab grp">Which 3D space</p><div class="chips" data-pick="vol"></div><div data-rows="gas,stars,sights"></div><p class="note" style="margin:0 0 8px">Sights are planets, black holes, galaxies and pulsars.</p></div>
     <div data-rows="become,size,sides"></div>
   </div>
   <div class="page" id="p-fx" hidden>
@@ -136,7 +136,7 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
     <p class="lab grp">Moves the worlds themselves</p>
     <div data-mods="shape,gate,speedA,beat,spinA,swap"></div>
     <p class="lab grp">Hits it like a touch</p>
-    <div data-mods="punch,rip,thr,mids,flowA"></div>
+    <div data-mods="punch,shoot,rip,thr,mids,flowA"></div>
     <div data-rows="buzz" id="buzzrow"></div>
     <p class="lab grp">Drives the effects</p>
     <div data-mods="mir,hue,highs,det,glitch,traceA,line"></div>
@@ -508,7 +508,7 @@ void main(){
 const vec3 BOX=vec3(7.,7.,8.);
 vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return vec4(0);float z=clamp(q.z*32.-.5,0.,31.),z0=floor(z),z1=min(z0+1.,31.);vec2 c=clamp(q.xy*32.,.5,31.5)/32.;
  return mix(textureLod(S,(vec2(mod(z0,8.),floor(z0/8.))+c)/vec2(8,4),0.),textureLod(S,(vec2(mod(z1,8.),floor(z1/8.))+c)/vec2(8,4),0.),z-z0);}
-uniform sampler2D uA,uB;uniform vec3 uBoxO;uniform int uStir;uniform vec4 uFin;
+uniform sampler2D uA,uB;uniform vec3 uBoxO;uniform int uStir,uSn;uniform vec4 uFin,uShot[6];uniform vec3 uShotV[6];uniform float uShotH[6];
 uniform mediump sampler3D uVol;uniform int uBn;uniform float uFine,uGas;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
 uniform vec3 uRo,uPal[6],uInkC,uHi;uniform mat3 uCam;uniform vec4 uBoom[3];uniform float uSpec[16],uCut,uTurb;uniform sampler2D uOld2;uniform int uScene;uniform float uLamp;float spec(float x){x=clamp(x,0.,1.)*15.;int i=int(x);return mix(uSpec[i],uSpec[min(i+1,15)],fract(x));}
 uniform vec3 uWind;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
@@ -575,12 +575,14 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
    float sdw=ba>.14&&d>.03?exp(-3.4*thin(p+normalize(bv)*.38)):.5;
    for(int i=0;i<3;i++){float a=aa[i];if(a<.06)continue;float q=i==bi?sdw:.5;L+=lc[i]*base*a*(.25+1.5*q)+lc[i]*a*a*.05*q;}
    L+=uScene>0?vec3(0):mix(base,uHi,.5)*g.y*(.28+.35*uGlow)*(.3+d);}
-   for(int i=0;i<uBn;i++){vec3 v=uBoom[i].xyz-p;float a=uBoom[i].w*uBoom[i].w*.9/(.16+dot(v,v)*1.4);L+=mix(base,uHi,.45)*a*float(uScene!=3&&uScene!=4);em+=mix(ramp(.5+uPh),uHi,.5)*a*.14*float(uScene==1||uScene==2);}
+   for(int i=0;i<uBn;i++){vec3 v=uBoom[i].xyz-p;float a=uBoom[i].w*uBoom[i].w*.5/(.16+dot(v,v)*1.8);L+=mix(base,uHi,.45)*a*float(uScene!=3&&uScene!=4);em+=mix(ramp(.5+uPh),uHi,.3)*a*(uScene==1?.03:uScene==2?.12:0.);}
+   for(int i=0;i<uSn;i++){vec3 v=uShot[i].xyz-p;float a=uShot[i].w*.20/(.05+dot(v,v)*2.2)*smoothstep(.3,1.6,length(uShot[i].xyz-uRo));vec3 k=mix(ramp(uShotH[i]),uHi,.45);L+=mix(base,k,.6)*a*float(uScene!=4);em+=k*a*(uScene==1?.018:uScene==2?.06:uScene==5?.16:0.);}
    // light in your hand, colour you have painted, and a faint glow where gas is moving fast
    {vec3 v=uFin.xyz-p;float a=uFin.w/(.20+dot(v,v)*1.3)/(1.+dye*1.5);vec3 k=uScene==0||uScene==3?base:em;L+=mix(k,uHi,.35)*a*1.5;em+=(em*.9+mix(ramp(.6+uPh),uHi,.5)*.10)*a;}
    float dk=dye*dye/(dye*dye+.12);vec3 pc=mix(ramp(.25+uPh+T*.05+length(p-uRo)*.07),uHi,.10+.25*smoothstep(.8,1.7,dye));L=mix(L,pc*(uScene==4?.9:2.3),dk*.92);em+=pc*dk*1.1;L+=mix(base,uHi,.4)*min(sped*.05,.25)*float(uScene!=4);if(uScene!=3&&uScene!=4)L+=mix(ramp(g.z+.5),uHi,.35)*sh*.7;
    float al=1.-exp(-(d*6.2+sh*.16)*dt);if(uScene==1||uScene==2)C+=tr*em*dt*1.5;else C+=tr*al*L*1.25;tr*=1.-al;
   }
+  for(int i=0;i<uSn;i++)for(int j=0;j<7;j++){vec3 v=uShot[i].xyz-uShotV[i]*float(j)*.0075-uRo;float tt=dot(v,rd);if(tt>=t&&tt<t+dt){float b2=dot(v,v)-tt*tt,k=uShot[i].w*(1.-.135*float(j)),w=.0005+.0010*k;C+=tr*(j==0?mix(ramp(uShotH[i]),uHi,.75):ramp(uShotH[i]))*k*(j==0?2.6:.9)*w/(b2+w*.55)*(uScene==4?.5:1.);}}
   for(int i=0;i<3;i++)if(!seen[i]&&dot(lp[i]-uRo,rd)<t){seen[i]=true;vec3 v=lp[i]-uRo;float b=length(v-rd*dot(v,rd));C+=dot(v,rd)>0.?tr*lc[i]*li[i]*(.0016/(b*b+.004)+.075*exp(-b*b*3.2)):vec3(0);}
   t+=d>.004||sh>.02?dt:dt*1.45;if(tr<.03||t>13.)break;}
  if(cutC.a<0.)cutC=vec4(C,tr);vec4 now=vec4(C*.25,tr),now2=vec4(cutC.rgb*.25,cutC.a);
@@ -595,7 +597,7 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
 const vec3 BOX=vec3(7.,7.,8.);
 vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return vec4(0);float z=clamp(q.z*32.-.5,0.,31.),z0=floor(z),z1=min(z0+1.,31.);vec2 c=clamp(q.xy*32.,.5,31.5)/32.;
  return mix(textureLod(S,(vec2(mod(z0,8.),floor(z0/8.))+c)/vec2(8,4),0.),textureLod(S,(vec2(mod(z1,8.),floor(z1/8.))+c)/vec2(8,4),0.),z-z0);}
-uniform sampler2D uA,uB;uniform vec3 uOrg,uOld,uRo,uRay,uVel;uniform float uDown,uPush,uSwirl,uPart,uPaint,uHoldF,uDt,uSpeed;uniform vec4 uBoom[3];uniform int uBn;
+uniform sampler2D uA,uB;uniform vec3 uOrg,uOld,uRo,uRay,uVel;uniform float uDown,uPush,uSwirl,uPart,uPaint,uHoldF,uDt,uSpeed;uniform vec4 uBoom[3],uShot[6];uniform vec3 uShotV[6];uniform int uBn,uSn;
 layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
 void main(){ivec2 c=ivec2(gl_FragCoord.xy),tl=c/32;vec3 w=uOrg+(vec3(vec2(c-tl*32),float(tl.y*8+tl.x))+.5)/32.*BOX,q=(w-uOld)/BOX,e=vec3(1./32.,0,0);
  vec3 back=q-air(uA,q).xyz*uDt/BOX;vec4 a=air(uA,back),b=air(uB,back);
@@ -606,7 +608,11 @@ void main(){ivec2 c=ivec2(gl_FragCoord.xy),tl=c/32;vec3 w=uOrg+(vec3(vec2(c-tl*3
   a.xyz+=cross(uRay,n)*g*uSwirl*uDt*13.;a.xyz+=n*g*(uPart*9.-uHoldF*34.)*uDt;
   {float pr=max(.20,.075*tc);a.w+=uDown*exp(-dot(d,d)/(pr*pr))*uPaint*uDt*(6.5+13.*uSpeed)*smoothstep(1.9,2.7,t)*smoothstep(5.4,4.2,t);}b.w+=g*uPart*uDt*3.5;}
  for(int i=0;i<uBn;i++){vec3 v=w-uBoom[i].xyz;float l=length(v)+.05,k=(l-(1.-uBoom[i].w)*3.4)*1.5;a.xyz+=v/l*exp(-k*k)*uBoom[i].w*uBoom[i].w*uDt*46.;}
- float sp=length(a.xyz);a.xyz*=exp(-uDt*1.05)*min(1.,6./(sp+.001));a.w=min(a.w,1.8)*exp(-uDt*.20);
+ for(int i=0;i<uSn;i++){ // closest point on the stretch it covered this frame, so fast shots never skip cells
+  vec3 v=uShotV[i],st=v*uDt*1.6,d0=w-uShot[i].xyz+st;float h=clamp(dot(d0,st)/(dot(st,st)+1e-5),0.,1.);vec3 d=d0-st*h;float R=.24+.20*uShot[i].w,g=exp(-dot(d,d)/(R*R)),wide=exp(-dot(d,d)/(R*R*5.));vec3 n=normalize(v+1e-4);
+  a.xyz+=(v*.34-a.xyz)*g*min(1.,uDt*22.);a.xyz+=(d/R*5.+cross(n,d/R)*7.)*wide*uShot[i].w*uDt*3.;
+  float away=smoothstep(1.5,3.2,length(w-uRo));b.w+=g*uDt*13.*uShot[i].w*(.35+.65*away);a.w=max(a.w,exp(-dot(d,d)/.035)*.42*away*(.5+.5*uShot[i].w));}
+ float sp=length(a.xyz);a.xyz*=exp(-uDt*1.05)*min(1.,6./(sp+.001));a.w=min(a.w,1.8)*exp(-uDt*(uSn>0?.45:.20));
  b.xyz=(b.xyz+a.xyz*uDt)*exp(-uDt*.20);b.xyz*=min(1.,2.4/(length(b.xyz)+.001));b.w=min(b.w,1.)*exp(-uDt*.55);
  o=a;o2=b;}
 </script>
@@ -674,13 +680,13 @@ const PALS=[
 const DEF={dream:['Feeds itself',0,1,.001,0],detail:['Hallucinate',0,1,.001,.5],noise:['Half-formed',0,1,.001,.3],become:['Rate of change',0,1,.001,0],mosh:['Datamosh',0,1,.001,0],block:['Block size',0,1,.001,.5],slide:['Slide',0,1,.001,.5],
  scatter:['Scatter',0,1,.001,0],spread:['Throw',0,1,.001,.5],grain:['Speck size',0,1,.001,.25],
  trace:['Map trace',0,1,.001,0],lines:['Line count',0,1,.001,.3],thick:['Thickness',0,1,.001,.25],clear:['Clarity',0,1,.001,.25],flow:['Flow',0,1,.001,0],dir:['Direction',0,360,.5,200],curl:['Swirl',0,1,.001,.6],glide:['Glide',0,1,.001,.35],
- gas:['Gas',0,1,.001,.5],stars:['Stars',0,1,.001,.55],sights:['Sights',0,1,.001,.7],tPush:['Push',0,1,.001,.8],tSwirl:['Spin',0,1,.001,.25],tPart:['Carve',0,1,.001,.1],tLight:['Light',0,1,.001,.45],tPaint:['Paint',0,1,.001,.15],tSteer:['Steer',0,1,.001,.2],jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
+ gas:['Gas',0,1,.001,.5],stars:['Stars',0,1,.001,.55],sights:['Sights',0,1,.001,.7],tPush:['Push',0,1,.001,.8],tSwirl:['Spin',0,1,.001,.25],tPart:['Carve',0,1,.001,.1],tLight:['Light',0,1,.001,.45],tPaint:['Paint',0,1,.001,.15],tSteer:['Steer',0,1,.001,.2],tShot:['Launch',0,1,.001,0],jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
  mirrors:['Mirrors',1,12,1,1],sides:['Sides',3,12,1,7],size:['Size',.4,2.2,.001,1],mix:['Mix',0,1,.001,0],echo:['Echo',0,1,.001,0],
  drift:['Colour drift',0,1,.001,.12],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.15],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,0],power:['Strength',0,2,.001,1],sens:['Sensitivity',0,1,.001,.55],smooth:['Snappy / smooth',0,1,.001,.25],
- shape:['Reshape',0,1,.001,.65],s_shape:['Reshape trigger',0,4,1,0],speedA:['Speed up',0,1,.001,0],s_speedA:['Speed up trigger',0,4,1,4],beat:['Zoom surge',0,1,.001,.3],s_beat:['Zoom surge trigger',0,4,1,0],spinA:['Spin kick',0,1,.001,0],s_spinA:['Spin kick trigger',0,4,1,3],swap:['Change world',0,1,.001,0],s_swap:['Change world trigger',0,4,1,3],punch:['Punches',0,1,.001,.6],s_punch:['Punches trigger',0,4,1,3],buzz:['Phone buzz',0,1,.001,.6],gate:['Only move with sound',0,1,.001,0],s_gate:['Only move with sound trigger',0,4,1,4],mir:['Switch mirrors',0,1,.001,0],s_mir:['Switch mirrors trigger',0,4,1,3],traceA:['Map lines',0,1,.001,0],s_traceA:['Map lines trigger',0,4,1,3],rip:['Ripples',0,1,.001,.25],s_rip:['Ripples trigger',0,4,1,0],thr:['Throb',0,1,.001,.2],s_thr:['Throb trigger',0,4,1,3],mids:['Bend',0,1,.001,0],s_mids:['Bend trigger',0,4,1,1],flowA:['Push flow',0,1,.001,0],s_flowA:['Push flow trigger',0,4,1,1],hue:['Shift colour',0,1,.001,.25],s_hue:['Shift colour trigger',0,4,1,1],highs:['Sparkle',0,1,.001,0],s_highs:['Sparkle trigger',0,4,1,2],det:['Detail',0,1,.001,0],s_det:['Detail trigger',0,4,1,2],glitch:['Glitch',0,1,.001,0],s_glitch:['Glitch trigger',0,4,1,3],line:['Ink lines',0,1,.001,.3],s_line:['Ink lines trigger',0,4,1,2]};
-const MODS=['gate', 'mir', 'traceA', 'punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', 'mids', 'flowA', 'hue', 'highs', 'det', 'glitch', 'line'];
+ shape:['Reshape',0,1,.001,.65],s_shape:['Reshape trigger',0,4,1,0],speedA:['Speed up',0,1,.001,0],s_speedA:['Speed up trigger',0,4,1,4],beat:['Zoom surge',0,1,.001,.3],s_beat:['Zoom surge trigger',0,4,1,0],spinA:['Spin kick',0,1,.001,0],s_spinA:['Spin kick trigger',0,4,1,3],swap:['Change world',0,1,.001,0],s_swap:['Change world trigger',0,4,1,3],punch:['Punches',0,1,.001,.6],s_punch:['Punches trigger',0,4,1,3],buzz:['Phone buzz',0,1,.001,.6],shoot:['Fire shots',0,1,.001,0],s_shoot:['Fire shots trigger',0,4,1,3],gate:['Only move with sound',0,1,.001,0],s_gate:['Only move with sound trigger',0,4,1,4],mir:['Switch mirrors',0,1,.001,0],s_mir:['Switch mirrors trigger',0,4,1,3],traceA:['Map lines',0,1,.001,0],s_traceA:['Map lines trigger',0,4,1,3],rip:['Ripples',0,1,.001,.25],s_rip:['Ripples trigger',0,4,1,0],thr:['Throb',0,1,.001,.2],s_thr:['Throb trigger',0,4,1,3],mids:['Bend',0,1,.001,0],s_mids:['Bend trigger',0,4,1,1],flowA:['Push flow',0,1,.001,0],s_flowA:['Push flow trigger',0,4,1,1],hue:['Shift colour',0,1,.001,.25],s_hue:['Shift colour trigger',0,4,1,1],highs:['Sparkle',0,1,.001,0],s_highs:['Sparkle trigger',0,4,1,2],det:['Detail',0,1,.001,0],s_det:['Detail trigger',0,4,1,2],glitch:['Glitch',0,1,.001,0],s_glitch:['Glitch trigger',0,4,1,3],line:['Ink lines',0,1,.001,.3],s_line:['Ink lines trigger',0,4,1,2]};
+const MODS=['shoot', 'gate', 'mir', 'traceA', 'punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', 'mids', 'flowA', 'hue', 'highs', 'det', 'glitch', 'line'];
 // sound settings belong to the room you're in, so picking a look or shuffling leaves them alone
-const TCH=['tPush','tSwirl','tPart','tLight','tPaint','tSteer'],AUD=[...TCH,'buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
+const TCH=['tPush','tSwirl','tPart','tLight','tPaint','tSteer','tShot'],AUD=[...TCH,'buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
 const L=(name,a,b,mode,pal,o)=>({name,a,b,mode,pal,...o});
 const LOOKS=[
  L('Fever dream',2,4,5,0,{g:2,dream:.74,detail:.7,noise:.42,become:.45,mix:.3,echo:.2,flow:.4,dir:200,curl:.6,zoom:.3,spin:.06,soft:.7,ink:.18,warp:.35,wander:.3,clear:.1}),
@@ -807,9 +813,10 @@ const REACT=[['All-round','A bit of everything',null],
  ['Stardust','Highs scatter it to specks',{highs:1,hue:.35,s_hue:2,smooth:.3}],
  ['Liquid voice','Singing bends and stirs it',{mids:1,flowA:1,smooth:.55}],
  ['World hopper','New world every few beats',{swap:.85,punch:.45,smooth:.15}],
+ ['Fireworks','Every hit launches a shot',{shoot:1,hue:.25,shape:.2,smooth:.2}],
  ['Conductor','Stands still until it hears you',{gate:1,shape:.6,beat:.35,smooth:.3}]];
 // touch tools for the 3D spaces: one tap sets the whole stack
-const HAND=[['A bit of all',null],['Stir',{tPush:1,tSwirl:.15}],['Whirlpool',{tSwirl:1,tPush:.25,tLight:.3}],['Carve',{tPart:1,tPush:.3,tLight:.35}],['Torch',{tLight:1}],['Paint',{tPaint:1,tPush:.55}],['Comet',{tPush:.8,tPaint:.7,tLight:.4,tSwirl:.3}],['Fly',{tSteer:1,tLight:.2}]];
+const HAND=[['A bit of all',null],['Stir',{tPush:1,tSwirl:.15}],['Whirlpool',{tSwirl:1,tPush:.25,tLight:.3}],['Carve',{tPart:1,tPush:.3,tLight:.35}],['Torch',{tLight:1}],['Paint',{tPaint:1,tPush:.55}],['Comet',{tPush:.8,tPaint:.7,tLight:.4,tSwirl:.3}],['Launch',{tShot:.8,tLight:.15}],['Fly',{tSteer:1,tLight:.2}]];
 const handSet=i=>{const h=HOME(),q=HAND[i][1],n={};for(const k of TCH)n[k]=q?q[k]??0:h[k];return n};
 const handNow=()=>HAND.findIndex((_,i)=>{const q=handSet(i);return TCH.every(k=>Math.abs(P[k]-q[k])<.002)});
 HAND.forEach(([n],i)=>{for(const box of['hand','handbar']){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();Object.assign(P,handSet(i));buzz(10);sync();if(box==='handbar')$('handbar').hidden=true};$(box).append(b)}});
@@ -952,28 +959,30 @@ let at=[0,0],force=[0,0];
 const use=(id,to)=>{const q=pr[id];gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,to?to.f:null);gl.viewport(0,0,to?to.w:W,to?to.h:H);return q.u};
 const bind=(n,t,l)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(l,n)};
 const tri=()=>gl.drawArrays(gl.TRIANGLES,0,3);
-let swapAt=0,mix_=0;const pokes=[];let pokeN=0,wasHi=0;
-const punchStep=()=>{const a=S.punch*S.power;if(a<.01||plain||!playing)return;const m=Math.min(innerWidth,innerHeight),spot=(x,y)=>[.5+(x+off[0])*m/innerWidth,.5+(y+off[1])*m/innerHeight],v=lev[P.s_punch];
+let swapAt=0,mix_=0;const pokes=[];let skims=[],skimHit=0,skimDt=.016,pokeN=0,wasHi=0;
+const punchStep=()=>{const a=S.punch*S.power;if(a<.01&&S.shoot<.05||plain||!playing)return;const m=Math.min(innerWidth,innerHeight),spot=(x,y)=>[.5+(x+off[0])*m/innerWidth,.5+(y+off[1])*m/innerHeight],v=lev[P.s_punch];
  // a big thump lands near the middle and walks around; bright sounds tap lightly further out
- if(hits!==pokeN&&P.s_punch===3||P.s_punch!==3&&v>.75&&punchStep.v<=.75){const t=hits*2.4,q=.10+.22*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*(.7+.6*lev[4])])}pokeN=hits;punchStep.v=v;
- if(lev[2]>.8&&wasHi<=.8){const t=R()*6.28,q=.25+.3*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*-.45])}wasHi=lev[2]};
+ if(a>.01&&hits!==pokeN&&P.s_punch===3||P.s_punch!==3&&v>.75&&punchStep.v<=.75){const t=hits*2.4,q=.10+.22*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*(.7+.6*lev[4])])}pokeN=hits;punchStep.v=v;
+ if(a>.01&&lev[2]>.8&&wasHi<=.8){const t=R()*6.28,q=.25+.3*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*-.45])}wasHi=lev[2];
+ const sh=S.shoot*S.power;if(sh>.05&&spaceK<.5&&hits!==skimHit){skims.push({a:R()*6.28,r:.95,s:Math.min(1.3,sh)});if(skims.length>3)skims.shift()}skimHit=hits;
+ for(const k of skims){k.r-=skimDt*1.5;k.n=(k.n||0)+skimDt;if(k.n>.035&&pokes.length<4){k.n=0;const b=k.a+(1-k.r)*1.1;pokes.push([...spot(Math.cos(b)*k.r,Math.sin(b)*k.r),k.s*.55])}}skims=skims.filter(k=>k.r>.03)};
 let spaceK=0;const flat=()=>1-.82*spaceK;let mirAt=0,mirI=0;const MIRS=[1,4,2,6,3,8,5];
 const mirStep=()=>{const every=Math.max(1,Math.round(9-8*S.mir));if(hits-mirAt>=every){mirAt=hits;mirI++;hold=Math.max(hold,.3)}return MIRS[mirI%7]};
 const mod2=k=>plain||!playing?0:S[k]*S.power;
 // ---- nebula: camera, wake and noise
-let vol=null,nebLive=false,nebMv=[0,0],nebSkip=0,nebN=0,steer=[0,0],booms=[],boomHit=0,stirOn=false,stirE=0,boxO=[0,0,0],fin={down:0,t:0,ray:null,vel:[0,0,0],hold:0,light:0,sp:0,at:[0,0,0],trav:0},kx=0,ky=0,lookA=[0,0],farN=0;
+let vol=null,volRaw=null,nebLive=false,nebMv=[0,0],nebSkip=0,nebN=0,steer=[0,0],booms=[],boomHit=0,stirOn=false,stirE=0,boxO=[0,0,0],fin={down:0,t:0,ray:null,vel:[0,0,0],hold:0,light:0,sp:0,at:[0,0,0],trav:0},kx=0,ky=0,lookA=[0,0],farN=0;
 const makeVol=()=>{const N=64,lat=[4,8,16,32].map(n=>[0,1,2].map(()=>Float32Array.from({length:n*n*n},Math.random))),out=new Uint8Array(N*N*N*4),amp=[.5,.27,.15,.08];
  const sm=Array.from({length:4},(_,o)=>{const n=[4,8,16,32][o];return Array.from({length:N},(_,x)=>{const v=x*n/N,i=Math.floor(v),f=v-i;return[i%n,(i+1)%n,f*f*(3-2*f)]})});
  for(let z=0,k=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++,k+=4)for(let c=0;c<3;c++){let t=0;for(let o=0;o<4;o++){const n=4<<o,L=lat[o][c],[x0,x1,fx]=sm[o][x],[y0,y1,fy]=sm[o][y],[z0,z1,fz]=sm[o][z],a=z0*n*n,b=z1*n*n,p=y0*n,q=y1*n;
    const A=L[a+p+x0]+(L[a+p+x1]-L[a+p+x0])*fx,B=L[a+q+x0]+(L[a+q+x1]-L[a+q+x0])*fx,C=L[b+p+x0]+(L[b+p+x1]-L[b+p+x0])*fx,D=L[b+q+x0]+(L[b+q+x1]-L[b+q+x0])*fx,E=A+(B-A)*fy,F=C+(D-C)*fy;t+=(E+(F-E)*fz)*amp[o]}out[k+c]=clamp((t-.5)*1.7+.5,0,1)*255}
- vol=gl.createTexture();gl.bindTexture(gl.TEXTURE_3D,vol);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,N,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,out);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT],[gl.TEXTURE_WRAP_R,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_3D,k,v)};
+ volRaw=out;vol=gl.createTexture();gl.bindTexture(gl.TEXTURE_3D,vol);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,N,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,out);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT],[gl.TEXTURE_WRAP_R,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_3D,k,v)};
 const way3=z=>[Math.sin(z*.21)*1.1,Math.cos(z*.17)*.8,z],norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 // what you meet on the way: one sight every few seconds of travel, always off to one side of your path
 const nebSee={s:new Float32Array(8),k:new Float32Array(4),u:new Float32Array(12),d:[.5,.6,-.6],rush:0};
 let wind=[0,0,0],turb=.25;const fr=x=>x-Math.floor(x),rn=(a,b)=>fr(Math.sin(a*127.1+b*311.7)*43758.5453);
-const nebScene=(ro,rt,up,f,dz,dt)=>{const cam=w=>{const d=[w[0]-ro[0],w[1]-ro[1],w[2]-ro[2]];return[d[0]*rt[0]+d[1]*rt[1]+d[2]*rt[2],d[0]*up[0]+d[1]*up[1]+d[2]*up[2],d[0]*f[0]+d[1]*f[1]+d[2]*f[2]]},o=nebSee;o.s.fill(0);o.u.fill(0);o.cut=99;
+const nebScene=(ro,rt,up,f,dz,dt)=>{const cam=w=>{const d=[w[0]-ro[0],w[1]-ro[1],w[2]-ro[2]];return[d[0]*rt[0]+d[1]*rt[1]+d[2]*rt[2],d[0]*up[0]+d[1]*up[1]+d[2]*up[2],d[0]*f[0]+d[1]*f[1]+d[2]*f[2]]},o=nebSee;o.s.fill(0);o.u.fill(0);o.cut=99;o.w=[];
  let n=0;const k0=Math.floor((ro[2]-1)/8);for(let k=k0+2;k>=k0&&n<2;k--){if(P.vol||rn(k,1)>.25+S.sights*.85||S.sights<.02)continue;const a=rn(k,2)*6.283,kind=((k%4)+4)%4,R=[.85,.5,.5,1.2][kind]*(.8+.5*rn(k,3)),off=.42+R+.35*rn(k,4),w=way3(k*8+5);w[0]+=Math.cos(a)*off*Math.min(1,innerWidth/innerHeight+.12);w[1]+=Math.sin(a)*off;
-   const c=cam(w);if(c[2]<.25||c[2]>15)continue;const q=c[2]*1.15,fade=clamp((15-c[2])/5,0,1)*clamp((c[2]-.45)/1.1,0,1);o.s.set([c[0]/q,c[1]/q,R/q,fade],n*4);o.k.set([kind,rn(k,5)*6],n*2);if(kind===0||kind===2)o.cut=Math.min(o.cut,c[2]);n++}
+   const c=cam(w);if(c[2]<.25||c[2]>15)continue;o.w.push({w,kind,R});const q=c[2]*1.15,fade=clamp((15-c[2])/5,0,1)*clamp((c[2]-.45)/1.1,0,1);o.s.set([c[0]/q,c[1]/q,R/q,fade],n*4);o.k.set([kind,rn(k,5)*6],n*2);if(kind===0||kind===2)o.cut=Math.min(o.cut,c[2]);n++}
  const sum=[0,0,0];const cz=Math.floor(ro[2]/3.5),fl=x=>x; // same lights as the cloud uses
  for(let i=0;i<3;i++){const k=cz+i+.5,h=gh(k,3),g=gh(k,9),w=way3(k*3.5+1.2);w[0]+=Math.cos(h*6.2831853)*(.9+1.2*g);w[1]+=Math.sin(h*6.2831853)*(.9+1.2*g);const c=cam(w),l=Math.hypot(...c);const wt=1/(.4+l*l);for(const q of[0,1,2])sum[q]+=c[q]/l*wt*(.5+.9*g);
   if(!P.vol&&c[2]>.3){const q=c[2]*1.15;o.u.set([c[0]/q,c[1]/q,clamp(1.5/c[2],0,1.5)*clamp((c[2]-.3)/.8,0,1)*(.5+.6*g)*(1+mod('thr')*.8+lev[0]*.5*(plain||!playing?0:S.power)*S.shape),fr(g*.9+h)],i*4)}}
@@ -992,15 +1001,31 @@ const nebCam=(dt,dz)=>{
  const ray=norm([0,1,2].map(i=>rt[i]*tp[0]*1.15+up[i]*tp[1]*1.15+f[i])),K=fin;
  if(one){K.t+=dt;if(K.ray&&K.down>.2){const v=[0,1,2].map(i=>clamp((ray[i]-K.ray[i])/Math.max(dt,.008),-4,4));K.vel=K.vel.map((a,i)=>a+(v[i]-a)*.45);K.trav+=Math.hypot(...v)*dt}else{K.vel=[0,0,0];K.trav=0}
   K.ray=ray;K.sp=Math.hypot(...K.vel);K.down=Math.min(1,K.down+dt*9);K.hold=K.sp<.28&&K.t>.28?Math.min(1,K.hold+dt*.75):Math.max(0,K.hold-dt*1.6)}
- else{if(K.ray&&K.t>0){const big=K.hold>.22,tap=K.t<.26&&K.trav<.10;if((big||tap)&&booms.length<3&&nf===0){booms.push([...[0,1,2].map(i=>ro[i]+K.ray[i]*2.7),big?.75+.25*K.hold:.5]);buzz(big?40:12)}}K.t=0;K.ray=null;K.hold=0;K.sp=0;K.down=Math.max(0,K.down-dt*8)}
+ else{if(K.ray&&K.t>0){const big=K.hold>.22,tap=K.t<.26&&K.trav<.10;if(S.tShot>.02&&nf===0){if(tap||big||K.sp>.5){fire(K.ray,clamp((big?.45+.55*K.hold:.35)*(.5+S.tShot*.7),.15,1));shots.at(-1).mine=1;buzz(big?30:10)}}
+  else if((big||tap)&&booms.length<3&&nf===0){booms.push([...[0,1,2].map(i=>ro[i]+K.ray[i]*2.7),big?.75+.25*K.hold:.5]);buzz(big?40:12)}}K.t=0;K.ray=null;K.hold=0;K.sp=0;K.down=Math.max(0,K.down-dt*8)}
+ if(one&&S.tShot>.02&&K.t>.22&&K.sp>.30&&(K.gun=(K.gun||0)-dt)<=0){K.gun=.15;fire(ray,.18+.25*S.tShot);shots.at(-1).mine=1}
  if(one)K.at=[0,1,2].map(i=>ro[i]+ray[i]*2.5);K.light+=((one?S.tLight*(.55+1.1*K.hold)+K.hold*2.0:0)-K.light)*(1-Math.exp(-dt*(one?8:3)));
- nebScene(ro,rt,up,f,dz,dt);cam={on,tp,c,s_,ro,rt,up,f,ray};airStep(dt)};
+ nebScene(ro,rt,up,f,dz,dt);cam={on,tp,c,s_,ro,rt,up,f,ray};
+ if(playing){if(hits!==shotHit){shotHit=hits;const m=S.shoot*S.power*(plain?0:1);if(m>.05&&P.s_shoot===3||m>.05&&lev[P.s_shoot]>.6){const t=shotN*2.4,q=.25+.5*R(),d=norm([0,1,2].map(i=>f[i]+rt[i]*Math.cos(t)*q*.6+up[i]*Math.sin(t)*q));fire(d,clamp(m*(.3+.5*lev[4]),.15,1))}}shotStep(dt,ro)}
+ airStep(dt)};
+// shots: fired from just below you toward where you point. Black holes pull them round, thick gas wears them down,
+// and they go off against planets, jellyfish or at the end of their run.
+let shots=[],shotHit=0,shotN=0;
+const boomAt=(p,a)=>{if(booms.length>=3)booms.shift();booms.push([...p,a])};
+const fire=(dir,pow,from)=>{if(shots.length>=6)shots.shift();const{ro,rt,up,f}=cam,sd=(shotN++%2?1:-1)*.28,p=from||[0,1,2].map(i=>ro[i]+f[i]*.55-up[i]*.42+rt[i]*sd),q=[0,1,2].map(i=>ro[i]+dir[i]*5.5),d=norm([0,1,2].map(i=>q[i]-p[i]));
+ shots.push({p,v:d.map(x=>x*(7.5+3*pow)),pow,life:1.5+pow*.5,h:fr(shotN*.381966+phase)})};
+const gasAt=p=>{if(!volRaw||P.vol===1||P.vol===2)return 0;const g=(k,c)=>{const i=[0,1,2].map(j=>((Math.floor((p[j]+wind[j])*k*64)%64)+64)%64);return volRaw[((i[2]*64+i[1])*64+i[0])*4+c]/255},o=clamp((Math.hypot(p[0]-Math.sin(p[2]*.21)*1.1,p[1]-Math.cos(p[2]*.17)*.8)-.45)/.9,0,1);return clamp((g(.085,0)*.52+g(.31,0)*.33+.15-.55)/.28,0,1)*o};
+const jellyAt=p=>{const cs=[2.5,2.7,2.9],id=p.map((v,i)=>Math.floor(v/cs[i])),h=gh(id[0]+id[2]*7.1,id[1]+id[2]*7.1);if(h>=.78)return 9;const g=gh(id[2]+id[1]*3.7+4,id[0]+id[1]*3.7+4),c=[(id[0]+.5)*cs[0]+(h*1.6-.5)*1.1,(id[1]+.5)*cs[1]+(g-.5)*1.1,(id[2]+.5)*cs[2]+(gh(id[1]+9,id[2]+9)-.5)*1.1];return Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])};
+const shotStep=(dt,ro)=>{const keep=[];for(const s of shots){for(const g of nebSee.w||[]){const d=[0,1,2].map(i=>g.w[i]-s.p[i]),l=Math.hypot(...d);if(g.kind===2&&l<4){const k=dt*9*g.R/(l*l+.15);s.v=s.v.map((v,i)=>v+d[i]/l*k*3);if(l<g.R*.9){s.dead=2}}else if(g.kind===0&&l<g.R*1.02)s.dead=1}
+  s.p=s.p.map((v,i)=>v+s.v[i]*dt);const th=gasAt(s.p);s.life-=dt*(1+th*2.2);s.v=s.v.map(v=>v*Math.exp(-dt*th*.9));if(P.vol===2&&jellyAt(s.p)<.5)s.dead=1;
+  if(s.life<=0||s.dead||s.p[2]<ro[2]-.5){if(s.dead!==2&&s.p[2]>ro[2]){boomAt(s.p,Math.min(1,.45+s.pow*.55));if(role!=='screen'&&s.mine)buzz(Math.round(10+25*s.pow))}}else keep.push(s)}shots=keep};
+const shotU=(u,bindH)=>{const a=new Float32Array(24),b=new Float32Array(18),h=new Float32Array(6);shots.forEach((s,i)=>{a.set([...s.p,(.35+.65*s.pow)*Math.min(1,s.life*4)],i*4);b.set(s.v,i*3);h[i]=s.h});gl.uniform4fv(u.uShot,a);gl.uniform3fv(u.uShotV,b);if(bindH)gl.uniform1fv(u.uShotH,h);gl.uniform1i(u.uSn,shots.length)};
 // move the air one step: a small 256x128 pass, skipped once everything has settled
-const airStep=dt=>{if(!half)return;const busy=fin.down>.01||booms.length;stirE=busy?8:Math.max(0,stirE-dt);if(!stirE){stirOn=false;return}
+const airStep=dt=>{if(!half)return;const busy=fin.down>.01||booms.length||shots.length;stirE=busy?8:Math.max(0,stirE-dt);if(!stirE){stirOn=false;return}
  if(!tex.p){for(const k of['p','q']){const a=target(256,128,true),b=target(256,128,true);gl.deleteFramebuffer(b.f);gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,b.t,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.clear(gl.COLOR_BUFFER_BIT);a.t2=b.t;tex[k]=a}stirOn=false}
  const{ro,ray}=cam,org=[ro[0]-3.5,ro[1]-3.5,ro[2]-.9],u=use('stir',tex.q),F=(k,v)=>gl.uniform1f(u[k],v);if(!stirOn){for(const k of['p']){gl.bindFramebuffer(gl.FRAMEBUFFER,tex[k].f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}gl.bindFramebuffer(gl.FRAMEBUFFER,tex.q.f);boxO=org}
  bind(0,tex.p.t,u.uA);bind(1,tex.p.t2,u.uB);gl.uniform3f(u.uOrg,...org);gl.uniform3f(u.uOld,...boxO);gl.uniform3f(u.uRo,...ro);gl.uniform3f(u.uRay,...(fin.ray||ray));gl.uniform3f(u.uVel,...fin.vel);
- F('uDown',fin.ray?fin.down:0);F('uPush',S.tPush);F('uSwirl',S.tSwirl);F('uPart',S.tPart);F('uPaint',S.tPaint);F('uHoldF',fin.hold);F('uSpeed',Math.min(2,fin.sp));F('uDt',Math.min(dt,.04));const bo=new Float32Array(12);booms.slice(0,3).forEach((b,i)=>bo.set(b,i*4));gl.uniform4fv(u.uBoom,bo);gl.uniform1i(u.uBn,Math.min(3,booms.length));
+ F('uDown',fin.ray?fin.down:0);F('uPush',S.tPush);F('uSwirl',S.tSwirl);F('uPart',S.tPart);F('uPaint',S.tPaint);F('uHoldF',fin.hold);F('uSpeed',Math.min(2,fin.sp));F('uDt',Math.min(dt,.04));const bo=new Float32Array(12);booms.slice(0,3).forEach((b,i)=>bo.set(b,i*4));gl.uniform4fv(u.uBoom,bo);gl.uniform1i(u.uBn,Math.min(3,booms.length));shotU(u,false);
  tri();[tex.p,tex.q]=[tex.q,tex.p];boxO=org;stirOn=true};
 const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round((130+290*q_)/8)*8;if(!tex.n||tex.n.w!==size){drop(tex.n);drop(tex.m);tex.n=target2(size,size);tex.m=target2(size,size)}
  const{on,tp,c,s_,ro,rt,up,f}=cam;
@@ -1009,7 +1034,7 @@ const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round((130+290*q
  const u=use('neb',tex.m),F1=(k,v)=>gl.uniform1f(u[k],v);bind(0,tex.n.t,u.uOld);bind(2,tex.n.t2,u.uOld2);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_3D,vol);gl.uniform1i(u.uVol,1);gl.uniform2f(u.uRes,size,size);
  F1('T',T);F1('uJit',(nebN++*.61803)%1);F1('uKeep',clamp(Math.pow(.80,dt*60),.45,.82));F1('uGlow',plain||!playing?0:Math.min(1.4,Math.max(lev[0],lev[4])*S.power*Math.max(S.shape,S.beat,S.thr,S.punch,S.hue)));F1('uDz',clamp(dz*1.0,-.12,.12));F1('uDr',dr);F1('uPh',phase);gl.uniform1i(u.uSteps,Math.round(18+22*q_));
  gl.uniform3f(u.uRo,...ro);gl.uniformMatrix3fv(u.uCam,false,[...rt,...up,...f]);gl.uniform3fv(u.uPal,pal.slice(0,18));gl.uniform3fv(u.uInkC,pal.slice(18,21));gl.uniform3fv(u.uHi,pal.slice(21,24));
- gl.uniform3f(u.uBoxO,...boxO);gl.uniform1i(u.uStir,stirOn?1:0);bind(4,(tex.p||tex.d).t,u.uA);bind(5,tex.p?tex.p.t2:tex.d.t,u.uB);gl.uniform4f(u.uFin,...fin.at,fin.light);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);F1('uFine',clamp((size-150)/230,0,1));F1('uGas',(S.gas-.5)*.20);{const A=S.dir*.0174533,fl=(Math.pow(S.flow,1.5)*.9+mod('flowA')*1.2)*dt*(playing?S.speed:0);for(const i of[0,1,2])wind[i]-=(rt[i]*Math.cos(A)+up[i]*Math.sin(A))*fl;wind[1]+=playing?dt*.012:0;for(const i of[0,1,2])wind[i]%=1e3}
+ gl.uniform3f(u.uBoxO,...boxO);gl.uniform1i(u.uStir,stirOn?1:0);bind(4,(tex.p||tex.d).t,u.uA);bind(5,tex.p?tex.p.t2:tex.d.t,u.uB);gl.uniform4f(u.uFin,...fin.at,fin.light);shotU(u,true);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);F1('uFine',clamp((size-150)/230,0,1));F1('uGas',(S.gas-.5)*.20);{const A=S.dir*.0174533,fl=(Math.pow(S.flow,1.5)*.9+mod('flowA')*1.2)*dt*(playing?S.speed:0);for(const i of[0,1,2])wind[i]-=(rt[i]*Math.cos(A)+up[i]*Math.sin(A))*fl;wind[1]+=playing?dt*.012:0;for(const i of[0,1,2])wind[i]%=1e3}
  gl.uniform3f(u.uWind,...wind);turb+=(Math.min(1.6,.25+S.curl*S.flow*1.1+S.warp*1.3+mod('mids')*1.1)-turb)*Math.min(1,dt*2.5);F1('uTurb',turb*(P.vol===4?1.7:1));gl.uniform1i(u.uScene,P.vol);F1('uLamp',LAMP[P.vol]);F1('uCut',nebSee.cut);gl.uniform1i(u.uBn,booms.length);gl.uniform1fv(u.uSpec,spec);
 
  // draw only the part of the cloud that can reach the screen
@@ -1026,7 +1051,7 @@ const frame=(dt,now)=>{kz0=kz||kr;
  // keep the centre of the picture in the part the panel leaves free
  const open=!$('panel').classList.contains('shut'),m=Math.min(innerWidth,innerHeight),r=$('panel').getBoundingClientRect(),wide=innerWidth>=760;
  const ox=open&&wide?(r.width+16)/2/m:0,oy=open&&!wide?$('panel').offsetHeight/2/m:0,oe=off.init?1-Math.exp(-dt*6):1;off.init=1;off[0]+=(ox-off[0])*oe;off[1]+=(oy-off[1])*oe;
- listen(now);punchStep();const way_=Math.sign(S.zoom||1),gated=plain?1:1+(Math.min(2.4,lev[P.s_gate]*2.6)-1)*S.gate,run=playing?dt*S.speed*gated*(1+mod('speedA')*4):0,w=S.wander,live=Math.min(1.6,mod('shape'));
+ listen(now);skimDt=dt;punchStep();const way_=Math.sign(S.zoom||1),gated=plain?1:1+(Math.min(2.4,lev[P.s_gate]*2.6)-1)*S.gate,run=playing?dt*S.speed*gated*(1+mod('speedA')*4):0,w=S.wander,live=Math.min(1.6,mod('shape'));
  if(S.swap>.02&&!plain&&playing){const every=Math.max(2,Math.round(34-32*Math.min(1,S.swap*Math.max(.5,S.power))));if(hits-swapAt>=every){swapAt=hits;RA=mix_>.5?RA:RB;do RB=pick(WN);while(RB===RA);if(mix_<=.5){const t=RA;RA=RB;RB=t}hold=.8}}else swapAt=hits;
  T+=run;const dz=run*(S.zoom*(1+.4*w*Math.sin(T*.23))*.75)+dt*mod('beat')*2.1*way_+kz,dr=run*(S.spin+.25*w*Math.sin(T*.17))*.9+dt*mod('spinA')*2.6*Math.sign(S.spin||1)+kr;kz=kr=0;
  Z+=dz;if(Z<1)Z+=64*61;rot+=dr;phase=(phase+run*S.drift*.14+dt*mod('hue')*.55)%1;
@@ -1217,7 +1242,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 
 if(build()){if(calm)for(let i=0;i<30;i++)frame(.03,0);requestAnimationFrame(loop);setTimeout(()=>$('hint').classList.add('off'),9000)}else $('fail').hidden=false;
 let was='';try{was=sessionStorage.getItem('melt.role')}catch{}if(location.hash==='#screen')was='screen';const inv=/^#join-([A-Z0-9]{6})$/i.exec(location.hash);if(away&&inv)was='';if(was==='screen'||(was==='remote'&&!away))setRole(was);if(away){let c=inv?.[1];try{c=c||(was==='remote'&&sessionStorage.getItem('melt.join'))}catch{}if(c)join(c)}
-window.melt={see:()=>[...nebSee.s.slice(0,8),...nebSee.d,...nebSee.k],turn:v=>{T+=v},z:v=>{Z=v},q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
+window.melt={shots:()=>shots.length+'/'+booms.length,see:()=>[...nebSee.s.slice(0,8),...nebSee.d,...nebSee.k],turn:v=>{T+=v},z:v=>{Z=v},q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
 }
 </script>
 </body>
