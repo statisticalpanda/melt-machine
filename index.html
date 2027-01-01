@@ -748,9 +748,13 @@ const names={a:WORLDS,b:WORLDS,mode:MODES,vol:VOLS};
 document.querySelectorAll('[data-pick]').forEach(e=>{const k=e.dataset.pick;names[k].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.dataset.i=i;b.onclick=()=>{remember();P[k]=i;if(k==='a'||k==='b'){recast();pw=i;showPlain()}else hold=1;buzz(8);sync()};e.append(b)})});
 PALS.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',p[0]);b.innerHTML=p.slice(1,7).map(c=>`<i style="background:${c}"></i>`).join('');b.onclick=()=>{remember();P.pal=i;buzz(8);sync()};$('pals').append(b)});
 const ordered=()=>mine.sort((x,y)=>x.o-y.o);
-const drawLooks=()=>{const box=$('looks');box.textContent='';const row=(t,ls)=>{if(!ls.length)return;const p=document.createElement('p'),c=document.createElement('div');p.className='lab';p.textContent=t;c.className='chips';ls.forEach(([n,l])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();P=keepSound(clean(l),P);recast();buzz(12);sync()};c.append(b)});box.append(p,c)};
+let picked=load('melt.picked','');const unpick=()=>{picked='';store('melt.picked','')};
+// lit: an exact match first; otherwise the last one you picked, for as long as you're still in its worlds
+const markLooks=()=>{const bs=[...$('looks').querySelectorAll('button')],ks=['a','b','mode','pal','vol',...Object.keys(DEF).filter(k=>!AUD.includes(k))],same=b=>ks.every(k=>Math.abs(P[k]-b.look[k])<.002);
+ const on=bs.find(b=>b.dataset.n===picked&&same(b))||bs.find(same)||bs.find(b=>b.dataset.n===picked&&['a','b','vol'].every(k=>P[k]===b.look[k]));bs.forEach(b=>b.setAttribute('aria-pressed',b===on))};
+const drawLooks=()=>{const box=$('looks');box.textContent='';const row=(t,ls)=>{if(!ls.length)return;const p=document.createElement('p'),c=document.createElement('div');p.className='lab';p.textContent=t;c.className='chips';ls.forEach(([n,l])=>{const b=document.createElement('button');b.textContent=n;b.look=clean(l);b.dataset.n=n;b.onclick=()=>{remember();P=keepSound(clean(l),P);picked=n;store('melt.picked',n);recast();buzz(12);sync()};c.append(b)});box.append(p,c)};
  row('Yours',ordered().map(l=>[l.n,l.look]));[['Fly through',3],['One effect at a time',0],['Two together',1],['Everything melts',2]].forEach(([t,g])=>row(t,LOOKS.filter(l=>l.g===g).map(l=>[l.name,fill(l)])))};
-let cloud=null;const saveMine=()=>{store('melt.mine',mine);drawLooks()};
+let cloud=null;const saveMine=()=>{store('melt.mine',mine);drawLooks();markLooks()};
 const push=l=>{if(!cloud)return;cloud.doc(l.id).set({n:l.n,o:l.o,look:{...l.look}}).then(()=>{l.s=1;store('melt.mine',mine)}).catch(()=>{})};
 const drawList=()=>{const box=$('mylist');box.textContent='';if(!mine.length)box.textContent='Nothing kept yet.';
  ordered().forEach((l,i)=>{const d=document.createElement('div'),t=document.createElement('input'),u=document.createElement('button'),x=document.createElement('button');
@@ -778,7 +782,7 @@ $('nudge').onclick=()=>{remember();buzz(10);const old={...P},n={...P};
   else n[k]=clamp(P[k]+(R()-.5)*g*.28,d[1],d[2])}
  if(R()<.3)do n.b=pick(WN);while(n.b===n.a);
  P=clean(keepLocked(n,old));if(P.b!==old.b)recast();sync()};
-$('shuffle').onclick=()=>{const old={...P};remember();buzz([10,30,14]);const a=pick(WN);let b=pick(WN-1);if(b>=a)b++;
+$('shuffle').onclick=()=>{const old={...P};remember();unpick();buzz([10,30,14]);const a=pick(WN);let b=pick(WN-1);if(b>=a)b++;
  const n={...base(),a,b,pal:pick(8),clear:.15+R()*.3,jelly:P.jelly,glide:P.glide,sides:3+pick(8),size:.75+R()*.5,gas:.3+R()*.4,stars:.3+R()*.5,sights:.7,vol:pick(6),ink:.3+R()*.4,soft:R()*.45,drift:R()*.3,zoom:.12+R()*.2};
  const FX={dream:[3,()=>{n.dream=.62+R()*.28;n.detail=.5+R()*.45;n.noise=.1+R()*.35;n.warp=R()*.35;n.soft=.4+R()*.4;n.ink=.15+R()*.2}],trace:[1.5,()=>{n.trace=1;n.lines=.15+R()*.35;n.thick=.15+R()*.3;n.soft=.8}],mirrors:[2,()=>{n.mirrors=3+pick(5)}],
   mosh:[1.2,()=>{n.mosh=.45+R()*.35;n.block=.3+R()*.6}],scatter:[1,()=>{n.scatter=.3+R()*.25;n.spread=.12+R()*.15;n.grain=.4+R()*.3}],flow:[1.5,()=>{n.flow=.55+R()*.4;n.dir=R()*360;n.curl=.3+R()*.5}],echo:[1.2,()=>{n.echo=.45+R()*.35}],blend:[2,()=>{n.mix=.3+R()*.3;n.mode=pick(6)}],none:[1,()=>{}]};
@@ -815,7 +819,7 @@ const reactSet=i=>{const h=HOME(),q=REACT[i][2],n={};for(const k of MODS){n[k]=q
 const reactNow=()=>REACT.findIndex((_,i)=>{const q=reactSet(i);return Object.keys(q).every(k=>Math.abs(P[k]-q[k])<.002)});
 const react=(i,auto)=>{if(!auto)remember();Object.assign(P,reactSet(i));buzz(12);sync()};
 REACT.forEach(([n,d],i)=>{const b=document.createElement('button'),t=document.createElement('b'),e=document.createElement('span');t.textContent=n;e.textContent=d;b.append(t,e);b.onclick=()=>react(i);$('feel').append(b)});
-markReact_=()=>{markHand();const c=reactNow();[...$('feel').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===c));note('custom',c<0?'You’re using your own mix. Tap any reaction to replace it.':'')};
+markReact_=()=>{markHand();markLooks();const c=reactNow();[...$('feel').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===c));note('custom',c<0?'You’re using your own mix. Tap any reaction to replace it.':'')};
 markReact_();
 // change reactions by itself every 20-odd seconds
 let auto=load('melt.auto',false),autoAt=Date.now();const drawAuto=()=>{$('auto').setAttribute('aria-pressed',auto);$('auto').textContent=auto?'Changing by itself':'Change by itself'};drawAuto();
@@ -831,7 +835,7 @@ const OFF={dream:0,echo:0,mosh:0,scatter:0,trace:0,tape:0,flow:0,warp:0,wander:0
 let plain=false,pw=0;const showPlain=()=>{stirUp();$('plain').setAttribute('aria-pressed',plain);$('next').hidden=!plain;$('tv').hidden=plain;tell();$('next').textContent=WORLDS[pw]+' \u203a';$('next').setAttribute('aria-label',`Showing ${WORLDS[pw]}. Next world`)};
 $('plain').onclick=()=>{plain=!plain;pw=RA;if(!plain)hold=1;buzz(10);showPlain()};$('next').onclick=()=>{pw=(pw+1)%WN;buzz(8);showPlain()};
 // deep shuffle: pile on several effects and let it melt
-$('deep').onclick=()=>{const old={...P};remember();buzz([10,30,10,30,20]);const a=pick(WN);let b=pick(WN-1);if(b>=a)b++;const on=(p,lo,hi)=>R()<p?lo+R()*(hi-lo):0;
+$('deep').onclick=()=>{const old={...P};remember();unpick();buzz([10,30,10,30,20]);const a=pick(WN);let b=pick(WN-1);if(b>=a)b++;const on=(p,lo,hi)=>R()<p?lo+R()*(hi-lo):0;
  P=clean(keepLocked(keepSound({...base(),jelly:P.jelly,glide:P.glide,a,b,mode:R()<.6?5:pick(6),pal:pick(8),dream:.6+R()*.35,detail:.4+R()*.6,noise:R()*.5,become:.2+R()*.5,mix:.2+R()*.5,echo:on(.5,.2,.7),mosh:on(.35,.3,.8),scatter:on(.25,.15,.5),spread:.1+R()*.3,grain:.2+R()*.5,trace:on(.2,.4,1),lines:R()*.6,flow:on(.7,.3,1),dir:R()*360,curl:R(),clear:R()*.3,zoom:R()<.25?-R()*.5:.1+R()*.6,spin:(R()-.5)*.8,warp:R()*.7,wander:R()*.6,mirrors:R()<.7?1:2+pick(6),sides:3+pick(8),size:.7+R()*.7,drift:R()*.6,soft:.3+R()*.6,ink:R()*.35,tape:on(.25,.1,.6)},old),old));recast();sync()};
 $('undo').onclick=()=>{if(past.length){P=past.pop();recast();buzz(8);sync()}};
 const setPlay=v=>{playing=v;$('play').textContent=v?'Pause':'Play';tell()};$('play').onclick=()=>setPlay(!playing);setPlay(playing);
