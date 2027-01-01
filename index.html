@@ -98,7 +98,9 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
     <div class="row"><label for="mix">Blend in</label><input type="range" id="mix"></div>
     <p class="lab">Second world</p><div class="chips" data-pick="b"></div>
     <p class="lab">How they blend</p><div class="chips" data-pick="mode"></div>
-    <div id="nebbox" hidden><p class="lab grp">Which 3D space</p><div class="chips" data-pick="vol"></div><div data-rows="gas,stars,sights"></div><p class="note" style="margin:0 0 8px">Sights are planets, black holes, galaxies and pulsars.</p></div>
+    <div id="nebbox" hidden><p class="lab grp">What your finger does</p><div class="chips" id="hand"></div>
+    <div class="card"><div class="head"><p class="lab">Stack your own</p><button class="more" aria-expanded="false" aria-label="Stack your own touch effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden><div data-rows="tPush,tSwirl,tPart,tLight,tPaint,tSteer"></div></div></div>
+    <p class="note" style="margin:0 0 8px">Hold still to gather gas, then let go to burst it. Tap for a puff. With two fingers, drag to look around, pinch to fly and twist to roll.</p><p class="lab grp">Which 3D space</p><div class="chips" data-pick="vol"></div><div data-rows="gas,stars,sights"></div><p class="note" style="margin:0 0 8px">Sights are planets, black holes, galaxies and pulsars.</p></div>
     <div data-rows="become,size,sides"></div>
   </div>
   <div class="page" id="p-fx" hidden>
@@ -150,6 +152,8 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
   </div>
 </section>
 <button id="open" hidden>Controls</button>
+<style>#handbtn{position:fixed;left:14px;bottom:calc(var(--pb,0px) + 12px);min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:99px;background:var(--pale);font-size:15px;z-index:1}#handbar{position:fixed;left:14px;right:14px;bottom:calc(var(--pb,0px) + 64px);display:flex;flex-wrap:wrap;gap:6px;z-index:1}#handbar button{min-height:44px;padding:0 15px;border:2px solid var(--ink);border-radius:99px;background:var(--pale);font-size:15px}#handbar [aria-pressed=true]{background:var(--ink);color:var(--sun)}body.screen #handbtn,body.screen #handbar{display:none}body.overup #handbtn{bottom:calc(var(--pb,0px) + 64px)}body.overup #handbar{bottom:calc(var(--pb,0px) + 116px)}</style>
+<button id="handbtn" hidden></button><div id="handbar" hidden></div>
 
 <style>
 #pad{position:fixed;left:0;right:0;top:0;pointer-events:none;display:grid;place-items:center;align-content:center;gap:4px;text-align:center;color:var(--pale);background:var(--ink);overflow:hidden;padding:12px 24px 60px}
@@ -501,9 +505,13 @@ void main(){
 <script id="neb" type="x-shader">
 // A cloud of glowing gas, marched front to back. Density and glow both come from layered 3D noise, as in a Blender
 // volume; stars inside light it, and a second look toward each star gives the lit rims and shadows.
-uniform mediump sampler3D uVol;uniform int uWn,uBn;uniform float uFine,uGas;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
-uniform vec3 uRo,uPal[6],uInkC,uHi;uniform mat3 uCam;uniform vec4 uWake[8],uBoom[3];uniform float uSpec[16],uCut,uTurb;uniform sampler2D uOld2;uniform int uScene;uniform float uLamp;float spec(float x){x=clamp(x,0.,1.)*15.;int i=int(x);return mix(uSpec[i],uSpec[min(i+1,15)],fract(x));}
-uniform vec3 uWind,uWakeV[8];layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+const vec3 BOX=vec3(7.,7.,8.);
+vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return vec4(0);float z=clamp(q.z*32.-.5,0.,31.),z0=floor(z),z1=min(z0+1.,31.);vec2 c=clamp(q.xy*32.,.5,31.5)/32.;
+ return mix(textureLod(S,(vec2(mod(z0,8.),floor(z0/8.))+c)/vec2(8,4),0.),textureLod(S,(vec2(mod(z1,8.),floor(z1/8.))+c)/vec2(8,4),0.),z-z0);}
+uniform sampler2D uA,uB;uniform vec3 uBoxO;uniform int uStir;uniform vec4 uFin;
+uniform mediump sampler3D uVol;uniform int uBn;uniform float uFine,uGas;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
+uniform vec3 uRo,uPal[6],uInkC,uHi;uniform mat3 uCam;uniform vec4 uBoom[3];uniform float uSpec[16],uCut,uTurb;uniform sampler2D uOld2;uniform int uScene;uniform float uLamp;float spec(float x){x=clamp(x,0.,1.)*15.;int i=int(x);return mix(uSpec[i],uSpec[min(i+1,15)],fract(x));}
+uniform vec3 uWind;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
 // wind carries the whole cloud along; turbulence folds it slowly into itself
 vec3 blow(vec3 p){p+=uWind;if(uTurb>.01)p+=(texture(uVol,p*.045+vec3(0,T*.006,T*.004)).xyz-.5)*uTurb*2.6;return p;}
 vec3 way3(float z){return vec3(sin(z*.21)*1.1,cos(z*.17)*.8,z);}
@@ -540,12 +548,12 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
   li[i]=uLamp*(.55+.9*g)*(1.+uGlow*.9+1.1*uSpec[int(h*15.)]*uGlow);lc[i]=mix(ramp(g*.9+h),uHi,.45);seen[i]=false;}
  for(int s=0;s<uSteps;s++){float dt=.075+.055*t;if(cutC.a<0.&&t*rd_z>uCut)cutC=vec4(C,tr);vec3 p=uRo+rd*(t+dt*ji);
   float part=0.,rim=0.;
-  // a finger leaves a wake: gas is swept aside, curls round the gap, and its edge glows
-  for(int i=0;i<uWn;i++){vec4 w=uWake[i];vec3 d=p-w.xyz;d-=uCam[2]*dot(d,uCam[2])*.80;float k=w.w*exp(-dot(d,d)*2.3);part+=k;rim+=w.w*exp(-dot(d,d)*1.1);p+=cross(d,uCam[2])*k*2.3-d*k*.8-uWakeV[i]*k*2.8;}
-  float open=(1.-min(part*.9,.88))*smoothstep(.45,1.35,length(p.xy-way3(p.z).xy)+max(t-2.2,0.)*.28);
+  // gas is looked up where it came from, so whatever your finger moved stays moved
+  float dye=0.,sped=0.;if(uStir==1){vec3 bq=(p-uBoxO)/BOX;vec4 sa=air(uA,bq),sb=air(uB,bq);p-=sb.xyz;part=sb.w;dye=sa.w;sped=length(sa.xyz);}
+  float open=(1.-min(part,.96))*smoothstep(.45,1.35,length(p.xy-way3(p.z).xy)+max(t-2.2,0.)*.28);
   vec3 em=vec3(0),g=vec3(0);float d=0.;
   if(uScene==1)d=aurora(p,em)*smoothstep(.2,1.2,t);
-  else if(uScene==2){d=sea(p,dt,em);float keep=1.-min(part*.9,.9);d*=keep;em*=keep;}
+  else if(uScene==2){d=sea(p,dt,em);float keep=1.-min(part,.96);d*=keep;em*=keep;}
   else{
    vec3 gp=p;if(uScene==5){gp.y=gp.y*.62-T*.55;gp+=vec3(sin(p.y*2.3-T*2.),0.,cos(p.y*1.9-T*1.7))*.10;}else if(uScene==4)gp*=1.15;
    if(open>.01)g=gas(gp);d=g.x*open;
@@ -561,12 +569,16 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
   }
   // a beat sends a bright shell outward
   float sh=0.;for(int i=0;i<uBn;i++){float a=uBoom[i].w;float R=(1.-a)*3.4;float e=(length(p-uBoom[i].xyz)-R)*5.;sh+=a*exp(-e*e);}
-  if(d>.004||sh>.02||uScene==2){
+  d+=dye*dye/(dye*dye+.12)*(uScene==4?.9:.42)*(1.-.6*float(uScene==1||uScene==2));if(d>.004||sh>.02||uScene==2){
    vec3 base=ramp(g.z+uPh+d*.22);vec3 L=uScene==0?mix(uInkC,base,.68)*(.20+.24*g.x):em;if(uScene==0||uLamp>.01){
    float ba=0.;int bi=0;vec3 bv=vec3(0);float aa[3];for(int i=0;i<3;i++){vec3 v=lp[i]-p;aa[i]=li[i]/(.30+dot(v,v))*smoothstep(.1,1.5,length(lp[i]-uRo));if(aa[i]>ba){ba=aa[i];bi=i;bv=v;}}
    float sdw=ba>.14&&d>.03?exp(-3.4*thin(p+normalize(bv)*.38)):.5;
    for(int i=0;i<3;i++){float a=aa[i];if(a<.06)continue;float q=i==bi?sdw:.5;L+=lc[i]*base*a*(.25+1.5*q)+lc[i]*a*a*.05*q;}
-   L+=uScene>0?vec3(0):mix(base,uHi,.5)*g.y*(.28+.35*uGlow)*(.3+d);}L+=mix(ramp(g.z+.35),uHi,.55)*rim*(uScene==4?0.:.55);if(uScene!=3&&uScene!=4)L+=mix(ramp(g.z+.5),uHi,.35)*sh*.7;
+   L+=uScene>0?vec3(0):mix(base,uHi,.5)*g.y*(.28+.35*uGlow)*(.3+d);}
+   for(int i=0;i<uBn;i++){vec3 v=uBoom[i].xyz-p;float a=uBoom[i].w*uBoom[i].w*.9/(.16+dot(v,v)*1.4);L+=mix(base,uHi,.45)*a*float(uScene!=3&&uScene!=4);em+=mix(ramp(.5+uPh),uHi,.5)*a*.14*float(uScene==1||uScene==2);}
+   // light in your hand, colour you have painted, and a faint glow where gas is moving fast
+   {vec3 v=uFin.xyz-p;float a=uFin.w/(.20+dot(v,v)*1.3)/(1.+dye*1.5);vec3 k=uScene==0||uScene==3?base:em;L+=mix(k,uHi,.35)*a*1.5;em+=(em*.9+mix(ramp(.6+uPh),uHi,.5)*.10)*a;}
+   float dk=dye*dye/(dye*dye+.12);vec3 pc=mix(ramp(.25+uPh+T*.05+length(p-uRo)*.07),uHi,.10+.25*smoothstep(.8,1.7,dye));L=mix(L,pc*(uScene==4?.9:2.3),dk*.92);em+=pc*dk*1.1;L+=mix(base,uHi,.4)*min(sped*.05,.25)*float(uScene!=4);if(uScene!=3&&uScene!=4)L+=mix(ramp(g.z+.5),uHi,.35)*sh*.7;
    float al=1.-exp(-(d*6.2+sh*.16)*dt);if(uScene==1||uScene==2)C+=tr*em*dt*1.5;else C+=tr*al*L*1.25;tr*=1.-al;
   }
   for(int i=0;i<3;i++)if(!seen[i]&&dot(lp[i]-uRo,rd)<t){seen[i]=true;vec3 v=lp[i]-uRo;float b=length(v-rd*dot(v,rd));C+=dot(v,rd)>0.?tr*lc[i]*li[i]*(.0016/(b*b+.004)+.075*exp(-b*b*3.2)):vec3(0);}
@@ -574,6 +586,29 @@ void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1
  if(cutC.a<0.)cutC=vec4(C,tr);vec4 now=vec4(C*.25,tr),now2=vec4(cutC.rgb*.25,cutC.a);
  vec2 h=(q*rot(-uDr)/(1.+uDz))/2.4+.5;vec4 old=texture(uOld,h);float k=uKeep*step(0.,h.x)*step(h.x,1.)*step(0.,h.y)*step(h.y,1.);
  o=mix(now,old,k);o2=mix(now2,texture(uOld2,h),k);}
+</script>
+
+<script id="stir" type="x-shader">
+// Real moving air around you. Texture A: velocity, and glowing dye. Texture B: how far the gas has been carried, and
+// how much has been carved away. It carries itself along, spreads, and slowly settles. The box travels with you, but
+// what is in it stays where it was left in space.
+const vec3 BOX=vec3(7.,7.,8.);
+vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return vec4(0);float z=clamp(q.z*32.-.5,0.,31.),z0=floor(z),z1=min(z0+1.,31.);vec2 c=clamp(q.xy*32.,.5,31.5)/32.;
+ return mix(textureLod(S,(vec2(mod(z0,8.),floor(z0/8.))+c)/vec2(8,4),0.),textureLod(S,(vec2(mod(z1,8.),floor(z1/8.))+c)/vec2(8,4),0.),z-z0);}
+uniform sampler2D uA,uB;uniform vec3 uOrg,uOld,uRo,uRay,uVel;uniform float uDown,uPush,uSwirl,uPart,uPaint,uHoldF,uDt,uSpeed;uniform vec4 uBoom[3];uniform int uBn;
+layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+void main(){ivec2 c=ivec2(gl_FragCoord.xy),tl=c/32;vec3 w=uOrg+(vec3(vec2(c-tl*32),float(tl.y*8+tl.x))+.5)/32.*BOX,q=(w-uOld)/BOX,e=vec3(1./32.,0,0);
+ vec3 back=q-air(uA,q).xyz*uDt/BOX;vec4 a=air(uA,back),b=air(uB,back);
+ a=mix(a,(air(uA,back+e.xyy)+air(uA,back-e.xyy)+air(uA,back+e.yxy)+air(uA,back-e.yxy)+air(uA,back+e.yyx)+air(uA,back-e.yyx))/6.,.10);
+ if(uDown>.01){ // the finger is a beam reaching into the scene, wider the deeper it goes
+  float t=dot(w-uRo,uRay),tc=clamp(t,.7,5.8);vec3 d=w-uRo-uRay*tc;float R=.26+.13*tc,g=uDown*exp(-dot(d,d)/(R*R));vec3 n=d/R;
+  a.xyz+=(uVel*tc*1.25-a.xyz)*g*min(1.,uPush*uDt*16.)*step(.02,uPush);
+  a.xyz+=cross(uRay,n)*g*uSwirl*uDt*13.;a.xyz+=n*g*(uPart*9.-uHoldF*34.)*uDt;
+  {float pr=max(.20,.075*tc);a.w+=uDown*exp(-dot(d,d)/(pr*pr))*uPaint*uDt*(6.5+13.*uSpeed)*smoothstep(1.9,2.7,t)*smoothstep(5.4,4.2,t);}b.w+=g*uPart*uDt*3.5;}
+ for(int i=0;i<uBn;i++){vec3 v=w-uBoom[i].xyz;float l=length(v)+.05,k=(l-(1.-uBoom[i].w)*3.4)*1.5;a.xyz+=v/l*exp(-k*k)*uBoom[i].w*uBoom[i].w*uDt*46.;}
+ float sp=length(a.xyz);a.xyz*=exp(-uDt*1.05)*min(1.,6./(sp+.001));a.w=min(a.w,1.8)*exp(-uDt*.20);
+ b.xyz=(b.xyz+a.xyz*uDt)*exp(-uDt*.20);b.xyz*=min(1.,2.4/(length(b.xyz)+.001));b.w=min(b.w,1.)*exp(-uDt*.55);
+ o=a;o2=b;}
 </script>
 
 <script id="push" type="x-shader">
@@ -639,13 +674,13 @@ const PALS=[
 const DEF={dream:['Feeds itself',0,1,.001,0],detail:['Hallucinate',0,1,.001,.5],noise:['Half-formed',0,1,.001,.3],become:['Rate of change',0,1,.001,0],mosh:['Datamosh',0,1,.001,0],block:['Block size',0,1,.001,.5],slide:['Slide',0,1,.001,.5],
  scatter:['Scatter',0,1,.001,0],spread:['Throw',0,1,.001,.5],grain:['Speck size',0,1,.001,.25],
  trace:['Map trace',0,1,.001,0],lines:['Line count',0,1,.001,.3],thick:['Thickness',0,1,.001,.25],clear:['Clarity',0,1,.001,.25],flow:['Flow',0,1,.001,0],dir:['Direction',0,360,.5,200],curl:['Swirl',0,1,.001,.6],glide:['Glide',0,1,.001,.35],
- gas:['Gas',0,1,.001,.5],stars:['Stars',0,1,.001,.55],sights:['Sights',0,1,.001,.7],jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
+ gas:['Gas',0,1,.001,.5],stars:['Stars',0,1,.001,.55],sights:['Sights',0,1,.001,.7],tPush:['Push',0,1,.001,.8],tSwirl:['Spin',0,1,.001,.25],tPart:['Carve',0,1,.001,.1],tLight:['Light',0,1,.001,.45],tPaint:['Paint',0,1,.001,.15],tSteer:['Steer',0,1,.001,.2],jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
  mirrors:['Mirrors',1,12,1,1],sides:['Sides',3,12,1,7],size:['Size',.4,2.2,.001,1],mix:['Mix',0,1,.001,0],echo:['Echo',0,1,.001,0],
  drift:['Colour drift',0,1,.001,.12],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.15],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,0],power:['Strength',0,2,.001,1],sens:['Sensitivity',0,1,.001,.55],smooth:['Snappy / smooth',0,1,.001,.25],
  shape:['Reshape',0,1,.001,.65],s_shape:['Reshape trigger',0,4,1,0],speedA:['Speed up',0,1,.001,0],s_speedA:['Speed up trigger',0,4,1,4],beat:['Zoom surge',0,1,.001,.3],s_beat:['Zoom surge trigger',0,4,1,0],spinA:['Spin kick',0,1,.001,0],s_spinA:['Spin kick trigger',0,4,1,3],swap:['Change world',0,1,.001,0],s_swap:['Change world trigger',0,4,1,3],punch:['Punches',0,1,.001,.6],s_punch:['Punches trigger',0,4,1,3],buzz:['Phone buzz',0,1,.001,.6],gate:['Only move with sound',0,1,.001,0],s_gate:['Only move with sound trigger',0,4,1,4],mir:['Switch mirrors',0,1,.001,0],s_mir:['Switch mirrors trigger',0,4,1,3],traceA:['Map lines',0,1,.001,0],s_traceA:['Map lines trigger',0,4,1,3],rip:['Ripples',0,1,.001,.25],s_rip:['Ripples trigger',0,4,1,0],thr:['Throb',0,1,.001,.2],s_thr:['Throb trigger',0,4,1,3],mids:['Bend',0,1,.001,0],s_mids:['Bend trigger',0,4,1,1],flowA:['Push flow',0,1,.001,0],s_flowA:['Push flow trigger',0,4,1,1],hue:['Shift colour',0,1,.001,.25],s_hue:['Shift colour trigger',0,4,1,1],highs:['Sparkle',0,1,.001,0],s_highs:['Sparkle trigger',0,4,1,2],det:['Detail',0,1,.001,0],s_det:['Detail trigger',0,4,1,2],glitch:['Glitch',0,1,.001,0],s_glitch:['Glitch trigger',0,4,1,3],line:['Ink lines',0,1,.001,.3],s_line:['Ink lines trigger',0,4,1,2]};
 const MODS=['gate', 'mir', 'traceA', 'punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', 'mids', 'flowA', 'hue', 'highs', 'det', 'glitch', 'line'];
 // sound settings belong to the room you're in, so picking a look or shuffling leaves them alone
-const AUD=['buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
+const TCH=['tPush','tSwirl','tPart','tLight','tPaint','tSteer'],AUD=[...TCH,'buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
 const L=(name,a,b,mode,pal,o)=>({name,a,b,mode,pal,...o});
 const LOOKS=[
  L('Fever dream',2,4,5,0,{g:2,dream:.74,detail:.7,noise:.42,become:.45,mix:.3,echo:.2,flow:.4,dir:200,curl:.6,zoom:.3,spin:.06,soft:.7,ink:.18,warp:.35,wander:.3,clear:.1}),
@@ -769,11 +804,18 @@ const REACT=[['All-round','A bit of everything',null],
  ['Liquid voice','Singing bends and stirs it',{mids:1,flowA:1,smooth:.55}],
  ['World hopper','New world every few beats',{swap:.85,punch:.45,smooth:.15}],
  ['Conductor','Stands still until it hears you',{gate:1,shape:.6,beat:.35,smooth:.3}]];
+// touch tools for the 3D spaces: one tap sets the whole stack
+const HAND=[['A bit of all',null],['Stir',{tPush:1,tSwirl:.15}],['Whirlpool',{tSwirl:1,tPush:.25,tLight:.3}],['Carve',{tPart:1,tPush:.3,tLight:.35}],['Torch',{tLight:1}],['Paint',{tPaint:1,tPush:.55}],['Comet',{tPush:.8,tPaint:.7,tLight:.4,tSwirl:.3}],['Fly',{tSteer:1,tLight:.2}]];
+const handSet=i=>{const h=HOME(),q=HAND[i][1],n={};for(const k of TCH)n[k]=q?q[k]??0:h[k];return n};
+const handNow=()=>HAND.findIndex((_,i)=>{const q=handSet(i);return TCH.every(k=>Math.abs(P[k]-q[k])<.002)});
+HAND.forEach(([n],i)=>{for(const box of['hand','handbar']){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();Object.assign(P,handSet(i));buzz(10);sync();if(box==='handbar')$('handbar').hidden=true};$(box).append(b)}});
+$('handbtn').onclick=()=>{$('handbar').hidden=!$('handbar').hidden;buzz(6)};
+const markHand=()=>{const i=handNow(),d3=P.a===6||P.b===6;for(const box of['hand','handbar'])[...$(box).children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('handbtn').hidden=!d3||role==='screen';if(!d3)$('handbar').hidden=true;note('handbtn','Finger: '+(i<0?'your mix':HAND[i][0]))};
 const reactSet=i=>{const h=HOME(),q=REACT[i][2],n={};for(const k of MODS){n[k]=q?q[k]??0:h[k];n['s_'+k]=q?.['s_'+k]??h['s_'+k]}n.smooth=q?q.smooth:h.smooth;return n};
 const reactNow=()=>REACT.findIndex((_,i)=>{const q=reactSet(i);return Object.keys(q).every(k=>Math.abs(P[k]-q[k])<.002)});
 const react=(i,auto)=>{if(!auto)remember();Object.assign(P,reactSet(i));buzz(12);sync()};
 REACT.forEach(([n,d],i)=>{const b=document.createElement('button'),t=document.createElement('b'),e=document.createElement('span');t.textContent=n;e.textContent=d;b.append(t,e);b.onclick=()=>react(i);$('feel').append(b)});
-markReact_=()=>{const c=reactNow();[...$('feel').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===c));note('custom',c<0?'You’re using your own mix. Tap any reaction to replace it.':'')};
+markReact_=()=>{markHand();const c=reactNow();[...$('feel').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===c));note('custom',c<0?'You’re using your own mix. Tap any reaction to replace it.':'')};
 markReact_();
 // change reactions by itself every 20-odd seconds
 let auto=load('melt.auto',false),autoAt=Date.now();const drawAuto=()=>{$('auto').setAttribute('aria-pressed',auto);$('auto').textContent=auto?'Changing by itself':'Change by itself'};drawAuto();
@@ -793,7 +835,9 @@ $('deep').onclick=()=>{const old={...P};remember();buzz([10,30,10,30,20]);const 
  P=clean(keepLocked(keepSound({...base(),jelly:P.jelly,glide:P.glide,a,b,mode:R()<.6?5:pick(6),pal:pick(8),dream:.6+R()*.35,detail:.4+R()*.6,noise:R()*.5,become:.2+R()*.5,mix:.2+R()*.5,echo:on(.5,.2,.7),mosh:on(.35,.3,.8),scatter:on(.25,.15,.5),spread:.1+R()*.3,grain:.2+R()*.5,trace:on(.2,.4,1),lines:R()*.6,flow:on(.7,.3,1),dir:R()*360,curl:R(),clear:R()*.3,zoom:R()<.25?-R()*.5:.1+R()*.6,spin:(R()-.5)*.8,warp:R()*.7,wander:R()*.6,mirrors:R()<.7?1:2+pick(6),sides:3+pick(8),size:.7+R()*.7,drift:R()*.6,soft:.3+R()*.6,ink:R()*.35,tape:on(.25,.1,.6)},old),old));recast();sync()};
 $('undo').onclick=()=>{if(past.length){P=past.pop();recast();buzz(8);sync()}};
 const setPlay=v=>{playing=v;$('play').textContent=v?'Pause':'Play';tell()};$('play').onclick=()=>setPlay(!playing);setPlay(playing);
-const shut=v=>{$('panel').classList.toggle('shut',v);$('panel').inert=v;$('open').hidden=!v;if(v)$('hint').classList.add('off')};
+const perch=()=>{const shut_=$('panel').classList.contains('shut'),wide=innerWidth>=760;document.documentElement.style.setProperty('--pb',shut_?'6px':wide?'0px':$('panel').offsetHeight+'px');document.body.classList.toggle('overup',!shut_&&!wide);if(wide)$('handbtn').style.left=shut_?'150px':'430px',$('handbar').style.left='430px'};
+const perchRO=new ResizeObserver(()=>perch());perchRO.observe($('panel'));addEventListener('resize',()=>perch());
+const shut=v=>{setTimeout(perch);$('panel').classList.toggle('shut',v);$('panel').inert=v;$('open').hidden=!v;if(v)$('hint').classList.add('off')};
 $('hide').onclick=()=>shut(true);$('open').onclick=()=>shut(false);
 $('keep').onclick=()=>{if(mine.length>=40){$('kept').hidden=false;return note('kept','You have 40 looks. Delete one to keep another.')}
  let k=1;while(mine.some(m=>m.n==='Mine '+k))k++;const l={id:newId(),n:'Mine '+k,o:Math.min(0,...mine.map(m=>m.o))-1,look:{...P}};mine.push(l);saveMine();push(l);if(!$('mylist').hidden)drawList();buzz(12);$('kept').hidden=false;note('kept',`Kept as “${l.n}”. Rename it under Edit my looks.`);$('p-dream').scrollTo({top:0})};
@@ -876,7 +920,7 @@ const build=()=>{
  gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!gl)return false;
  half=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
  const head='#version 300 es\nprecision highp float;precision highp int;\n',sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x};
- for(const id of['world','push','screen','neb']){const p=gl.createProgram();
+ for(const id of['world','push','screen','neb','stir']){const p=gl.createProgram();
   gl.attachShader(p,sh(gl.VERTEX_SHADER,head+'void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'));
   const f=sh(gl.FRAGMENT_SHADER,head+$('lib').textContent+$(id).textContent);gl.attachShader(p,f);gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)){if(!gl.isContextLost())console.error(id,gl.getShaderInfoLog(f));return false}
@@ -913,7 +957,7 @@ let spaceK=0;const flat=()=>1-.82*spaceK;let mirAt=0,mirI=0;const MIRS=[1,4,2,6,
 const mirStep=()=>{const every=Math.max(1,Math.round(9-8*S.mir));if(hits-mirAt>=every){mirAt=hits;mirI++;hold=Math.max(hold,.3)}return MIRS[mirI%7]};
 const mod2=k=>plain||!playing?0:S[k]*S.power;
 // ---- nebula: camera, wake and noise
-let vol=null,nebLive=false,nebMv=[0,0],nebSkip=0,nebN=0,steer=[0,0],booms=[],boomHit=0,wake=[],wakeAt=0;
+let vol=null,nebLive=false,nebMv=[0,0],nebSkip=0,nebN=0,steer=[0,0],booms=[],boomHit=0,stirOn=false,stirE=0,boxO=[0,0,0],fin={down:0,t:0,ray:null,vel:[0,0,0],hold:0,light:0,sp:0,at:[0,0,0],trav:0},kx=0,ky=0,lookA=[0,0],farN=0;
 const makeVol=()=>{const N=64,lat=[4,8,16,32].map(n=>[0,1,2].map(()=>Float32Array.from({length:n*n*n},Math.random))),out=new Uint8Array(N*N*N*4),amp=[.5,.27,.15,.08];
  const sm=Array.from({length:4},(_,o)=>{const n=[4,8,16,32][o];return Array.from({length:N},(_,x)=>{const v=x*n/N,i=Math.floor(v),f=v-i;return[i%n,(i+1)%n,f*f*(3-2*f)]})});
  for(let z=0,k=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++,k+=4)for(let c=0;c<3;c++){let t=0;for(let o=0;o<4;o++){const n=4<<o,L=lat[o][c],[x0,x1,fx]=sm[o][x],[y0,y1,fy]=sm[o][y],[z0,z1,fz]=sm[o][z],a=z0*n*n,b=z1*n*n,p=y0*n,q=y1*n;
@@ -935,22 +979,34 @@ const nebScene=(ro,rt,up,f,dz,dt)=>{const cam=w=>{const d=[w[0]-ro[0],w[1]-ro[1]
 const gh=(x,y)=>{let a=fr(x*Math.fround(.1031)),b=fr(y*Math.fround(.1030));const d=a*(b+33.33)+b*(a+33.33);a+=d;b+=d;return fr((a+b)*a*7.13)};
 let cam={};
 const nebCam=(dt,dz)=>{
- const on=touch[0]>-9,c=Math.cos(rot),s_=Math.sin(rot),tp=on?[(touch[0]*c-touch[1]*s_)/S.size,(touch[0]*s_+touch[1]*c)/S.size]:[0,0];
- // you drift toward wherever your finger is
- for(const i of[0,1])steer[i]+=((on?tp[i]*.75:0)-steer[i])*(1-Math.exp(-dt*1.3));
- const z=Z*2.3,ro=way3(z),ah=way3(z+1.4),f=norm([ah[0]-ro[0]+steer[0]*1.4,ah[1]-ro[1]+steer[1]*1.4,1.4]),rt=norm(cross([0,1,0],f)),up=cross(f,rt);
- nebScene(ro,rt,up,f,dz,dt);cam={on,tp,c,s_,ro,rt,up,f}};
+ const nf=role==='screen'?farN:pts.size,one=touch[0]>-9&&nf===1,on=one,c=Math.cos(rot),s_=Math.sin(rot),tp=one?[(touch[0]*c-touch[1]*s_)/S.size,(touch[0]*s_+touch[1]*c)/S.size]:[0,0];
+ // one finger can steer, if you want it to; two fingers always look around, and the view drifts back by itself
+ for(const i of[0,1])steer[i]+=((one?tp[i]*1.5*S.tSteer:0)-steer[i])*(1-Math.exp(-dt*1.6));
+ lookA[0]=clamp(lookA[0]-kx*1.5,-1.3,1.3)*Math.exp(-dt*.22);lookA[1]=clamp(lookA[1]-ky*1.5,-1.3,1.3)*Math.exp(-dt*.22);kx=ky=0;
+ const z=Z*2.3,ro=way3(z),ah=way3(z+1.4),f=norm([ah[0]-ro[0]+(steer[0]+lookA[0])*1.4,ah[1]-ro[1]+(steer[1]+lookA[1])*1.4,1.4]),rt=norm(cross([0,1,0],f)),up=cross(f,rt);
+ // what the finger is doing in 3D: where it points, how fast it sweeps, and whether it is holding still
+ const ray=norm([0,1,2].map(i=>rt[i]*tp[0]*1.15+up[i]*tp[1]*1.15+f[i])),K=fin;
+ if(one){K.t+=dt;if(K.ray&&K.down>.2){const v=[0,1,2].map(i=>clamp((ray[i]-K.ray[i])/Math.max(dt,.008),-4,4));K.vel=K.vel.map((a,i)=>a+(v[i]-a)*.45);K.trav+=Math.hypot(...v)*dt}else{K.vel=[0,0,0];K.trav=0}
+  K.ray=ray;K.sp=Math.hypot(...K.vel);K.down=Math.min(1,K.down+dt*9);K.hold=K.sp<.28&&K.t>.28?Math.min(1,K.hold+dt*.75):Math.max(0,K.hold-dt*1.6)}
+ else{if(K.ray&&K.t>0){const big=K.hold>.22,tap=K.t<.26&&K.trav<.10;if((big||tap)&&booms.length<3&&nf===0){booms.push([...[0,1,2].map(i=>ro[i]+K.ray[i]*2.7),big?.75+.25*K.hold:.5]);buzz(big?40:12)}}K.t=0;K.ray=null;K.hold=0;K.sp=0;K.down=Math.max(0,K.down-dt*8)}
+ if(one)K.at=[0,1,2].map(i=>ro[i]+ray[i]*2.5);K.light+=((one?S.tLight*(.55+1.1*K.hold)+K.hold*2.0:0)-K.light)*(1-Math.exp(-dt*(one?8:3)));
+ nebScene(ro,rt,up,f,dz,dt);cam={on,tp,c,s_,ro,rt,up,f,ray};airStep(dt)};
+// move the air one step: a small 256x128 pass, skipped once everything has settled
+const airStep=dt=>{if(!half)return;const busy=fin.down>.01||booms.length;stirE=busy?8:Math.max(0,stirE-dt);if(!stirE){stirOn=false;return}
+ if(!tex.p){for(const k of['p','q']){const a=target(256,128,true),b=target(256,128,true);gl.deleteFramebuffer(b.f);gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,b.t,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.clear(gl.COLOR_BUFFER_BIT);a.t2=b.t;tex[k]=a}stirOn=false}
+ const{ro,ray}=cam,org=[ro[0]-3.5,ro[1]-3.5,ro[2]-.9],u=use('stir',tex.q),F=(k,v)=>gl.uniform1f(u[k],v);if(!stirOn){for(const k of['p']){gl.bindFramebuffer(gl.FRAMEBUFFER,tex[k].f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}gl.bindFramebuffer(gl.FRAMEBUFFER,tex.q.f);boxO=org}
+ bind(0,tex.p.t,u.uA);bind(1,tex.p.t2,u.uB);gl.uniform3f(u.uOrg,...org);gl.uniform3f(u.uOld,...boxO);gl.uniform3f(u.uRo,...ro);gl.uniform3f(u.uRay,...(fin.ray||ray));gl.uniform3f(u.uVel,...fin.vel);
+ F('uDown',fin.ray?fin.down:0);F('uPush',S.tPush);F('uSwirl',S.tSwirl);F('uPart',S.tPart);F('uPaint',S.tPaint);F('uHoldF',fin.hold);F('uSpeed',Math.min(2,fin.sp));F('uDt',Math.min(dt,.04));const bo=new Float32Array(12);booms.slice(0,3).forEach((b,i)=>bo.set(b,i*4));gl.uniform4fv(u.uBoom,bo);gl.uniform1i(u.uBn,Math.min(3,booms.length));
+ tri();[tex.p,tex.q]=[tex.q,tex.p];boxO=org;stirOn=true};
 const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round((130+290*q_)/8)*8;if(!tex.n||tex.n.w!==size){drop(tex.n);drop(tex.m);tex.n=target2(size,size);tex.m=target2(size,size)}
  const{on,tp,c,s_,ro,rt,up,f}=cam;
- wake.forEach(w=>w[3]*=Math.exp(-dt*(playing?.9:.5)));wake=wake.filter(w=>w[3]>.03);
- if(on){const d=norm([tp[0]*1.15,tp[1]*1.15,1]),q=[0,1,2].map(i=>ro[i]+(rt[i]*d[0]+up[i]*d[1]+f[i]*d[2])*2.3),l=wake.at(-1);if(!l||Math.hypot(l[0]-q[0],l[1]-q[1],l[2]-q[2])>.34){const v=l?[0,1,2].map(i=>clamp((q[i]-l[i])*1.5,-.7,.7)):[0,0,0];wake.push([...q,1,v]);if(wake.length>8)wake.shift()}else{l[0]=q[0];l[1]=q[1];l[2]=q[2];l[3]=Math.min(1,l[3]+dt*4)}}
  if(P.vol===3&&playing&&Math.random()<dt*.35&&booms.length<2){const x=(R()-.5)*3,y=(R()-.5)*2,d=2.2+R()*3;booms.push([...[0,1,2].map(i=>ro[i]+f[i]*d+rt[i]*x+up[i]*y),.55+R()*.45])}
  booms.forEach(b=>b[3]-=dt*1.1);booms=booms.filter(b=>b[3]>0);if(hits!==boomHit){boomHit=hits;const a=mod('punch')+mod('rip')+mod('shape')*.5;if((a>.12||P.vol===3)&&booms.length<3){const t=hits*2.4;booms.push([...[0,1,2].map(i=>ro[i]+f[i]*2.6+(rt[i]*Math.cos(t)+up[i]*Math.sin(t))*.7),Math.min(1,.5+a*.6)])}}
  const u=use('neb',tex.m),F1=(k,v)=>gl.uniform1f(u[k],v);bind(0,tex.n.t,u.uOld);bind(2,tex.n.t2,u.uOld2);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_3D,vol);gl.uniform1i(u.uVol,1);gl.uniform2f(u.uRes,size,size);
  F1('T',T);F1('uJit',(nebN++*.61803)%1);F1('uKeep',clamp(Math.pow(.80,dt*60),.45,.82));F1('uGlow',plain||!playing?0:Math.min(1.4,Math.max(lev[0],lev[4])*S.power*Math.max(S.shape,S.beat,S.thr,S.punch,S.hue)));F1('uDz',clamp(dz*1.0,-.12,.12));F1('uDr',dr);F1('uPh',phase);gl.uniform1i(u.uSteps,Math.round(18+22*q_));
  gl.uniform3f(u.uRo,...ro);gl.uniformMatrix3fv(u.uCam,false,[...rt,...up,...f]);gl.uniform3fv(u.uPal,pal.slice(0,18));gl.uniform3fv(u.uInkC,pal.slice(18,21));gl.uniform3fv(u.uHi,pal.slice(21,24));
- const wk=new Float32Array(32);const wv=new Float32Array(24);wake.forEach((w,i)=>{wk.set(w.slice(0,4),i*4);wv.set(w[4]||[0,0,0],i*3)});gl.uniform3fv(u.uWakeV,wv);gl.uniform4fv(u.uWake,wk);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);F1('uFine',clamp((size-150)/230,0,1));F1('uGas',(S.gas-.5)*.20);{const A=S.dir*.0174533,fl=(Math.pow(S.flow,1.5)*.9+mod('flowA')*1.2)*dt*(playing?S.speed:0);for(const i of[0,1,2])wind[i]-=(rt[i]*Math.cos(A)+up[i]*Math.sin(A))*fl;wind[1]+=playing?dt*.012:0;for(const i of[0,1,2])wind[i]%=1e3}
- gl.uniform3f(u.uWind,...wind);turb+=(Math.min(1.6,.25+S.curl*S.flow*1.1+S.warp*1.3+mod('mids')*1.1)-turb)*Math.min(1,dt*2.5);F1('uTurb',turb*(P.vol===4?1.7:1));gl.uniform1i(u.uScene,P.vol);F1('uLamp',LAMP[P.vol]);F1('uCut',nebSee.cut);gl.uniform1i(u.uWn,wake.length);gl.uniform1i(u.uBn,booms.length);gl.uniform1fv(u.uSpec,spec);
+ gl.uniform3f(u.uBoxO,...boxO);gl.uniform1i(u.uStir,stirOn?1:0);bind(4,(tex.p||tex.d).t,u.uA);bind(5,tex.p?tex.p.t2:tex.d.t,u.uB);gl.uniform4f(u.uFin,...fin.at,fin.light);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);F1('uFine',clamp((size-150)/230,0,1));F1('uGas',(S.gas-.5)*.20);{const A=S.dir*.0174533,fl=(Math.pow(S.flow,1.5)*.9+mod('flowA')*1.2)*dt*(playing?S.speed:0);for(const i of[0,1,2])wind[i]-=(rt[i]*Math.cos(A)+up[i]*Math.sin(A))*fl;wind[1]+=playing?dt*.012:0;for(const i of[0,1,2])wind[i]%=1e3}
+ gl.uniform3f(u.uWind,...wind);turb+=(Math.min(1.6,.25+S.curl*S.flow*1.1+S.warp*1.3+mod('mids')*1.1)-turb)*Math.min(1,dt*2.5);F1('uTurb',turb*(P.vol===4?1.7:1));gl.uniform1i(u.uScene,P.vol);F1('uLamp',LAMP[P.vol]);F1('uCut',nebSee.cut);gl.uniform1i(u.uBn,booms.length);gl.uniform1fv(u.uSpec,spec);
 
  // draw only the part of the cloud that can reach the screen
  {const m=Math.min(innerWidth,innerHeight),hx=innerWidth/2/m,hy=innerHeight/2/m,k=1/(S.size*.94),pad=.10+S.warp*.3,cs=[];let x0=9,x1=-9,y0=9,y1=-9;for(const x of[-hx-off[0],hx-off[0]])for(const y of[-hy-off[1],hy-off[1]]){const X=(x*c-y*s_)*k,Y=(x*s_+y*c)*k;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
@@ -1010,16 +1066,16 @@ const loop=now=>{requestAnimationFrame(loop);if(!gl||gl.isContextLost()||now-las
    Both are this person's own open pages. The remote keeps its full state in
    its room presence, so a screen that joins late gets it at once. Only pages
    of the same account (isMe, stamped by the platform) are ever obeyed. */
-let room=null,roomDead=false;const acc={x:0,y:0,z:0,r:0};let owed={x:0,y:0,z:0,r:0},lastPulse=0,idleT,heard=new Map(),toastT;
+let room=null,roomDead=false;const acc={x:0,y:0,z:0,r:0,p:0,q:0};let owed={x:0,y:0,z:0,r:0,p:0,q:0},lastPulse=0,idleT,heard=new Map(),toastT;
 const rnd=v=>Math.round(v*1e4)/1e4;
 const toast=(t,go,fn,ms)=>{clearTimeout(toastT);$('toast').hidden=!t;note('toasttext',t||'');$('toastgo').hidden=!go;note('toastgo',go||'');$('toastgo').onclick=fn||null;if(ms)toastT=setTimeout(()=>$('toast').hidden=true,ms)};
 const send=p=>{room?.presence(p).catch(()=>{})};
 tell=()=>{if(role!=='remote'||!room)return;const look={};for(const k in P)look[k]=rnd(P[k]);send({role:'remote',look,casts,playing,perf,bpm:rnd(bpm),tapN,plain,pw})};
-const padTell=e=>{if(role!=='remote')return;acc.x+=force[0];acc.y+=force[1];acc.z+=kz;acc.r+=kr;force=[0,0];kz=kr=0;
- send({pad:{x:rnd(acc.x),y:rnd(acc.y),z:rnd(acc.z),r:rnd(acc.r),u:rnd(at[0]),v:rnd(at[1]),d:pts.size}});
+const padTell=e=>{if(role!=='remote')return;acc.x+=force[0];acc.y+=force[1];acc.z+=kz;acc.r+=kr;acc.p+=kx;acc.q+=ky;force=[0,0];kz=kr=kx=ky=0;
+ send({pad:{x:rnd(acc.x),y:rnd(acc.y),z:rnd(acc.z),r:rnd(acc.r),p:rnd(acc.p),q:rnd(acc.q),u:rnd(at[0]),v:rnd(at[1]),d:pts.size}});
  const d=$('dot');d.style.opacity=pts.size?1:0;if(e)d.style.transform=`translate(${e.clientX}px,${e.clientY}px)`};
 const remotePulse=now=>{if(now-lastPulse<36)return;lastPulse=now;listen(now);const on=hearing();if(on)send({lv:lev.map(v=>Math.round(v*99)),sp:[...spec].map(v=>Math.round(v*99))});else if(remotePulse.on)send({lv:null,sp:null});remotePulse.on=on};
-const farStep=dt=>{if(role!=='screen')return;const g=1-Math.exp(-dt*14);force[0]+=owed.x*g;force[1]+=owed.y*g;kz+=owed.z*g;kr+=owed.r*g;for(const k in owed)owed[k]*=1-g};
+const farStep=dt=>{if(role!=='screen')return;const g=1-Math.exp(-dt*14);force[0]+=owed.x*g;force[1]+=owed.y*g;kz+=owed.z*g;kr+=owed.r*g;kx+=owed.p*g;ky+=owed.q*g;for(const k in owed)owed[k]*=1-g};
 const num=(v,d=0)=>Number.isFinite(v)?v:d;
 const obey=p=>{const m=p.presence,h=heard.get(p.peer)||{first:true};
  const lk=JSON.stringify(m.look);if(m.look&&lk!==h.look){const old=P;P=clean(m.look);if(h.casts!==m.casts||P.a!==old.a||P.b!==old.b)recast();else if(['mode','pal','mirrors','sides','stripes'].some(k=>P[k]!==old[k]))hold=1;sync()}else if(h.casts!==m.casts&&!h.first)recast();
@@ -1028,7 +1084,7 @@ const obey=p=>{const m=p.presence,h=heard.get(p.peer)||{first:true};
  if(m.bpm)bpm=clamp(num(m.bpm,112),40,220);if(m.tapN!==h.tapN&&!h.first)beat0=performance.now();
  far=Array.isArray(m.lv)&&Array.isArray(m.sp)?{lv:[0,1,2,3,4].map(i=>clamp(num(m.lv[i])/99,0,1)),sp:Array.from({length:16},(_,i)=>clamp(num(m.sp[i])/99,0,1))}:null;
  if(!!m.plain!==plain||num(m.pw)!==pw){if(plain&&!m.plain)hold=1;plain=!!m.plain;pw=clamp(Math.round(num(m.pw)),0,5);showPlain()}
- const d=m.pad;if(d&&typeof d==='object'){if(h.pad&&d!==h.pad)for(const k of['x','y','z','r'])owed[k]=clamp(owed[k]+num(d[k])-num(h.pad[k]),-2,2);
+ const d=m.pad;if(d&&typeof d==='object'){farN=num(d.d);if(h.pad&&d!==h.pad)for(const k of['x','y','z','r','p','q'])owed[k]=clamp(owed[k]+num(d[k])-num(h.pad[k]),-2,2);
   at=[clamp(num(d.u,.5),0,1),clamp(num(d.v,.5),0,1)];const q=Math.min(innerWidth,innerHeight);touch=d.d?[(at[0]-.5)*innerWidth/q,(at[1]-.5)*innerHeight/q]:[-99,-99]}
  heard.set(p.peer,{perf:m.perf,look:lk,casts:m.casts,tapN:m.tapN,pad:d})};
 const others=r=>room?room.peers().filter(p=>p.isMe&&!p.sameTab&&p.presence.role===r):[];
@@ -1145,7 +1201,7 @@ cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId)}catch{}pts.set(e.poin
 const padH=()=>role==='remote'?Math.max(120,$('panel').getBoundingClientRect().top):innerHeight;
 cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o){if(e.pointerType==='mouse')touch=world(e);return}const n=pos(e),m=Math.min(innerWidth,padH());
  if(pts.size===1){at=[n[0]/innerWidth,1-n[1]/padH()];force[0]+=(n[0]-o[0])/m;force[1]+=(o[1]-n[1])/m;touch=world(e)}
- else if(pts.size===2){const q=[...pts].find(([i])=>i!==e.pointerId)[1],v=[o[0]-q[0],o[1]-q[1]],w=[n[0]-q[0],n[1]-q[1]],lv=Math.hypot(...v),lw=Math.hypot(...w);
+ else if(pts.size===2){kx+=(n[0]-o[0])/m*.5;ky+=(o[1]-n[1])/m*.5;const q=[...pts].find(([i])=>i!==e.pointerId)[1],v=[o[0]-q[0],o[1]-q[1]],w=[n[0]-q[0],n[1]-q[1]],lv=Math.hypot(...v),lw=Math.hypot(...w);
   if(lv>20&&lw>20){kz+=Math.log(lw/lv)*1.4;let a=Math.atan2(w[1],w[0])-Math.atan2(v[1],v[0]);a=Math.atan2(Math.sin(a),Math.cos(a));kr-=a}}
  pts.set(e.pointerId,n);padTell(e)};
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(!pts.size)touch=[-99,-99];padTell(null)};
