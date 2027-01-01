@@ -285,7 +285,7 @@ vec4 eyes(vec2 p){
   float gl=smoothstep(.03,.02,length(vec2(bx,by)-g-vec2(.045,.05)));
   return vec4(bh+d*2.2+.03*sin(an*14.),mix(1.,1.1,iris),max(pup*(1.-gl),max(smoothstep(.02,.001,abs(d-.18)),smoothstep(-.035,-.02,best))),max(1.-iris,gl));
  }
- return vec4(best*1.35+br/6.-T*.06+.5,1.08-best*.7,smoothstep(.02,.001,best),0.);
+ return vec4(best*1.35+q.y/4.2-T*.06+.5,1.08-best*.7,smoothstep(.02,.001,best),0.);
 }
 vec4 scales(vec2 p){
  float N=uSides+5.,r=length(p)+1e-4;vec2 q=vec2(atan(p.y,p.x),log(r))*N/TAU;q.y-=Z*1.4;
@@ -425,16 +425,21 @@ void main(){
 </script>
 
 <script id="push" type="x-shader">
-uniform sampler2D uDisp;uniform vec2 uRes,uAt,uForce;uniform float uDecay,uJelly,uDt;uniform vec3 uPoke[4];out vec4 o;
-void main(){vec2 uv=gl_FragCoord.xy/uRes,px=1./uRes;vec4 s=texture(uDisp,uv);s=texture(uDisp,uv-s.xy*.03);vec2 d=s.xy*uDecay,v=s.zw;
- vec2 lap=texture(uDisp,uv+vec2(px.x,0)).xy+texture(uDisp,uv-vec2(px.x,0)).xy+texture(uDisp,uv+vec2(0,px.y)).xy+texture(uDisp,uv-vec2(0,px.y)).xy-4.*s.xy;
- v+=uJelly*(-130.*d*uDt+lap*.30/max(uDt,.008));v*=exp(-uDt*mix(30.,2.6,sqrt(uJelly)));
+// A springy skin: xy = how far it is pulled, zw = how fast it moves. Always stepped at a fixed 1/60 s, whatever the
+// screen's frame rate, with wave speed well under the stable limit, inner friction that kills grid-sized wiggles,
+// and a cap on the stretch. Without all three, loud hits pump it up until it locks into a grid of cells.
+uniform sampler2D uDisp;uniform vec2 uRes,uAt,uForce;uniform float uJelly;uniform vec3 uPoke[4];out vec4 o;
+void main(){const float H=1./60.;vec2 uv=gl_FragCoord.xy/uRes,px=1./uRes;vec4 s=texture(uDisp,uv),
+ lap=texture(uDisp,uv+vec2(px.x,0))+texture(uDisp,uv-vec2(px.x,0))+texture(uDisp,uv+vec2(0,px.y))+texture(uDisp,uv-vec2(0,px.y))-4.*s;
+ vec2 d=s.xy+lap.xy*.03,v=s.zw+lap.zw*.14;
+ v+=uJelly*(-120.*d+lap.xy*.10/(H*H))*H;v*=exp(-H*mix(30.,4.,sqrt(uJelly)));d*=exp(-H*(.75+2.2*uJelly));
  vec2 asp=uRes/min(uRes.x,uRes.y),r=(uv-uAt)*asp;float g=exp(-dot(r,r)/.028);
- d+=uForce*g*(1.-.5*length(d));d+=vec2(-r.y,r.x)*g*length(uForce)*1.2;v+=uForce*g*uJelly*9.;
+ d+=uForce*g*(1.-.5*length(d));d+=vec2(-r.y,r.x)*g*length(uForce)*1.2;v+=uForce*g*uJelly*6.;
  // punches: each pushes the skin outward from one spot, like a thumb from behind
  for(int i=0;i<4;i++){vec2 q=(uv-uPoke[i].xy)*asp;float l=length(q)+1e-4,w=.17+.12*min(abs(uPoke[i].z),1.5);v+=q/l*(l/w)*exp(.5-.5*l*l/(w*w))*uPoke[i].z*1.25;}
- d+=v*uDt;if(abs(d.x)+abs(d.y)+.1*(abs(v.x)+abs(v.y))<.004){d*=.9;v*=.9;}
- o=vec4(clamp(d,-.9,.9),clamp(v,-9.,9.));}
+ v*=min(1.,2.2/(length(v)+1e-4));d+=v*H;d*=min(1.,mix(.8,.13,uJelly)/(length(d)+1e-4));
+ if(length(d)<.0012&&length(v)<.012){d=vec2(0);v=vec2(0);}
+ o=vec4(d,v);}
 </script>
 
 <script id="screen" type="x-shader">
@@ -521,7 +526,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 let P=clean(load('melt.look3',null)||fill(LOOKS[0])),mine=load('melt.mine',[]);
 const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 mine=(Array.isArray(mine)?mine:[]).filter(l=>l&&typeof l==='object').map((l,i)=>l.look?l:{id:newId()+i,n:'Mine '+(i+1),o:i,look:l});
-const past=[];let RA=P.a,RB=P.b,mx=P.mix;let hold=0,casts=0,role='solo',tell=()=>{};const recast=()=>{casts++;RA=P.a;RB=P.b;mx=P.mix;hold=1};let playing=!calm,bpm=112,beat0=performance.now();
+const past=[];let RA=P.a,RB=P.b,mx=P.mix;let hold=0,casts=0,role='solo',tell=()=>{},stirUp=()=>{};const recast=()=>{casts++;RA=P.a;RB=P.b;mx=P.mix;hold=1};let playing=!calm,bpm=112,beat0=performance.now();
 const buzz=n=>{try{navigator.vibrate?.(n)}catch{}};
 
 /* ---------- controls ---------- */
@@ -559,7 +564,7 @@ const drawList=()=>{const box=$('mylist');box.textContent='';if(!mine.length)box
 $('manage').onclick=()=>{const o=$('mylist').hidden;$('mylist').hidden=!o;$('manage').setAttribute('aria-expanded',o);$('manage').textContent=o?'Done':'Edit my looks';if(o)drawList()};
 const sync=()=>{for(const k in DEF){const e=$(k),d=DEF[k];e.value=P[k];e.style.setProperty('--v',(P[k]-d[1])/(d[2]-d[1])*100+'%')}
  document.querySelectorAll('[data-pick]').forEach(e=>[...e.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P[e.dataset.pick])));
- [...$('pals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P.pal));$('undo').disabled=!past.length;if(role!=='screen')store('melt.look3',P);tell()};
+ [...$('pals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P.pal));stirUp();$('undo').disabled=!past.length;if(role!=='screen')store('melt.look3',P);tell()};
 const remember=()=>{past.push({...P});if(past.length>40)past.shift()};
 for(const k in DEF){const e=$(k),d=DEF[k];[e.min,e.max,e.step]=[d[1],d[2],d[3]];e.id=k;
  let held=false;
@@ -596,7 +601,7 @@ document.querySelectorAll('.page').forEach(pg=>{const ks=[...pg.querySelectorAll
 $('reset').onclick=()=>{remember();P=HOME();recast();buzz([10,30,10]);sync()};
 // plain view hides every effect without touching the settings behind it
 const OFF={dream:0,echo:0,mosh:0,scatter:0,trace:0,tape:0,flow:0,warp:0,wander:0,noise:0,drift:0,mirrors:1,soft:0,glide:.15,size:1,stripes:1,ink:.6,mix:0,become:0};
-let plain=false,pw=0;const showPlain=()=>{$('plain').setAttribute('aria-pressed',plain);$('next').hidden=!plain;$('tv').hidden=plain;tell();$('next').textContent=WORLDS[pw]+' \u203a';$('next').setAttribute('aria-label',`Showing ${WORLDS[pw]}. Next world`)};
+let plain=false,pw=0;const showPlain=()=>{stirUp();$('plain').setAttribute('aria-pressed',plain);$('next').hidden=!plain;$('tv').hidden=plain;tell();$('next').textContent=WORLDS[pw]+' \u203a';$('next').setAttribute('aria-label',`Showing ${WORLDS[pw]}. Next world`)};
 $('plain').onclick=()=>{plain=!plain;pw=RA;if(!plain)hold=1;buzz(10);showPlain()};$('next').onclick=()=>{pw=(pw+1)%6;buzz(8);showPlain()};
 // deep shuffle: pile on several effects and let it melt
 $('deep').onclick=()=>{const old={...P};remember();buzz([10,30,10,30,20]);const a=pick(6);let b=pick(5);if(b>=a)b++;const on=(p,lo,hi)=>R()<p?lo+R()*(hi-lo):0;
@@ -717,8 +722,9 @@ const punchStep=()=>{const a=S.punch*S.power;if(a<.01||plain||!playing)return;co
  if(hits!==pokeN&&P.s_punch===3||P.s_punch!==3&&v>.75&&punchStep.v<=.75){const t=hits*2.4,q=.10+.22*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*(.7+.6*lev[4])])}pokeN=hits;punchStep.v=v;
  if(lev[2]>.8&&wasHi<=.8){const t=R()*6.28,q=.25+.3*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*-.45])}wasHi=lev[2]};
 const mod2=k=>plain||!playing?0:S[k]*S.power;
-const show=()=>{const u=use('screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,clamp(S.tape+mod('glitch')*.35,0,1));bind(1,tex.d.t,u.uDisp);gl.uniform1f(u.uJel,half?S.jelly:0);gl.uniform1f(u.uRip,mod2('rip'));gl.uniform1f(u.uThr,Math.min(1.1,mod('thr')));gl.uniform1f(u.uFr,-histT);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform1fv(u.uHist,hist);gl.uniform1f(u.uTrace,S.trace);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(S.trace>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
-const frame=(dt,now)=>{
+const show=()=>{const u=use('screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,clamp(S.tape+mod('glitch')*.35,0,1));bind(1,tex.d.t,u.uDisp);gl.uniform1f(u.uJel,plain||!half?0:S.jelly);gl.uniform1f(u.uRip,mod2('rip'));gl.uniform1f(u.uThr,Math.min(1.1,mod('thr')));gl.uniform1f(u.uFr,-histT);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform1fv(u.uHist,hist);gl.uniform1f(u.uTrace,S.trace);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(S.trace>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
+let skinT=0,dirty=1.5,drawn='',kz0=0;
+const frame=(dt,now)=>{kz0=kz||kr;
  resize();farStep(dt);
  const Q=plain?{...P,...OFF}:P,tau=.06+2.6*Q.glide*Q.glide,ease=1-Math.exp(-dt/tau);hold=Math.max(0,hold-dt/(tau*2.2+.25));for(const k in DEF)S[k]=DEF[k][3]===1?Q[k]:S[k]+(Q[k]-S[k])*ease;
  const pf=PF[P.pal];for(let i=0;i<pf.length;i++)now_.pal[i]+=(pf[i]-now_.pal[i])*ease;
@@ -734,11 +740,14 @@ const frame=(dt,now)=>{
  else if(S.become>.02){mx+=run*S.become*.16;if(mx>=1){RA=RB;do RB=pick(6);while(RB===RA);mx=0}mix=mx}
  else{mx+=(S.mix-mx)*ease;mix=clamp(mx+w*.45*Math.sin(T*.19)*(S.mix>.02&&S.mix<.98?1:0),0,1)}
  mix_=mix;const md=mod('mids'),hi=mod('highs'),warp=S.warp+md*.75+w*.25*(.5+.5*Math.sin(T*.29));
- if(half){const u=use('push',tex.e);bind(0,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,tex.e.w,tex.e.h);gl.uniform2f(u.uAt,...at);gl.uniform2f(u.uForce,...force);gl.uniform1f(u.uDecay,Math.exp(-dt*(.75+2.2*S.jelly)));gl.uniform1f(u.uJelly,S.jelly);gl.uniform1f(u.uDt,Math.min(dt,.034));{const k=new Float32Array(12);if(plain||!playing)pokes.length=0;pokes.splice(0,4).forEach((p,i)=>k.set(p,i*3));gl.uniform3fv(u.uPoke,k)}tri();[tex.d,tex.e]=[tex.e,tex.d]}force=[0,0];
+ if(half){skinT=Math.min(skinT+dt*60,4);while(skinT>=1){skinT--;const u=use('push',tex.e);bind(0,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,tex.e.w,tex.e.h);gl.uniform2f(u.uAt,...at);gl.uniform2f(u.uForce,...force);gl.uniform1f(u.uJelly,plain?0:S.jelly);
+   const k=new Float32Array(12);if(plain||!playing)pokes.length=0;pokes.splice(0,4).forEach((p,i)=>k.set(p,i*3));gl.uniform3fv(u.uPoke,k);tri();[tex.d,tex.e]=[tex.e,tex.d];force=[0,0]}}else force=[0,0];
+ // paused means still: the world and its feedback only redraw while something is being changed by hand
+ if(pts.size||kz0)dirty=Math.max(dirty,.35);if(playing)dirty=0;else{dirty=Math.max(0,dirty-dt);if(!dirty&&drawn===W+'x'+H){show();return}}drawn=W+'x'+H;
  const u=use('world',tex.b),f=(k,v)=>gl.uniform1f(u[k],v);
- bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',playing?clamp(dt*60,.3,2.2):.0);bind(1,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
- f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',S.mirrors);f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5);f('uClear',S.clear);f('uJel',half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*(.10+.38*S.clear),0,.42));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
- f('uDz',clamp(dz*.55+Math.sign(S.zoom||1)*.0025,-.2,.2));f('uDr',dr);f('uHue',S.drift*dt*1.6);f('uEcho',S.echo<.005?0:Math.pow(.25+.75*S.echo,dt*60*.5)*Math.min(1,S.echo*4));
+ bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
+ f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',S.mirrors);f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5);f('uClear',S.clear);f('uJel',plain?2:half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*(.10+.38*S.clear),0,.42));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
+ f('uDz',clamp(dz*.55+(playing?Math.sign(S.zoom||1)*.0025:0),-.2,.2));f('uDr',dr);f('uHue',S.drift*dt*1.6);f('uEcho',S.echo<.005?0:Math.pow(.25+.75*S.echo,dt*60*.5)*Math.min(1,S.echo*4));
  gl.uniform1i(u.A,plain?pw:RA);gl.uniform1i(u.B,RB);gl.uniform1i(u.uMode,P.mode);
  gl.uniform3fv(u.uPal,now_.pal.slice(0,18));gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));
  tri();[tex.a,tex.b]=[tex.b,tex.a];show()};
@@ -879,6 +888,7 @@ const join=c=>{c=c.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6)return
 if(away){relay().then(()=>note('tvurl',homeUrl().replace(/^https?:\/\//,'')+'#screen'));$('joinbtn').onclick=()=>join($('typed').value);$('typed').onkeydown=e=>{if(e.key==='Enter')join(e.target.value)};$('selfscreen').onclick=()=>setRole('screen');addEventListener('pagehide',()=>pairLink?.bye?.())}
 
 /* ---------- touch ---------- */
+stirUp=()=>{dirty=Math.max(dirty,1.2)};
 const pts=new Map();const pos=e=>[e.clientX,e.clientY];
 const world=e=>{const m=Math.min(innerWidth,innerHeight);return[(e.clientX-innerWidth/2)/m-off[0],(innerHeight/2-e.clientY)/m-off[1]]};
 cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,pos(e));touch=world(e);at=[e.clientX/innerWidth,1-e.clientY/padH()];padTell(e);$('hint').classList.add('off')};
@@ -897,7 +907,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 
 if(build()){if(calm)for(let i=0;i<30;i++)frame(.03,0);requestAnimationFrame(loop);setTimeout(()=>$('hint').classList.add('off'),9000)}else $('fail').hidden=false;
 let was='';try{was=sessionStorage.getItem('melt.role')}catch{}if(location.hash==='#screen')was='screen';const inv=/^#join-([A-Z0-9]{6})$/i.exec(location.hash);if(away&&inv)was='';if(was==='screen'||(was==='remote'&&!away))setRole(was);if(away){let c=inv?.[1];try{c=c||(was==='remote'&&sessionStorage.getItem('melt.join'))}catch{}if(c)join(c)}
-window.melt={show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
+window.melt={raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
 }
 </script>
 </body>
