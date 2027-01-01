@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Melt machine</title>
+<meta name="claude:search" content="A full-screen psychedelic visualizer you steer by touch. The picture keeps regenerating from its own last frame, like an AI image caught mid-generation, while an endless current carries tunnels, hills, eyes, scales, caves and liquid that dissolve into each other. Sliders set motion, blending and colour, and the microphone, a song file or a tapped tempo drives it. A plain view shows each world with no effects, and everything can be reset or undone. One device can be the TV screen while a phone acts as its remote. Also known as: shader toy, VJ tool, music visualizer, video feedback synth.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Shrikhand&display=swap" rel="stylesheet">
+<style>
+:root{--sun:#ffd23f;--ink:#250a3d;--red:#ee3124;--pale:#fff1b8;--teal:#0f8f86}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--ink);color:var(--ink);color-scheme:light;font:500 16px/1.4 Rubik,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Live psychedelic animation. Drag to smear it, pinch to zoom, twist to turn."></canvas>
+
+<style>
+#hint{position:fixed;top:18px;left:16px;right:16px;text-align:center;pointer-events:none;transition:opacity .6s}
+#hint h1{font:400 clamp(34px,10vw,52px)/1.05 Shrikhand,Rubik,serif;margin:0;color:var(--sun);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}
+#hint p{display:inline-block;margin:8px 0 0;padding:6px 14px;border-radius:99px;background:var(--ink);color:var(--pale);font-size:15px}
+#hint.off{opacity:0}
+#fail button{border:0;background:none;color:var(--sun);text-decoration:underline;padding:0;font:inherit}
+#fail{position:fixed;inset:20% 24px auto;color:var(--pale);font-size:18px}
+</style>
+<div id="hint"><h1>Melt machine</h1><p>Drag to smear. Pinch and twist to steer.</p></div>
+<p id="fail" hidden>This browser can’t run WebGL 2, which the picture needs. Try a current version of Chrome, Safari or Firefox, or <button id="failver">open an earlier version</button>.</p>
+
+<style>
+#panel{position:fixed;left:0;right:0;bottom:0;background:var(--sun);border-radius:26px 26px 0 0;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#panel.shut{transform:translateY(calc(100% + 60px))}
+.bar{display:flex;gap:6px;padding:10px 12px 6px}
+.bar button,.solid{flex:1;min-height:44px;border:0;border-radius:99px;background:var(--ink);color:var(--pale);font-weight:500;padding:0 10px}
+.bar #deep{background:#7a2bb5;color:#fff;font-weight:700}
+.bar #shuffle{background:var(--red);color:#fff;flex:1.3;font-weight:700}
+.bar button:disabled{background:#d9a91f;color:#5a3a33}
+#tabs{display:flex;flex-wrap:wrap;padding:0 8px;border-bottom:3px solid var(--ink)}
+#tabs button{flex:1 1 auto;font-size:15px;min-height:44px;border:0;background:none;border-radius:99px;padding:0 9px}
+#tabs hr{flex:0 0 100%;height:0;margin:0;border:0}#tabs{padding-bottom:6px}.only{display:block;width:100%;margin-top:8px}
+#tabs [aria-selected=true]{background:var(--ink);color:var(--sun);font-weight:700}
+.page{overflow-y:auto;padding:12px 16px 20px;overscroll-behavior:contain}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:3px 16px;scrollbar-width:none}
+.chips button{flex:none;min-height:44px;padding:0 15px;border:2px solid var(--ink);border-radius:99px;background:var(--pale)}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--sun)}
+.lab{margin:0 0 3px;font-weight:700;font-size:15px}
+.row{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:10px;min-height:46px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:linear-gradient(90deg,var(--red) var(--v),var(--pale) var(--v));border:2px solid var(--ink)}
+input[type=range]::-moz-range-track{height:10px;border-radius:9px;background:linear-gradient(90deg,var(--red) var(--v),var(--pale) var(--v));border:2px solid var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:var(--ink);border:4px solid var(--sun);box-shadow:0 0 0 2px var(--ink)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:4px solid var(--sun)}
+.pals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.pals button{height:48px;padding:0;border:2px solid var(--ink);border-radius:12px;overflow:hidden;display:flex}
+.pals i{flex:1;height:100%}
+.pals [aria-pressed=true]{outline:4px solid var(--red);outline-offset:1px}
+.two{display:flex;gap:8px;margin:8px 0}
+.note{margin:6px 0 0;font-size:14px;font-weight:400}
+label.solid{display:grid;place-items:center;position:relative;overflow:hidden;cursor:pointer}
+label.solid input{position:absolute;inset:0;opacity:0}
+#over{position:absolute;right:12px;top:-54px;display:flex;gap:6px}
+#over button{min-height:44px;padding:0 15px;border:2px solid var(--ink);border-radius:99px;background:var(--pale);font-size:15px}
+#over [aria-pressed=true]{background:var(--ink);color:var(--sun)}
+.two .solid.only{margin:0}
+#open{position:fixed;right:14px;bottom:18px;min-height:48px;padding:0 20px;border:0;border-radius:99px;background:var(--sun);font-weight:700}
+@media(min-width:760px){#panel{left:16px;right:auto;bottom:16px;width:390px;border-radius:26px}#panel.shut{transform:translateY(calc(100% + 80px))}#open{right:auto;left:16px}}
+</style>
+<style>
+:root{--ph:min(30vh,280px)}.page{height:var(--ph)}
+#grip{display:block;width:100%;height:22px;border:0;background:none;padding:0;touch-action:none;cursor:ns-resize}#grip::before{content:"";display:block;width:52px;height:6px;border-radius:9px;background:var(--ink);opacity:.45;margin:5px auto 0}
+.bar{padding-top:2px}#tabs{flex-wrap:nowrap;padding-bottom:6px}#tabs button{padding:0 6px}
+.card{border:2px solid var(--ink);border-radius:16px;padding:0 6px 0 10px;margin-bottom:8px;background:#ffdc62}.head{display:flex;align-items:center;gap:4px}.head>div{flex:1}.head>.lab{flex:1;margin:0}.more{width:40px;height:46px;border:0;background:none;padding:8px;flex:none}.more svg{transition:transform .2s;display:block}.more[aria-expanded=true] svg{transform:rotate(180deg)}.sub{padding:0 4px 10px 0}
+.solid.ghost{background:none;color:var(--ink);border:2px solid var(--ink)}#locking[aria-pressed=true]{background:var(--ink);color:var(--sun)}
+body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([aria-pressed=true]){display:none}
+/* while a slider is being dragged, everything else steps aside so the picture shows */
+#panel.tweak{background:transparent}#panel.tweak *{visibility:hidden}#panel.tweak .row.on,#panel.tweak .row.on *{visibility:visible}#panel.tweak .row.on{background:var(--sun);border-radius:14px;box-shadow:0 0 0 8px var(--sun)}
+@media(min-width:760px){:root{--ph:min(46vh,400px)}}
+</style>
+<section id="panel" aria-label="Controls">
+  <div id="over"><button id="play">Pause</button><button id="tv">TV</button><button id="next" hidden></button><button id="plain" aria-pressed="false">Plain view</button></div>
+  <button id="grip" aria-label="Make the controls taller or shorter"></button>
+  <div class="bar"><button id="hide">Hide</button><button id="undo" disabled>Undo</button><button id="nudge">Nudge</button><button id="shuffle">Shuffle</button><button id="deep" aria-label="Deep shuffle">Deep</button></div>
+  <div id="tabs" role="tablist"></div>
+  <div class="page" id="p-dream">
+    <div id="looks"></div>
+    <div class="two"><button class="solid" id="keep">Keep this look</button><button class="solid" id="manage" aria-expanded="false">Edit my looks</button></div>
+    <div id="mylist" hidden></div><p class="note" id="kept" role="status" hidden></p>
+    <p class="lab" style="margin-top:12px">Picture quality</p><div class="chips" id="perf"></div><p class="note" id="fps"></p>
+    <div class="two"><button class="solid ghost" id="reset">Reset everything</button><button class="solid ghost" id="locking" aria-pressed="false">Lock sliders</button></div>
+    <div class="two"><button class="solid ghost" id="sharelook">Copy look link</button><button class="solid ghost" id="verbtn">Versions</button></div>
+    <p class="note" id="sharenote" role="status"></p>
+  </div>
+  <div class="page" id="p-blend" hidden>
+    <p class="lab">World</p><div class="chips" data-pick="a"></div>
+    <div class="row"><label for="mix">Blend in</label><input type="range" id="mix"></div>
+    <p class="lab">Second world</p><div class="chips" data-pick="b"></div>
+    <p class="lab">How they blend</p><div class="chips" data-pick="mode"></div>
+    <div id="nebbox" hidden><p class="lab grp">What your finger does</p><div class="chips" id="hand"></div>
+    <div class="card"><div class="head"><p class="lab">Stack your own</p><button class="more" aria-expanded="false" aria-label="Stack your own touch effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden><div data-rows="tPush,tSwirl,tPart,tLight,tPaint,tSteer,tShot"></div></div></div>
+    <p class="note" style="margin:0 0 8px">Hold still to gather gas, then let go to burst it. Tap for a puff. With Launch, tap to fire, hold to charge, or drag to spray. With two fingers, drag to look around, pinch to fly and twist to roll.</p><p class="lab grp">Which 3D space</p><div class="chips" data-pick="vol"></div><div data-rows="gas,stars,sights"></div><p class="note" style="margin:0 0 8px">Sights are planets, black holes, galaxies and pulsars.</p></div>
+    <div data-rows="become,size,sides"></div>
+  </div>
+  <div class="page" id="p-fx" hidden>
+    <div data-rows="clear"></div><p class="note" style="margin:0 0 8px">Turn Clarity up if things get muddy.</p>
+    <div data-card="dream|detail,noise"></div><div data-card="mosh|block,slide"></div><div data-card="scatter|spread,grain"></div><div data-card="trace|lines,thick"></div><div data-card="echo|"></div><div data-card="mirrors|"></div><div data-card="tape|"></div>
+  </div>
+  <div class="page" id="p-move" hidden><div data-rows="speed,zoom,spin,jelly"></div><div data-card="flow|dir,curl"></div><div data-rows="warp,wander,glide"></div><p class="note">Fast, busy settings can trouble people with photosensitive epilepsy.</p></div>
+  <div class="page" id="p-color" hidden><p class="lab">Palette</p><div class="pals" id="pals"></div><div data-rows="drift,stripes,soft,ink"></div></div>
+  <style>
+#meter{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:2px 0 8px}#meter span{display:block;font-size:14px;font-weight:400}
+#meter div{height:14px;border:2px solid var(--ink);border-radius:9px;background:var(--pale);overflow:hidden}#meter i{display:block;height:100%;width:100%;background:var(--red);transform:scaleX(0);transform-origin:0 50%}
+#mic[aria-pressed=true],#sys[aria-pressed=true]{background:var(--red);color:#fff}select{width:100%;height:44px;font:inherit;color:inherit;border:2px solid var(--ink);border-radius:12px;background:var(--pale);padding:0 10px;margin-bottom:8px}
+#p-blend .grp,#p-beat .grp{margin:14px 0 2px;padding-top:10px;border-top:3px solid var(--ink)}#feel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 8px}#feel button{min-height:62px;border:2px solid var(--ink);border-radius:16px;background:var(--pale);text-align:left;padding:8px 12px;line-height:1.2}#feel b{display:block;font-weight:700}#feel span{display:block;font-size:13px;font-weight:400;margin-top:2px}#feel [aria-pressed=true]{background:var(--ink);color:var(--sun)}#auto[aria-pressed=true]{background:var(--ink);color:var(--sun)}#custom:empty{display:none}
+.row.au{grid-template-columns:92px 84px 1fr;gap:8px}.row.au select{margin:0;padding:0 4px 0 8px;font-size:15px;height:40px}
+#p-beat details{font-size:15px;font-weight:400}#p-beat summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#p-beat li{margin:6px 0}body:not(.away) .web,body.away .claude{display:none}#p-beat ul{margin:0 0 8px;padding-left:20px}
+  </style>
+  <div class="page" id="p-beat" hidden>
+    <p class="lab">React to</p>
+    <div class="two" style="margin-top:0"><button class="solid" id="mic" aria-pressed="false">Microphone</button><label class="solid">Song file<input type="file" id="song" accept="audio/*"></label><button class="solid" id="tap">Tap tempo</button></div>
+    <div class="two" id="sysrow" hidden><button class="solid" id="sys" aria-pressed="false">This computer’s sound</button></div>
+    <div class="two" id="songbar" hidden><button class="solid" id="songplay">Pause song</button></div>
+    <label class="lab" for="input" id="inputlab" hidden>Listen through</label><select id="input" hidden></select>
+    <p class="note" id="beatnote">A soft pulse at 112 beats a minute until you pick a sound or tap a tempo.</p>
+    <div id="meter" aria-hidden="true"><span>Bass<div><i></i></div></span><span>Mids<div><i></i></div></span><span>Highs<div><i></i></div></span><span>Hits<div><i></i></div></span><span>Volume<div><i></i></div></span></div>
+    <div data-rows="power"></div>
+    <p class="lab">How it reacts</p>
+    <div id="feel"></div>
+    <div class="two"><button class="solid ghost" id="luck">Surprise me</button><button class="solid ghost" id="auto" aria-pressed="false">Change by itself</button></div>
+    <p class="note" id="custom"></p>
+    <div class="card"><div class="head"><p class="lab">Fine-tune</p><button class="more" aria-expanded="false" aria-label="Fine-tune the sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sub" hidden>
+    <div data-rows="sens,smooth"></div>
+    <p class="note" style="margin:0 0 6px">The menu beside each one picks what sets it off.</p>
+    <p class="lab grp">Moves the worlds themselves</p>
+    <div data-mods="shape,gate,speedA,beat,spinA,swap"></div>
+    <p class="lab grp">Hits it like a touch</p>
+    <div data-mods="punch,shoot,rip,thr,mids,flowA"></div>
+    <div data-rows="buzz" id="buzzrow"></div>
+    <p class="lab grp">Drives the effects</p>
+    <div data-mods="mir,hue,highs,det,glitch,traceA,line"></div>
+    </div></div>
+    <details><summary>Reacting to what this device is playing</summary><ul>
+      <li>On a phone, web pages can’t hear other apps. Play the music out loud and use Microphone, or choose a Song file to read the sound directly.</li>
+      <li class="web">On a computer, use Chrome or Edge and press “This computer’s sound”. Pick the tab that’s playing, or your whole screen, and turn on the option to share audio. Only the sound is used, never the picture.</li>
+      <li class="web">To run the TV from that computer, start its sound first, then press TV and “This device is the TV”.</li>
+      <li class="claude">On a computer, open the new page at statisticalpanda.github.io/melt-machine to react to its own sound. Claude pages can’t.</li>
+      <li>With a TV, either device can listen. Sound is never recorded. Only three loudness levels go from your phone to your TV.</li></ul></details>
+    <div class="two"><button class="solid" id="still" hidden>Save a still</button><button class="solid" id="full" hidden>Full screen</button></div>
+    <p class="note" id="keepnote"></p>
+  </div>
+</section>
+<button id="open" hidden>Controls</button>
+<style>#handbtn{position:fixed;left:14px;bottom:calc(var(--pb,0px) + 12px);min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:99px;background:var(--pale);font-size:15px;z-index:1}#handbar{position:fixed;left:14px;right:14px;bottom:calc(var(--pb,0px) + 64px);display:flex;flex-wrap:wrap;gap:6px;z-index:1}#handbar button{min-height:44px;padding:0 15px;border:2px solid var(--ink);border-radius:99px;background:var(--pale);font-size:15px}#handbar [aria-pressed=true]{background:var(--ink);color:var(--sun)}body.screen #handbtn,body.screen #handbar{display:none}body.overup #handbtn{bottom:calc(var(--pb,0px) + 64px)}body.overup #handbar{bottom:calc(var(--pb,0px) + 116px)}</style>
+<button id="handbtn" hidden></button><div id="handbar" hidden></div>
+
+<style>
+#pad{position:fixed;left:0;right:0;top:0;pointer-events:none;display:grid;place-items:center;align-content:center;gap:4px;text-align:center;color:var(--pale);background:var(--ink);overflow:hidden;padding:12px 24px 60px}
+#pad b{font:400 26px/1.1 Shrikhand,Rubik,serif;color:var(--sun)}#pad p{margin:0;font-size:15px}
+#dot{position:absolute;left:0;top:0;width:84px;height:84px;margin:-42px;border-radius:50%;background:var(--red);border:6px solid var(--sun);opacity:0;transition:opacity .3s}
+body.remote #c{opacity:0}body.remote #hint,body.screen #hint,body.screen #panel,body.screen #open{display:none}
+body.remote .page{height:max(var(--ph),calc(100dvh - 450px))}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);display:flex;gap:10px;align-items:center;background:var(--sun);border:3px solid var(--ink);border-radius:22px;padding:8px 10px 8px 18px}
+#toast button{min-height:44px;border:0;border-radius:99px;padding:0 16px;background:var(--red);color:#fff;font-weight:700;flex:none}
+body.screen #toast{font-size:clamp(16px,2vw,30px);top:auto;bottom:5vh}
+body.idle{cursor:none}
+#box{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 24px));height:max-content;max-height:calc(100% - 24px);overflow-y:auto;border:0;border-radius:26px;background:var(--sun);color:var(--ink);padding:20px 18px 18px}
+#box::backdrop{background:#250a3dcc}
+#box h2{font:400 32px/1.05 Shrikhand,Rubik,serif;margin:0 0 10px}#box ol{margin:0 0 14px;padding-left:22px}#box li{margin:6px 0}
+#box .solid{width:100%;margin-top:8px;min-height:50px}#beremote{background:var(--red)}#box .ghost{background:none;color:var(--ink);border:2px solid var(--ink)}
+#link{display:block;font-size:15px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;background:var(--pale);border-radius:10px;padding:8px 10px;margin-top:4px}
+.row.lk{grid-template-columns:96px 1fr 40px;gap:6px}.lock{width:40px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;opacity:.55}.lock svg{width:20px;height:20px}
+.lock[aria-pressed=true]{opacity:1;color:var(--red)}.lock[aria-pressed=true] .sh{d:path("M7 11V7a5 5 0 0 1 10 0v4")}.lock[aria-pressed=true] rect{fill:currentColor}
+.labrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}.labrow .lab{margin:0}.labrow .lock{height:36px}
+.bar button{font-size:15px;padding:0 4px}
+#mylist>div{display:flex;gap:6px;margin-bottom:6px}#mylist input{flex:1;height:44px;border:2px solid var(--ink);border-radius:12px;background:var(--pale);padding:0 10px;-webkit-user-select:text;user-select:text}
+#mylist button{min-height:44px;border:2px solid var(--ink);border-radius:12px;background:var(--pale);padding:0 10px;font-size:15px}
+#panel,#open{z-index:2}#toast{z-index:3}#open{transition:opacity .8s}#open.dim{opacity:.18}
+</style>
+<style>
+#pairing{position:fixed;inset:0;margin:auto;width:max-content;height:max-content;max-width:92vw;display:flex;gap:clamp(16px,3vw,44px);align-items:center;background:var(--sun);border:4px solid var(--ink);border-radius:28px;padding:clamp(16px,3vw,40px);z-index:4}
+#pairing canvas{width:clamp(130px,24vw,340px);height:auto;image-rendering:pixelated;border-radius:10px;flex:none}#pairing h2{font:400 clamp(24px,3.4vw,54px)/1.05 Shrikhand,Rubik,serif;margin:0 0 .4em}#pairing p{margin:0;font-size:clamp(15px,1.7vw,26px);overflow-wrap:anywhere}#pairing strong{display:block;font-size:clamp(34px,6vw,96px);line-height:1.15;letter-spacing:.06em}
+@media(max-width:600px){#pairing{flex-direction:column;text-align:center}}
+#typed{flex:1;height:50px;width:100%;border:2px solid var(--ink);border-radius:14px;background:var(--pale);padding:0 14px;font-size:22px;letter-spacing:.14em;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+body.away #pickset,body.away #guide,body.away #box details{display:none}body:not(.away) #pairset{display:none}
+</style>
+<div id="pairing" role="status" hidden><canvas id="qr" width="45" height="45" aria-label="Code to scan with your phone"></canvas><div><h2>Scan to control</h2><p>Or open <span id="pairurl"></span> on your phone, tap TV and enter</p><strong id="paircode"></strong></div></div>
+<div id="pad" hidden><b>Your touchpad</b><p id="padnote">Drag to smear the TV. Pinch to zoom, twist to turn.</p><i id="dot"></i></div>
+<div id="toast" role="status" hidden><span id="toasttext"></span><button id="toastgo" hidden></button></div>
+<style>
+#box svg{display:block;width:100%;height:auto;max-height:26vh;margin:2px 0 12px;background:var(--ink);border-radius:18px}
+#box h3{font-size:20px;line-height:1.2;margin:0 0 6px}#box p{margin:0 0 10px}#box #roomnote{display:flex;gap:8px;align-items:center;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--pale);font-weight:500}
+#roomnote::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--red)}#roomnote.ok::before{background:var(--teal)}
+#steps i{display:inline-block;width:26px;height:6px;border-radius:9px;background:#d9a91f;margin-right:5px}#steps i.on{background:var(--ink)}
+#box details{margin-top:12px;font-size:15px;font-weight:400}#box summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#box summary::before{content:"+";margin-right:8px}#box details[open] summary::before{content:"\2013"}#box li{margin:6px 0}#box ul{margin:0;padding-left:20px}
+.linkrow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.linkrow #link{flex:1;margin:0}.linkrow button{border:2px solid var(--ink);background:none;border-radius:10px;padding:0 12px;min-height:44px}
+</style>
+<style>
+#moved{position:fixed;inset:0;margin:auto;width:min(420px,calc(100% - 24px));height:max-content;border:0;border-radius:26px;background:var(--sun);color:var(--ink);padding:22px 20px 20px;text-align:center}
+#moved::backdrop{background:#250a3db0}#moved h2{font:400 34px/1.05 Shrikhand,Rubik,serif;margin:0 0 10px}#moved p{margin:0 0 14px}
+a.go{display:grid;place-items:center;min-height:52px;border-radius:99px;background:var(--red);color:#fff;font-weight:700;text-decoration:none;padding:0 16px}
+#moved .addr{font-size:15px;overflow-wrap:anywhere;margin:10px 0;-webkit-user-select:text;user-select:text}#stay{width:100%;background:none;color:var(--ink);border:2px solid var(--ink)}
+</style>
+<dialog id="moved" aria-labelledby="movedh"><h2 id="movedh">Melt machine has a new home</h2><p>Open it there to control a TV from your phone with no login.</p>
+<a class="go" href="https://statisticalpanda.github.io/melt-machine/" target="_blank" rel="noopener">Open the new page</a><p class="addr">statisticalpanda.github.io/melt-machine</p><button class="solid" id="stay">Stay here</button></dialog>
+<style>
+#vers{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 24px));height:max-content;max-height:calc(100% - 24px);overflow-y:auto;border:0;border-radius:26px;background:var(--sun);color:var(--ink);padding:20px 18px 18px}
+#vers::backdrop{background:#250a3dcc}#vers h2{font:400 32px/1.05 Shrikhand,Rubik,serif;margin:0 0 8px}#vers ul{list-style:none;margin:10px 0 12px;padding:0}#vers li{display:flex;align-items:center;gap:10px;border-top:2px solid var(--ink);padding:8px 0}#vers li div{flex:1}#vers b{display:block;line-height:1.25}#vers li span{font-size:14px;font-weight:400}
+#vers a{display:grid;place-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:var(--ink);color:var(--pale);text-decoration:none;font-weight:500}#vers .now{min-height:44px;display:grid;place-items:center;padding:0 10px;font-size:15px}#vers .solid{width:100%}
+</style>
+<dialog id="vers" aria-labelledby="versh"><h2 id="versh">Versions</h2><p class="note" style="margin:0">Something not right? Open an earlier version. Your saved looks come with you, and each one has a link back to the latest.</p><ul id="verlist"></ul><button class="solid" id="verclose">Close</button></dialog>
+<dialog id="box" aria-labelledby="boxh">
+  <div id="pairset">
+    <h2>Play it on a TV</h2>
+    <ol><li>In the TV’s web browser, open <b id="tvurl"></b></li><li>The TV shows a square code. Point your phone’s camera at it and open the link.</li><li>No camera? Type the TV’s six letters here instead.</li></ol>
+    <div class="two"><input id="typed" maxlength="6" autocomplete="off" autocapitalize="characters" aria-label="Code on the TV"><button class="solid" id="joinbtn" style="width:auto;margin:0;flex:none;padding:0 22px">Connect</button></div>
+    <button class="solid ghost" id="selfscreen">This device is the TV</button>
+  </div>
+  <div id="pickset">
+    <h2 id="boxh">Play it on a TV</h2>
+    <p>The picture fills the TV and your phone becomes the controls. What do you have?</p>
+    <a class="go" style="margin-top:8px" href="https://statisticalpanda.github.io/melt-machine/" target="_blank" rel="noopener">No login: use the new page</a>
+    <p class="note" style="margin:12px 0 0">Or stay here, signed in to Claude on both devices:</p>
+    <button class="solid" data-guide="web">A TV with a web browser</button>
+    <button class="solid" data-guide="pc">A computer plugged into the TV</button>
+    <button class="solid" data-guide="mirror">Only my phone</button>
+    <p class="note" style="margin:14px 0 0">Done this before? Pick what this device is:</p>
+    <div class="two"><button class="solid ghost" id="bescreen">This is the screen</button><button class="solid ghost" id="beremote">This is the remote</button></div>
+  </div>
+  <div id="guide" hidden>
+    <div id="steps" aria-hidden="true"></div>
+    <div id="art"></div><h3 id="gh" tabindex="-1"></h3><p id="gp"></p>
+    <div class="linkrow" id="linkrow" hidden><span id="link">claude.ai/artifact/UanycuSsj862A9eRGc2UJy#screen</span><button id="copy">Copy</button></div>
+    <div class="two"><button class="solid ghost" id="gback">Back</button><button class="solid" id="gnext">Next</button></div>
+  </div>
+  <p id="roomnote" role="status">Connecting…</p>
+  <details><summary>Something not working?</summary><ul>
+    <li>The two devices only find each other when both are signed in to the same Claude account.</li>
+    <li>If the TV shows the yellow controls, choose TV there, then “This is the screen”.</li>
+    <li>If the TV’s own browser shows a blank page or can’t sign in, it may be too old. Use a computer plugged into the TV.</li>
+    <li>If your phone stays on “waiting”, reload the page on both. If it still can’t connect inside the Claude app, open the page in your phone’s web browser.</li>
+    <li>Using one computer with two displays? Open this page in two windows and make one the screen and one the remote. That needs no sign-in.</li>
+    <li>To finish, tap Leave on the phone. On the TV, move the pointer or press a key, then choose Exit.</li></ul></details>
+  <button class="solid ghost" id="besolo">Close</button>
+</dialog>
+
+<script id="lib" type="x-shader">
+#define TAU 6.2831853
+float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+</script>
+
+<script id="world" type="x-shader">
+uniform vec2 uRes,uOff,uTouch;uniform float T,Z,uRot,uMix,uWarp,uSize,uSides,uMir,uEcho,uStripes,uSoft,uInk,uPulse,uDz,uDr,uHue,uPhase,uDream,uDetail,uNoise,uStep,uMosh,uScat,uBlock,uSlide,uGrain,uSpread,uHold,uCurl;uniform vec2 uFlow;uniform float uClear,uSpace,uJel,uShape,uLv,uLive,uSpec[16];
+// loudness of one slice of the sound, 0 = deepest, 1 = highest
+float sp(float x){x=clamp(x,0.,1.)*15.;int i=int(x);return mix(uSpec[i],uSpec[min(i+1,15)],fract(x));}
+float tri(float x){return abs(fract(x)-.5)*2.;}
+
+uniform int A,B,uMode;uniform vec3 uPal[6];uniform vec3 uInkC,uHi;uniform sampler2D uPrev,uDisp;out vec4 o;
+
+// Every world returns: colour phase (one turn = whole palette), shade, ink, glow
+vec4 tunnel(vec2 p){
+ float s=TAU/uSides,a=atan(p.y,p.x),r=length(p)+.004;
+ r*=1.-.55*uShape*sp(tri(a/TAU*floor(uSides*.5+.5)+.5));
+ float tw=log(r)*.35+.25*sin(T*.3);a+=tw;
+ float d=cos(floor(.5+a/s)*s-a)*r,l=log(d+.012)*1.5-Z;
+ float seg=sin(a*uSides+3.*sin(l*1.3+T*.4));
+ float t=l*.5+(.13+.22*uLv)*seg;
+ return vec4(t,.82+.28*sin(l*TAU),0.,smoothstep(.10,.0,r));
+}
+vec4 hills(vec2 p){
+ float f=fract(Z),b=floor(Z);
+ for(int i=0;i<10;i++){
+  float z=float(i)+1.02-f,id=float(i)+b,k=mod(id,97.);
+  float x=p.x*z*1.25+k*7.3+sin(T*.2+k)*.3;
+  float n=ns(vec2(x*1.3,k));n+=uShape*1.5*sp(tri(p.x*.55+k*.13))*(.55+.45*sin(x*3.));n+=.45*pow(abs(sin(x*2.1+k)),9.)*(.5+.5*sin(k*2.4))+.05*sin(x*9.+T);
+  float h=.13+(-.52+.62*n)/z;
+  if(p.y<h){float e=(h-p.y)*z;
+   float t=k/6.+e*.62+.05*sin(x*5.+e*9.-T);
+   return vec4(t,1.08-.35*smoothstep(0.,1.1,e),smoothstep(.035,.02,e),0.);}
+ }
+ vec2 q=p-vec2(.12*sin(T*.13),.52);float r=length(q),a=atan(q.y,q.x);
+ r/=1.+.55*uLv;float ray=(.05+.10*uLv)*sin(a*uSides*2.+T*.6+r*6.);
+ return vec4(r*1.15+ray-T*.09,1.05,smoothstep(.016,.008,abs(r-.17)),smoothstep(.17,.165,r));
+}
+vec4 eyes(vec2 p){
+ float N=uSides+2.,r=length(p)+1e-4;vec2 q=vec2(atan(p.y,p.x),log(r))*N/TAU;q.y-=Z*1.2;
+ float best=9.,bx=0.,by=0.,bh=0.,br=0.;float r0=floor(q.y/.7);
+ for(int j=-1;j<=1;j++){float row=r0+float(j),x=q.x+.5*mod(row,2.),c=floor(x),fx=x-c-.5,y=q.y-(row+.5)*.7;
+  float h=h1(vec2(mod(c,N)+3.,mod(row,64.)+11.));
+  float ev=sp(h)*uShape;float op=(1.+.75*ev)-pow(.5+.5*sin(T*.8+h*40.),40.);
+  float d=abs(y)-min(.28*op,.44)*(1.-fx*fx/.2116);
+  if(d<best){best=d;bx=fx;by=y;bh=h;br=row;}}
+ if(best<0.){
+  vec2 g=.075*vec2(sin(T*.9+bh*6.3),.6*cos(T*.7+bh*9.));
+  vec2 v=uTouch-p;float l=length(v);if(uTouch.x>-9.&&l>.01){vec2 er=p/r,et=vec2(-er.y,er.x);g=.08*vec2(dot(v,et),dot(v,er))/l;}
+  float d=length(vec2(bx,by)-g)/(1.+.85*sp(bh)*uShape),an=atan(by-g.y,bx-g.x);
+  float pup=smoothstep(.075,.065,d),iris=smoothstep(.185,.175,d);
+  float gl=smoothstep(.03,.02,length(vec2(bx,by)-g-vec2(.045,.05)));
+  return vec4(bh+d*2.2+.03*sin(an*14.),mix(1.,1.1,iris),max(pup*(1.-gl),max(smoothstep(.02,.001,abs(d-.18)),smoothstep(-.035,-.02,best))),max(1.-iris,gl));
+ }
+ return vec4(best*1.35+q.y/4.2-T*.06+.5,1.08-best*.7,smoothstep(.02,.001,best),0.);
+}
+vec4 scales(vec2 p){
+ float N=uSides+5.,r=length(p)+1e-4;vec2 q=vec2(atan(p.y,p.x),log(r))*N/TAU;q.y-=Z*1.4;
+ float r0=floor(q.y/.5);vec4 res=vec4(0.,1.,1.,0.);
+ for(int j=2;j>=-2;j--){float k=r0+float(j),x=q.x+.5*mod(k,2.),c=floor(x);vec2 d=vec2(x-c-.5,q.y-k*.5);float l=length(d);
+  if(l<.66){float h=h1(vec2(mod(c,N)+5.,mod(k,64.)));
+   float ev=sp(h)*uShape;l*=1.-.34*ev;float wave=sin(k*.35-T*1.2+h)+2.2*ev;
+   float rib=smoothstep(.02,.008,abs(d.x))*smoothstep(.5,.3,l);
+   return vec4(l*.85+k/12.+h*.1+.12*wave,.78+.5*smoothstep(-.5,.6,d.y)+.12*wave,max(smoothstep(.61,.63,l),rib*.9),smoothstep(.07,.04,length(d-vec2(-.17,.34)))*.8);}
+ }
+ return res;
+}
+vec2 way(float z){return vec2(sin(z*.5)*.55,cos(z*.37)*.45);}
+float cave(vec3 p){vec3 q=p;q.xy-=way(p.z);float g=dot(sin(q*1.8),cos(q.yzx*1.8))/1.8;float aa=atan(q.y,q.x);return max((g+.28*uLv)*.6,.5+.5*uShape*sp(tri(aa/TAU*3.+p.z*.05))-length(q.xy));}
+vec4 caves(vec2 p){
+ float cz=Z*2.2;vec3 ro=vec3(way(cz),cz);vec2 dv=(way(cz+1.5)-way(cz))/1.5;
+ vec3 rd=normalize(vec3(p*1.15+dv,1.));float t=.05;
+ for(int i=0;i<44;i++){float d=cave(ro+rd*t);if(d<.003*t||t>13.)break;t+=d;}
+ vec3 q=ro+rd*t;vec2 e=vec2(.01,0);float c=cave(q);
+ vec3 n=normalize(vec3(cave(q+e.xyy)-c,cave(q+e.yxy)-c,cave(q+e.yyx)-c)+1e-5);
+ float l=.5+.5*dot(n,normalize(vec3(.5,.8,-.6)));float rim=pow(1.-abs(dot(n,rd)),3.);
+ float ph=q.z*.2+.22*sin(q.x*3.+T*.5)+.22*sin(q.y*3.);
+ return vec4(ph,.45+.75*l,smoothstep(.45,.9,rim)*.8,smoothstep(6.,13.,t));
+}
+vec4 liquid(vec2 p){
+ float f=fract(Z*.6),b=floor(Z*.6),v=0.,w=0.;
+ vec2 q=p+(.35+1.1*uLv)*vec2(ns(p*1.7+T*.16),ns(p*1.7+9.-T*.13));
+ for(int i=0;i<5;i++){float k=float(i)-f,a=sin(3.14159*(k+1.)/5.);a=max(a,0.)*exp2(-k*.55);float id=mod(float(i)+b,61.);
+  v+=a*ns((q+.06*float(i))*exp2(k)*1.5+id*13.7+T*.1*vec2(sin(id),cos(id)));w+=a;}
+ v/=w;v+=.28*uShape*sp(clamp(v*1.3-.15,0.,1.));float u=ns(q*3.+v*6.+T*.2);
+ return vec4(v*2.1+.16*u+T*.03,.86+.4*u,0.,smoothstep(.83,.87,u)*.8);
+}
+vec3 gCol=vec3(0);float l00(vec3 c){return dot(c,vec3(.33));}uniform sampler2D uNeb;uniform vec2 uNmv;
+float star(vec2 p,float n,float z){vec2 g=p*n,i=floor(g);float h=h1(i+z);if(h<.84)return 0.;vec2 c=vec2(h1(i+z+5.),h1(i+z+9.))*.7+.15;vec2 d=(fract(g)-c)/n;float s=(h-.84)*6.2;float tw=.65+.35*sin(T*3.+h*90.);
+ return tw*s*(.0000035*n*n/24./(dot(d,d)*n*n*.04+.00002)+.35*exp(-abs(d.x*d.y)*9e5/n)*exp(-dot(d,d)*n*n*18.)*step(.97,h));}
+uniform sampler2D uNeb2;uniform float uCutOn;uniform int uScene;
+vec4 neb4(sampler2D N,vec2 uv){vec2 sz=vec2(textureSize(N,0)),st=uv*sz-.5,i=floor(st),f=st-i,a=1.-f,w0=a*a*a/6.,w1=2./3.-.5*f*f*(2.-f),w3=f*f*f/6.,g1=1.-w0-w1,g0=w0+w1,p0=(i-.5+w1/g0)/sz,p1=(i+1.5+w3/g1)/sz;
+ return (textureLod(N,p0,0.)*g0.x+textureLod(N,vec2(p1.x,p0.y),0.)*g1.x)*g0.y+(textureLod(N,vec2(p0.x,p1.y),0.)*g0.x+textureLod(N,p1,0.)*g1.x)*g1.y;}
+uniform vec4 uSight[2],uSun[3];uniform vec2 uKind[2];uniform vec3 uSunDir;uniform float uStars,uRush;
+vec3 pal_(float x){x=fract(x)*6.;int i=int(x);return mix(uPal[i],uPal[(i+1)%6],smoothstep(.1,.9,fract(x)));}
+// A banded gas giant with rings. d is the distance from its centre in planet radii; rgb is light, a is how solid it is.
+float w_(float a,float b){return ns(vec2(a*5.+b,T*.2))*2.;}
+vec4 planet(vec2 d,float seed,float aa){
+ vec3 ax=normalize(vec3(.35+.5*h1(vec2(seed,1.)),.8,-.42-.3*h1(vec2(seed,2.))));float r2=dot(d,d),r_=sqrt(r2),hue_=h1(vec2(seed,5.));vec4 ball=vec4(0),ring=vec4(0);
+ if(r_<1.+aa){vec3 n=vec3(d/max(r_,1.),-sqrt(max(1.-r2,0.)));float lat=dot(n,ax);vec3 e=normalize(cross(ax,vec3(0,0,1))),g=cross(e,ax);
+  // the spinning surface as a point on the ball, not an angle, so the pattern closes up with no seam
+  vec3 s3=vec3(dot(n,e),lat,dot(n,g));s3.xz*=rot(T*.06+seed);
+  float w=(ns(vec2(s3.x*2.3+seed,lat*6.))+ns(vec2(s3.z*2.3-seed,lat*6.+4.)))*.28+.12*w_(lat,seed),fine=smoothstep(.05,.012,aa);
+  float b=ns(vec2(lat*7.+w*1.6,seed*3.1))*.75+mix(.5,.5*(ns(vec2(lat*19.+w*2.2,s3.x*2.6))+ns(vec2(lat*19.-w*2.,s3.z*2.6+7.))),fine)*.25;
+  vec3 c=mix(pal_(hue_+b*.32),uHi,.10+.22*smoothstep(.55,.95,b));float l=dot(n,uSunDir),lit=smoothstep(-.28,.95,l);
+  float edge=1.-abs(n.z);c=c*(lit*1.75+.03)*(1.-.35*edge)+mix(pal_(hue_+.5),uHi,.35)*pow(edge,2.5)*.55*smoothstep(-.35,.8,l);
+  ball=vec4(c,smoothstep(1.+aa,1.-aa,r_));}
+ // a breath of atmosphere outside the edge
+ float halo=exp(-max(r_-1.,0.)*11.)*step(1.,r_)*.30*smoothstep(-.5,.9,dot(d/max(r_,.01),uSunDir.xy)+.15);
+ float z=-(ax.x*d.x+ax.y*d.y)/ax.z,rr=length(vec3(d,z));
+ if(rr>1.25&&rr<2.4){float k=(rr-1.3)/1.05,ak=aa*1.5/max(.25,abs(ax.z)),f=.30+.5*mix(.5,ns(vec2(rr*22.,seed)),smoothstep(.09,.02,ak))+.2*mix(.5,ns(vec2(rr*60.,2.)),smoothstep(.03,.008,ak));
+  f*=smoothstep(-ak,.07+ak,k)*smoothstep(1.+ak,.86-ak,k)*(1.-.75*smoothstep(.035+ak,.0,abs(k-.6)));
+  float sh=dot(vec3(d,z),uSunDir);vec3 q_=vec3(d,z)-uSunDir*sh;float dark=mix(1.,.15,step(sh,0.)*smoothstep(1.1,.85,length(q_)));
+  ring=vec4(mix(pal_(hue_+.25+k*.25),uHi,.30)*(.75+1.1*sp(clamp(k,0.,1.))*uShape)*dark,clamp(f*.85,0.,1.));}
+ vec4 a=z<0.?ring:ball,b=z<0.?ball:ring;vec4 o_=vec4(a.rgb*a.a+b.rgb*b.a*(1.-a.a),a.a+b.a*(1.-a.a));
+ o_.rgb+=mix(pal_(hue_+.5),uHi,.4)*halo*(1.-o_.a);return o_;}
+vec3 galaxy(vec2 d,float seed){d*=rot(seed*2.+T*.02);d.y*=1.7+h1(vec2(seed,4.));float r_=length(d)+1e-3,a=atan(d.y,d.x),arm=pow(.5+.5*cos(2.*a+log(r_)*5.5-T*.15),3.),dust=ns(d*9.+seed)*.6+ns(d*23.)*.4;
+ return mix(pal_(seed*.37+r_*.4),uHi,.35)*(.18+.82*arm)*dust*exp(-r_*2.1)*1.25+uHi*(exp(-r_*r_*34.)*.55+exp(-r_*5.)*.28)*(1.+.5*uLv);}
+vec3 pulsar(vec2 d,float seed){float r_=length(d)+1e-3,a=atan(d.y,d.x),t=T*1.1+seed;vec3 c=uHi*(.006/(r_*r_+.010)+exp(-r_*3.6)*.22);
+ float b=abs(sin(a-t*.6+.25*sin(t*.5)));c+=mix(pal_(seed*.3),uHi,.3)*exp(-b*b*mix(40.,22.,uLv))*exp(-r_*1.1)*(.22+.5*uLv);
+ float w=fract(r_*.7-T*.3);return c+pal_(seed*.3+.4)*exp(-w*w*30.)*exp(-r_*1.7)*(.10+.35*uLv);}
+vec4 nebula(vec2 p){
+ vec2 look=p;float shadow=1.;vec3 front=vec3(0);
+ // a black hole bends the light that passes it, so everything behind is drawn into a ring around it
+ for(int i=0;i<2;i++)if(uKind[i].x==2.&&uSight[i].w>0.){vec2 h=uSight[i].xy,d=p-h;float R=uSight[i].z,q=dot(d,d)/(R*R),fade=uSight[i].w,aa=length(fwidth(d))/R;
+  look-=d*fade*1.7/(q+.35);float rr=sqrt(q);shadow*=1.-fade*smoothstep(1.10+aa,.90-aa,rr);
+  vec2 e=d/R*rot(uKind[i].y*1.3);float el=length(vec2(e.x,e.y*3.4)),sw=.35+.45*ns(vec2(el*5.,atan(e.y*3.4,abs(e.x))*1.6-T*.8+4./el))+.2*ns(vec2(el*12.,1.));
+  float disc=smoothstep(1.2,1.9,el)*smoothstep(4.2,1.9,el)*sw*mix(smoothstep(.98,1.16,rr),1.,smoothstep(.05,-.05,e.y));
+  float arch=exp(-pow((rr-1.34)*4.6,2.));vec3 hot=mix(pal_(uKind[i].y*.3+el*.16),uHi,clamp(1.0-el*.35,.05,.45));
+  front+=fade*(1.+.5*uLv)*(hot*(disc*.95+arch*.75)*(1.+.2*e.x/max(el,1.))+mix(hot,uHi,.5)*exp(-pow((rr-1.06)*13.,2.))*.55);}
+ vec2 u=look*rot(-uNmv.y)/(1.+uNmv.x)/2.4+.5;u=1.-abs(1.-abs(u));vec4 all_=neb4(uNeb,u),pre=all_;if(uCutOn>.5)pre=neb4(uNeb2,u);all_.rgb*=4.;pre.rgb*=4.;
+ vec3 back=mix(uInkC*.26,uPal[0]*.13,smoothstep(-1.,1.,look.y));float st=0.;
+ if(uScene==2)back=mix(uInkC*.35,mix(uPal[0],uPal[1],.35)*.55,smoothstep(-1.,1.2,look.y));else if(uScene==3)back=mix(uInkC*.5,uPal[0]*.16,smoothstep(-.8,1.,look.y));else if(uScene==4)back=mix(uHi,uPal[2],.10)*2.1;else if(uScene==5)back=uInkC*.16;
+ // 1. the far sky: three sheets of stars that slide past as you travel, streaking when you rush
+ if(uScene<3||uScene==5)for(int k=0;k<3;k++){float f=fract(Z*.10+float(k)/3.),z=mix(1.9,.5,f),id=float(k)*17.+floor(Z*.10+float(k)/3.)*3.;vec2 q=look*z+float(k)*7.3;if(uScene==5)q+=vec2(.05*sin(look.y*9.+T+float(k)),-T*.16);else if(uScene==2)q+=vec2(.03*sin(T*.4+float(k)),-T*.012);float n=14.+7.*float(k),v=star(q,n,id);
+  if(uRush>.004)for(int j=1;j<4;j++)v=max(v,star(q-look*z*uRush*float(j),n,id)*(1.-.22*float(j)));st+=v*sin(f*3.14159);}
+ back+=(uScene==5?mix(uPal[3],uHi,.3)*1.6:uScene==2?uPal[2]*.45:uHi)*min(st*uStars*1.2,1.1);
+ // 2. things that glow inside the cloud's far side
+ vec4 pl=vec4(0);
+ for(int i=0;i<2;i++){vec4 g=uSight[i];if(g.w<=0.||uKind[i].x==2.)continue;vec2 d=(look-g.xy)/g.z;float seed=uKind[i].y,aa=clamp(length(fwidth(look))/g.z,.002,.3);
+  if(uKind[i].x==0.){if(dot(d,d)<7.)pl=planet(d,seed,aa)*g.w;}
+  else if(uKind[i].x==1.)back+=pulsar(d*.55,seed)*g.w*smoothstep(4.2,2.,length(d));else if(dot(d,d)<9.)back+=galaxy(d*.9,seed)*g.w*smoothstep(3.,1.6,length(d));}
+ // 3. the whole cloud over them, 4. then a planet or black hole placed at its true depth, with only the nearer gas in front
+ vec3 C=all_.rgb+all_.a*back;
+ C=pre.rgb+(C-pre.rgb)*shadow*(1.-pl.a)+pre.a*(pl.rgb+front);
+ // 5. light spilling through the fog, and the big stars seen through it
+ if(uScene!=4)C+=textureLod(uNeb,u,3.4).rgb*4.*.22+textureLod(uNeb,u,5.).rgb*4.*.14;
+ for(int i=0;i<3;i++){vec4 q=uSun[i];if(q.z<=.01)continue;vec2 d=look-q.xy;float rr=dot(d,d),b=q.z*(.15+.85*all_.a);vec3 k=mix(pal_(q.w),uHi,.5);float sp_=0.;
+  for(int j=0;j<3;j++){float a=float(j)*1.0472+.5236;vec2 x=vec2(cos(a),sin(a));sp_+=exp(-abs(d.x*x.y-d.y*x.x)*260.)*exp(-abs(dot(d,x))*13./b);}
+  C+=k*b*(.00010/(rr+.00012)+exp(-rr*46.)*.10+sp_*.13);}
+ // a gentle film curve: bright parts roll off instead of blowing out
+ C=max(mix(vec3(l00(C)),C,1.22),0.)*1.5;C=C*(1.+C*.06)/(1.+C);gCol=mix(C,C*C*(3.-2.*min(C,1.)),.62);
+ return vec4(l00(C)*.8,1.,0.,0.);}
+vec4 world(int i,vec2 p){if(i==6)return nebula(p);
+ if(i==0)return tunnel(p);if(i==1)return hills(p);if(i==2)return eyes(p);if(i==3)return scales(p);if(i==4)return caves(p);return liquid(p);}
+vec3 hue(vec3 c,float a){vec3 k=vec3(.57735);return c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a));}
+
+// The "denoiser": pulls any colour softly toward the palette, so noise settles into shapes
+vec3 settle(vec3 c){vec3 s=vec3(0);float w=0.;for(int i=0;i<8;i++){vec3 k=i<6?uPal[i]:i==6?uInkC:uHi;vec3 e=c-k;float g=exp(-dot(e,e)*16.)+1e-5;s+=k*g;w+=g;}return s/w;}
+// A swirling current with no start or end; eddies drift and re-form
+float psi(vec2 p){return ns(p*1.5+vec2(T*.11,-T*.08))+.45*ns(p*3.4+vec2(-T*.13,T*.1)+7.);}
+vec2 eddy(vec2 p){float e=.04,c=psi(p);return vec2(psi(p+vec2(0,e))-c,c-psi(p+vec2(e,0)))/e;}
+// Reads a shrunken copy of the last frame with smooth cubic weights. Plain bilinear reads show
+// that copy's pixel grid, and the loop then amplifies the grid into boxy cells.
+vec3 soft(vec2 uv,int l){vec2 sz=vec2(textureSize(uPrev,l)),st=uv*sz-.5,i=floor(st),f=st-i,a=1.-f;
+ vec2 w0=a*a*a/6.,w1=2./3.-.5*f*f*(2.-f),w3=f*f*f/6.,g1=1.-w0-w1,g0=w0+w1,p0=(i-.5+w1/g0)/sz,p1=(i+1.5+w3/g1)/sz;float L=float(l);
+ return (textureLod(uPrev,p0,L).rgb*g0.x+textureLod(uPrev,vec2(p1.x,p0.y),L).rgb*g1.x)*g0.y+(textureLod(uPrev,vec2(p0.x,p1.y),L).rgb*g0.x+textureLod(uPrev,p1,L).rgb*g1.x)*g1.y;}
+float lum(vec3 c){return dot(c,vec3(.3,.55,.15));}
+void main(){
+ float m0=min(uRes.x,uRes.y);vec2 uv=gl_FragCoord.xy/uRes,P=(gl_FragCoord.xy-.5*uRes)/m0-uOff;
+ vec2 D=texture(uDisp,uv).xy*(1.-.5*uJel)*(1.-uSpace),p=P-D;
+ p*=rot(uRot);
+ if(uMir>1.5){float s=TAU/(uMir*2.),a=atan(p.y,p.x);a=abs(mod(a+s,2.*s)-s);p=length(p)*vec2(cos(a),sin(a));p*=rot(T*.07);}
+ vec3 wide=vec3(.5);if(uDream>.01){wide=soft(uv,5);p+=uDream*.36*(vec2(wide.r-wide.b,lum(wide)-.45));}
+ // scatter: throw each speck of the picture off its spot, more in some places than others
+ vec2 spk=vec2(0);if(uScat>.005){vec2 sc=floor((P+4.)*mix(420.,38.,uGrain*uGrain));float a_=h1(sc)*TAU,l_=h1(sc+31.);spk=vec2(cos(a_),sin(a_))*l_*l_*uScat*(.02+1.1*uSpread*uSpread)*mix(1.,smoothstep(.3,.8,ns(P*1.8+T*.15))*1.5,.8);p+=spk;}
+ p/=uSize*(1.+.30*uPulse);
+ p+=uWarp*(1.-.45*uClear)*(.17*sin(p.yx*3.1+vec2(T*.5,-T*.43))+.08*sin(p.yx*7.3+vec2(-T*.7,T*.6)));
+ float m=uMix;vec4 a,b;
+ if(uMode==4||m<.995)a=world(A,p);if(m>.005)b=world(B,p);
+ if(!(uMode==4||m<.995))a=b;if(!(m>.005))b=a;
+ vec4 w;float seam=0.,ca=A==6?1.:0.,cb=B==6?1.:0.,ci=mix(ca,cb,m);
+ if(uMode==5){float n=.6*ns(P*2.6+T*.12)+.28*ns(P*6.+5.-T*.1)+.12*ns(P*15.);m=smoothstep(n-.16,n+.16,m*1.3-.15);}
+ if(uMode==0||uMode==5){vec2 v=mix(vec2(cos(a.x*TAU),sin(a.x*TAU)),vec2(cos(b.x*TAU),sin(b.x*TAU)),m);w=mix(a,b,m);w.x=atan(v.y,v.x+1e-5)/TAU;}
+ else if(uMode==4){w=mix(a,b,m*.5);w.x=a.x+b.x*floor(m*3.+.5);w.zw=mix(a.zw,b.zw,m)*(1.-.5*sin(m*3.14));}
+ else{float n;
+  if(uMode==1)n=.55*ns(vec2(P.x*5.,P.y*1.1+T*.35))+.25*ns(P*vec2(13.,3.)+T*.2)+.28*(.5-P.y*.5);
+  else if(uMode==2)n=abs(fract((P.x+.25*sin(P.y*3.+T*.5))*3.+T*.12)-.5)*2.;
+  else n=abs(fract(a.x*uStripes)-.5)*2.;
+  float g=m*1.06-.03-n;w=g>0.?b:a;ci=g>0.?cb:ca;float fg=fwidth(n)+1e-4;seam=(m>.005&&m<.995)?1.-smoothstep(1.5,2.8,abs(g)/fg):0.;if(fg>.3)seam=0.;}
+ w.x+=uPhase;
+ float t=w.x*uStripes,x=fract(t)*6.;
+ float fw=min(fwidth(t),fwidth(fract(t+.5)));fw=min(fw,fwidth(fract(t)))*6.+1e-4;
+ int i=int(x)%6;float fr=fract(x),s=max(uSoft,min(fw*1.2,1.));
+ vec3 col=mix(uPal[i],uPal[(i+1)%6],smoothstep(1.-s,1.,fr));
+ vec3 av=(uPal[0]+uPal[1]+uPal[2]+uPal[3]+uPal[4]+uPal[5])/6.;col=mix(col,av,smoothstep(1.,3.,fw));
+ col=mix(col,gCol,ci);
+ float ed=abs(fract(x+.5)-.5),px=uInk*2.6*m0/700.;
+ float line=(1.-ci)*(1.-smoothstep(px*.5,px*.5+1.,ed/fw))*step(.01,uInk)*(1.-smoothstep(.25,.6,fw));
+ col=mix(col,uInkC,clamp((1.-w.y)*.75,0.,.6));col=mix(col,uHi,clamp((w.y-1.)*.6,0.,.35));
+ col=mix(col,uHi,clamp(w.w,0.,1.));
+ float ink=max(max(line,clamp(w.z,0.,1.)*min(1.,.25+uInk*1.5)),seam*min(1.,uInk*2.));
+ col=mix(col,uInkC,ink);
+ // video feedback, keyed by colour band so echoes show through half the picture
+ vec2 q=P*rot(-uDr)/(1.+uDz)-D*.05;
+ q-=uWarp*.0035*vec2(sin(P.y*9.+T),cos(P.x*9.-T));
+ float fl=length(uFlow);if(fl>1e-5)q-=uFlow*(1.-.55*uCurl)+eddy(P)*uCurl*fl*.9;
+ vec2 pv=((q+uOff)*m0)/uRes+.5;
+ float in_=step(0.,pv.x)*step(pv.x,1.)*step(0.,pv.y)*step(pv.y,1.);if(fl>1e-5){pv=1.-abs(1.-abs(pv));in_=1.;}
+ float key=mix(.45,1.,step(.5,fract(floor(x)*.5))),k=uEcho*key*.97;vec3 old;
+ if(uDream>.01){
+  // steer the last frame along its own contours, at two sizes, so it curls into itself
+  vec2 px1=vec2(m0)/uRes,e1=vec2(.030,0),e2=vec2(.009,0);
+  #define LS(q) lum(soft(q,4))
+  #define LF(q) lum(textureLod(uPrev,q,1.6).rgb)
+  #define LG(F,e) vec2(F(pv+e.xy*px1)-F(pv-e.xy*px1),F(pv+e.yx*px1)-F(pv-e.yx*px1))
+  vec2 g1=LG(LS,e1),g2=LG(LF,e2);
+  float turn=ns(P*1.6+T*.07)*2.-1.;
+  // only along the contours: any pull toward or away from edges piles colour up into stuck cells
+  vec2 go=vec2(-g1.y,g1.x)*turn*.013+vec2(-g2.y,g2.x)*.0035*(1.-2.*step(turn,0.));
+  pv+=go*uDream*uStep*px1;
+  vec3 c0=textureLod(uPrev,pv,0.).rgb,c2=textureLod(uPrev,pv,2.2).rgb,c4=soft(pv,4);
+  // invent detail: exaggerate whatever is already there, at two sizes
+  float st=uStep*uDream;
+  vec3 h1_=c0-c2,h2=c2-c4;h1_=mix(vec3(lum(h1_)),h1_,.35);h2=mix(vec3(lum(h2)),h2,.6);
+  // gain falls off as contrast builds, so detail grows but never boils over
+  float calm_=1./(1.+30.*dot(h1_,h1_)+6.*dot(h2,h2));
+  old=mix(c0,c2,.05*st)+(h1_*.085+h2*.06)*calm_*uDetail*st;
+  // half-formed patches: coarse latent-like noise that the next frames have to resolve
+  float patch_=smoothstep(.42,.75,ns(P*2.1+vec2(T*.17,-T*.11))+.25*ns(P*5.-T*.2));
+  // the static is made of the palette's own colours, in soft latent-sized cells
+  float tick=floor(T*7.);vec2 cell=floor((P+4.)*34.);float n1=h1(cell+tick*1.7),n2=h1(floor((P+4.)*120.)+tick*2.3);
+  vec3 nz=mix(uPal[int(n1*5.99)],n2>.5?uHi:uInkC,.35*n2);
+  float na=uNoise*patch_*st*(1.-.75*uClear);
+  old=mix(old,nz,na*.085);old+=(n2-.5)*na*.06;
+  old=mix(old,settle(old),(.10-.04*patch_*uNoise)*st);
+  old=hue(old,uHue);
+  // how strongly the prompt (the two worlds) pulls back on the loop, patch by patch
+  float guide=(mix(.5,.045,pow(uDream,.5))+.30*uClear*uClear)*(1.25-.8*patch_*min(1.,uNoise+.3));
+  k=max(k,1.-clamp(guide*uStep,0.,1.));
+ }else old=hue(textureLod(uPrev,pv,0.).rgb,uHue);
+ // datamosh: blocks lose their refresh and are carried off by the motion, then dissolve and start again
+ if(uMosh>.005){vec2 px=vec2(m0)/uRes,gd=P+4.+vec2(.11*sin(T*.21)+T*.021,.13*cos(T*.17)-T*.033);float bq=exp2(floor(mix(6.,2.6,uBlock))),bs=h1(floor(gd*4.))>.6?bq*.5:bq;
+  vec2 id=floor(gd*bs),bc=(id+.5)/bs-(gd-P),bu=((bc+uOff)*m0)/uRes+.5;
+  float clk=T*.42+h1(id+3.)*7.,life=fract(clk),keep=uMosh*(.55+.6*h1(id+floor(clk)*1.7));
+  float zone=smoothstep(.66-.55*uMosh,.82-.5*uMosh,ns(P*2.1+vec2(T*.19,-T*.15))+.2);
+  float held=zone*(1.-smoothstep(keep*.72,keep,life));
+  vec3 bm=textureLod(uPrev,clamp(bu,.02,.98),5.).rgb;float an=6.28*ns(bc*1.7+T*.11)+3.*(lum(bm)-.4);
+  // zoom, spin and current at this block, exaggerated, plus a push of its own
+  vec2 mv=bc*uDz*1.6+vec2(-bc.y,bc.x)*uDr*1.6+uFlow*1.5+eddy(bc)*(.0022+length(uFlow)*.6)+vec2(cos(an),sin(an))*.0035+texture(uDisp,clamp(bu,0.,1.)).xy*.05;
+  vec2 mu=1.-abs(1.-abs(uv-mv*px*uStep*uSlide*2.2));vec3 mc=textureLod(uPrev,mu,0.).rgb;
+  mc=hue(mc,uHue*2.);k=max(k,uMosh*.72*(1.-held));
+  old=mix(mix(old,textureLod(uPrev,pv,0.).rgb,.5),mc,held);k=mix(k,1.-.006*uStep,held);in_=1.;}
+ k=max(k,min(.965-.16*uClear,fl*190.));k*=1.-uLive;k=max(k,uHold);k*=in_;
+ // a half-step of noise, so slow changes are never rounded away and left stuck
+ float di=h1(gl_FragCoord.xy+fract(T*7.3)*311.)+h1(gl_FragCoord.yx+fract(T*3.1)*173.)-1.;
+ o=vec4(clamp(mix(col,old,k)+di/255.,0.,1.),1);
+}
+</script>
+
+<script id="neb" type="x-shader">
+// A cloud of glowing gas, marched front to back. Density and glow both come from layered 3D noise, as in a Blender
+// volume; stars inside light it, and a second look toward each star gives the lit rims and shadows.
+const vec3 BOX=vec3(7.,7.,8.);
+vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return vec4(0);float z=clamp(q.z*32.-.5,0.,31.),z0=floor(z),z1=min(z0+1.,31.);vec2 c=clamp(q.xy*32.,.5,31.5)/32.;
+ return mix(textureLod(S,(vec2(mod(z0,8.),floor(z0/8.))+c)/vec2(8,4),0.),textureLod(S,(vec2(mod(z1,8.),floor(z1/8.))+c)/vec2(8,4),0.),z-z0);}
+uniform sampler2D uA,uB;uniform vec3 uBoxO;uniform int uStir,uSn;uniform vec4 uFin,uShot[6];uniform vec3 uShotV[6];uniform float uShotH[6];
+uniform mediump sampler3D uVol;uniform int uBn;uniform float uFine,uGas;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
+uniform vec3 uRo,uPal[6],uInkC,uHi;uniform mat3 uCam;uniform vec4 uBoom[3];uniform float uSpec[16],uCut,uTurb;uniform sampler2D uOld2;uniform int uScene;uniform float uLamp;float spec(float x){x=clamp(x,0.,1.)*15.;int i=int(x);return mix(uSpec[i],uSpec[min(i+1,15)],fract(x));}
+uniform vec3 uWind;layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+// wind carries the whole cloud along; turbulence folds it slowly into itself
+vec3 blow(vec3 p){p+=uWind;if(uTurb>.01)p+=(texture(uVol,p*.045+vec3(0,T*.006,T*.004)).xyz-.5)*uTurb*2.6;return p;}
+vec3 way3(float z){return vec3(sin(z*.21)*1.1,cos(z*.17)*.8,z);}
+vec3 ramp(float x){x=fract(x)*6.;int i=int(x);return mix(uPal[i],uPal[(i+1)%6],smoothstep(.15,.85,fract(x)));}
+float thin(vec3 p){p=blow(p);vec4 a=texture(uVol,p*.085);vec4 b=texture(uVol,p*.31+a.xyz*.14);return smoothstep(.53,.74,a.r*.64+b.r*.42);}
+// x density, y filament, z colour
+vec3 gas(vec3 p){p=blow(p);vec4 a=texture(uVol,p*.085),b=texture(uVol,p*.31+a.xyz*.14);float n=a.r*.52+b.r*.33;
+ if(n<.34-uGas)return vec3(.016*smoothstep(.40,.64,a.r),0.,a.g*1.5+b.b*.5); // nothing the finer layers add could make gas here
+ vec4 c=texture(uVol,p*1.05+b.yzx*.22),e=texture(uVol,p*3.1+c.zxy*.15);
+ n+=mix(.5,c.r,.35+.5*uFine)*.21+mix(.5,e.r,uFine*.55)*.09;float f=clamp(1.-abs(2.*(b.g*.7+c.g*.3)-1.)*3.,0.,1.);
+ float m=smoothstep(.555-uGas,.84-uGas,n+.03*f);return vec3(m*(.35+.65*m)+.016*smoothstep(.40,.64,a.r),f*f*(.3+.5*c.b)*m,a.g*1.5+b.b*.5);}
+// ---- the other setups. Each returns density, and adds its own light to em.
+// curtains of light hanging over you, folded by slow noise; each fold is as tall as its slice of the sound
+float aurora(vec3 p,out vec3 em){p=blow(p);float wv=(texture(uVol,vec3(p.z*.035,T*.0035,.3)).r-.5)*5.5+(texture(uVol,vec3(p.z*.11,T*.009,p.x*.03)).g-.5)*1.5;
+ float a=sin(p.x*1.25+wv*1.3),b=sin(p.x*.8-wv*1.1+2.1+p.z*.16);float y=p.y+.55,s1=spec(fract(p.z*.06+p.x*.05));
+ float ray=.35+.9*texture(uVol,vec3(p.x*.42+wv*.12,T*.012,p.z*.42)).b;float tall=mix(1.5,.55,clamp(s1*(.4+uGlow),0.,1.));
+ float up=smoothstep(-.05,.22,y)*exp(-max(y,0.)*tall),sh=exp(-a*a*26.)+.6*exp(-b*b*34.);float d=sh*up*ray;
+ vec3 c=mix(mix(ramp(.34+uPh),uHi,.12),ramp(.72+uPh+y*.10),smoothstep(.1,1.7,y));em=c*d*(.95+1.0*uGlow)+mix(ramp(.34+uPh),uHi,.35)*sh*ray*.16*exp(-pow((y-.16)*6.,2.));return d*.10+.006;}
+// drifting jellyfish in lit water; the bells squeeze with the bass
+float sea(vec3 p,float dt,out vec3 em){vec3 w=blow(p);float shaft=texture(uVol,vec3(w.xz*.10+w.y*vec2(.05,.03),T*.004)).r;shaft=smoothstep(.50,.80,shaft);float top=smoothstep(-2.5,3.,p.y-way3(p.z).y);
+ em=mix(uPal[0]*.5,mix(uPal[1],uPal[2],.3),top)*(.035+.34*shaft*top);float d=.045;
+ vec3 cs=vec3(2.5,2.7,2.9),id=floor(p/cs);float h=h1(id.xy+id.z*7.1),g=h1(id.zx+id.y*3.7+4.);if(h<.78){
+  vec3 c=(id+.5)*cs+(vec3(h*1.6,g,h1(id.yz+9.))-.5)*1.1;float beat=.5+.5*sin(T*(1.5+g)+h*40.);c.y+=sin(T*.35+h*20.)*.35+beat*.10;vec3 m=p-c;if(length(c.xy-way3(c.z).xy)>.75){
+   float pu=clamp(beat*.5+uGlow*.7,0.,1.2),R=.40+.16*g;m.xz/=1.-.20*pu;m.y/=1.+.18*pu;float l=length(m*vec3(1.,1.2,1.)),an=atan(m.z,m.x),wd=.045+dt*.20;
+   float bell=exp(-pow((l-R)/wd,2.))*smoothstep(-.16,.02,m.y+.03*sin(an*8.)),core=exp(-pow(l/(R*.42),2.))*.55,rib=.6+.4*sin(an*8.);
+   float ry=-m.y,rad=length(m.xz)-R*(.62-.16*ry)-.05*sin(ry*9.-T*3.+h*20.);float ten=exp(-pow(rad/(wd*.9),2.))*pow(.5+.5*sin(an*7.+ry*2.5),3.)*smoothstep(-.02,.1,ry)*exp(-ry*1.7);
+   float arm=exp(-dot(m.xz+.07*vec2(sin(ry*7.-T*2.),cos(ry*6.-T*2.)),m.xz+.07*vec2(sin(ry*7.-T*2.),cos(ry*6.-T*2.)))*70.)*smoothstep(-.05,.1,ry)*exp(-ry*2.2);
+   vec3 jc=mix(ramp(h*1.7+uPh+.35),uHi,.25);em+=jc*(bell*rib*1.5+core*1.3+ten*1.2+arm*.9)*(2.6+3.2*pu);d+=bell*.8+arm*.4;}}
+ return d;}
+void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rl=normalize(vec3(q*1.15,1.)),rd=uCam*rl,C=vec3(0);float rd_z=rl.z;
+ vec4 cutC=vec4(0,0,0,-1);float tr=1.,ji=fract(h1(gl_FragCoord.xy)+uJit),t=.35;float cz=floor(uRo.z/3.5);
+ vec3 lp[3];float li[3];vec3 lc[3];bool seen[3];
+ for(int i=0;i<3;i++){float k=cz+float(i)+.5,h=h1(vec2(k,3.)),g=h1(vec2(k,9.));lp[i]=way3(k*3.5+1.2)+vec3(cos(h*TAU),sin(h*TAU),0.)*(.9+1.2*g);
+  li[i]=uLamp*(.55+.9*g)*(1.+uGlow*.9+1.1*uSpec[int(h*15.)]*uGlow);lc[i]=mix(ramp(g*.9+h),uHi,.45);seen[i]=false;}
+ for(int s=0;s<uSteps;s++){float dt=.075+.055*t;if(cutC.a<0.&&t*rd_z>uCut)cutC=vec4(C,tr);vec3 p=uRo+rd*(t+dt*ji);
+  float part=0.,rim=0.;
+  // gas is looked up where it came from, so whatever your finger moved stays moved
+  float dye=0.,sped=0.;if(uStir==1){vec3 bq=(p-uBoxO)/BOX;vec4 sa=air(uA,bq),sb=air(uB,bq);p-=sb.xyz;part=sb.w;dye=sa.w;sped=length(sa.xyz);}
+  float open=(1.-min(part,.96))*smoothstep(.45,1.35,length(p.xy-way3(p.z).xy)+max(t-2.2,0.)*.28);
+  vec3 em=vec3(0),g=vec3(0);float d=0.;
+  if(uScene==1)d=aurora(p,em)*smoothstep(.2,1.2,t);
+  else if(uScene==2){d=sea(p,dt,em);float keep=1.-min(part,.96);d*=keep;em*=keep;}
+  else{
+   vec3 gp=p;if(uScene==5){gp.y=gp.y*.62-T*.55;gp+=vec3(sin(p.y*2.3-T*2.),0.,cos(p.y*1.9-T*1.7))*.10;}else if(uScene==4)gp*=1.15;
+   if(open>.01)g=gas(gp);d=g.x*open;
+   if(uScene==3){ // thunderheads: dark until something flashes inside them
+    d*=1.5;em=mix(uInkC,uPal[0],.62)*(.13+.22*smoothstep(-.6,1.6,p.y-way3(p.z).y));
+    for(int i=0;i<uBn;i++){vec3 v=p-uBoom[i].xyz;float a=uBoom[i].w,fl=a*a*(.55+.45*step(.35,fract(a*7.3)));em+=mix(ramp(.55+uPh),uHi,.6)*fl*2.6/(.25+dot(v,v)*1.1);
+     float zig=(texture(uVol,vec3(p.y*.55,float(i)*.37+uBoom[i].z*.1,.2)).r-.5)*1.3+(texture(uVol,vec3(p.y*1.9,.7,uBoom[i].z*.13)).g-.5)*.35;vec2 bx=vec2(dot(v,uCam[0])-zig,dot(v,uCam[2]));
+     em+=uHi*fl*exp(-bx.x*bx.x*(700./(1.+t)))*exp(-bx.y*bx.y*9.)*smoothstep(1.8,1.,abs(v.y))*22./max(d*6.,.25)*step(.02,a);d+=fl*exp(-bx.x*bx.x*300.)*exp(-bx.y*bx.y*9.)*smoothstep(1.8,1.,abs(v.y))*.12;}
+   }else if(uScene==4){ // ink: no light of its own, just colour soaking up a bright page
+    d=smoothstep(.34,.95,d)*1.15;em=ramp(g.z*.9+uPh)*(.62+.34*smoothstep(-1.,1.,p.y-way3(p.z).y))+uHi*.10*g.y;
+   }else if(uScene==5){float hgt=p.y-way3(p.z).y,heat=clamp(d*1.15*(.92-.40*hgt)*(.70+.55*uGlow),0.,1.15);
+    em=mix(uInkC*.25,uPal[0],smoothstep(.02,.30,heat));em=mix(em,uPal[2],smoothstep(.22,.55,heat));em=mix(em,uPal[3],smoothstep(.45,.80,heat));em=mix(em,mix(uPal[4],uHi,.5),smoothstep(.75,1.15,heat));em*=heat*1.5+.04;d*=.75;}
+  }
+  // a beat sends a bright shell outward
+  float sh=0.;for(int i=0;i<uBn;i++){float a=uBoom[i].w;float R=(1.-a)*3.4;float e=(length(p-uBoom[i].xyz)-R)*5.;sh+=a*exp(-e*e);}
+  d+=dye*dye/(dye*dye+.12)*(uScene==4?.9:.42)*(1.-.6*float(uScene==1||uScene==2));if(d>.004||sh>.02||uScene==2){
+   vec3 base=ramp(g.z+uPh+d*.22);vec3 L=uScene==0?mix(uInkC,base,.68)*(.20+.24*g.x):em;if(uScene==0||uLamp>.01){
+   float ba=0.;int bi=0;vec3 bv=vec3(0);float aa[3];for(int i=0;i<3;i++){vec3 v=lp[i]-p;aa[i]=li[i]/(.30+dot(v,v))*smoothstep(.1,1.5,length(lp[i]-uRo));if(aa[i]>ba){ba=aa[i];bi=i;bv=v;}}
+   float sdw=ba>.14&&d>.03?exp(-3.4*thin(p+normalize(bv)*.38)):.5;
+   for(int i=0;i<3;i++){float a=aa[i];if(a<.06)continue;float q=i==bi?sdw:.5;L+=lc[i]*base*a*(.25+1.5*q)+lc[i]*a*a*.05*q;}
+   L+=uScene>0?vec3(0):mix(base,uHi,.5)*g.y*(.28+.35*uGlow)*(.3+d);}
+   for(int i=0;i<uBn;i++){vec3 v=uBoom[i].xyz-p;float a=uBoom[i].w*uBoom[i].w*.5/(.16+dot(v,v)*1.8);L+=mix(base,uHi,.45)*a*float(uScene!=3&&uScene!=4);em+=mix(ramp(.5+uPh),uHi,.3)*a*(uScene==1?.03:uScene==2?.12:0.);}
+   for(int i=0;i<uSn;i++){vec3 v=uShot[i].xyz-p;float a=uShot[i].w*.20/(.05+dot(v,v)*2.2)*smoothstep(.3,1.6,length(uShot[i].xyz-uRo));vec3 k=mix(ramp(uShotH[i]),uHi,.45);L+=mix(base,k,.6)*a*float(uScene!=4);em+=k*a*(uScene==1?.018:uScene==2?.06:uScene==5?.16:0.);}
+   // light in your hand, colour you have painted, and a faint glow where gas is moving fast
+   {vec3 v=uFin.xyz-p;float a=uFin.w/(.20+dot(v,v)*1.3)/(1.+dye*1.5);vec3 k=uScene==0||uScene==3?base:em;L+=mix(k,uHi,.35)*a*1.5;em+=(em*.9+mix(ramp(.6+uPh),uHi,.5)*.10)*a;}
+   float dk=dye*dye/(dye*dye+.12);vec3 pc=mix(ramp(.25+uPh+T*.05+length(p-uRo)*.07),uHi,.10+.25*smoothstep(.8,1.7,dye));L=mix(L,pc*(uScene==4?.9:2.3),dk*.92);em+=pc*dk*1.1;L+=mix(base,uHi,.4)*min(sped*.05,.25)*float(uScene!=4);if(uScene!=3&&uScene!=4)L+=mix(ramp(g.z+.5),uHi,.35)*sh*.7;
+   float al=1.-exp(-(d*6.2+sh*.16)*dt);if(uScene==1||uScene==2)C+=tr*em*dt*1.5;else C+=tr*al*L*1.25;tr*=1.-al;
+  }
+  for(int i=0;i<uSn;i++)for(int j=0;j<7;j++){vec3 v=uShot[i].xyz-uShotV[i]*float(j)*.0075-uRo;float tt=dot(v,rd);if(tt>=t&&tt<t+dt){float b2=dot(v,v)-tt*tt,k=uShot[i].w*(1.-.135*float(j)),w=.0005+.0010*k;C+=tr*(j==0?mix(ramp(uShotH[i]),uHi,.75):ramp(uShotH[i]))*k*(j==0?2.6:.9)*w/(b2+w*.55)*(uScene==4?.5:1.);}}
+  for(int i=0;i<3;i++)if(!seen[i]&&dot(lp[i]-uRo,rd)<t){seen[i]=true;vec3 v=lp[i]-uRo;float b=length(v-rd*dot(v,rd));C+=dot(v,rd)>0.?tr*lc[i]*li[i]*(.0016/(b*b+.004)+.075*exp(-b*b*3.2)):vec3(0);}
+  t+=d>.004||sh>.02?dt:dt*1.45;if(tr<.03||t>13.)break;}
+ if(cutC.a<0.)cutC=vec4(C,tr);vec4 now=vec4(C*.25,tr),now2=vec4(cutC.rgb*.25,cutC.a);
+ vec2 h=(q*rot(-uDr)/(1.+uDz))/2.4+.5;vec4 old=texture(uOld,h);float k=uKeep*step(0.,h.x)*step(h.x,1.)*step(0.,h.y)*step(h.y,1.);
+ o=mix(now,old,k);o2=mix(now2,texture(uOld2,h),k);}
+</script>
+
+<script id="stir" type="x-shader">
+// Real moving air around you. Texture A: velocity, and glowing dye. Texture B: how far the gas has been carried, and
+// how much has been carved away. It carries itself along, spreads, and slowly settles. The box travels with you, but
+// what is in it stays where it was left in space.
+const vec3 BOX=vec3(7.,7.,8.);
+vec4 air(sampler2D S,vec3 q){if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return vec4(0);float z=clamp(q.z*32.-.5,0.,31.),z0=floor(z),z1=min(z0+1.,31.);vec2 c=clamp(q.xy*32.,.5,31.5)/32.;
+ return mix(textureLod(S,(vec2(mod(z0,8.),floor(z0/8.))+c)/vec2(8,4),0.),textureLod(S,(vec2(mod(z1,8.),floor(z1/8.))+c)/vec2(8,4),0.),z-z0);}
+uniform sampler2D uA,uB;uniform vec3 uOrg,uOld,uRo,uRay,uVel;uniform float uDown,uPush,uSwirl,uPart,uPaint,uHoldF,uDt,uSpeed;uniform vec4 uBoom[3],uShot[6];uniform vec3 uShotV[6];uniform int uBn,uSn;
+layout(location=0) out vec4 o;layout(location=1) out vec4 o2;
+void main(){ivec2 c=ivec2(gl_FragCoord.xy),tl=c/32;vec3 w=uOrg+(vec3(vec2(c-tl*32),float(tl.y*8+tl.x))+.5)/32.*BOX,q=(w-uOld)/BOX,e=vec3(1./32.,0,0);
+ vec3 back=q-air(uA,q).xyz*uDt/BOX;vec4 a=air(uA,back),b=air(uB,back);
+ a=mix(a,(air(uA,back+e.xyy)+air(uA,back-e.xyy)+air(uA,back+e.yxy)+air(uA,back-e.yxy)+air(uA,back+e.yyx)+air(uA,back-e.yyx))/6.,.10);
+ if(uDown>.01){ // the finger is a beam reaching into the scene, wider the deeper it goes
+  float t=dot(w-uRo,uRay),tc=clamp(t,.7,5.8);vec3 d=w-uRo-uRay*tc;float R=.26+.13*tc,g=uDown*exp(-dot(d,d)/(R*R));vec3 n=d/R;
+  a.xyz+=(uVel*tc*1.25-a.xyz)*g*min(1.,uPush*uDt*16.)*step(.02,uPush);
+  a.xyz+=cross(uRay,n)*g*uSwirl*uDt*13.;a.xyz+=n*g*(uPart*9.-uHoldF*34.)*uDt;
+  {float pr=max(.20,.075*tc);a.w+=uDown*exp(-dot(d,d)/(pr*pr))*uPaint*uDt*(6.5+13.*uSpeed)*smoothstep(1.9,2.7,t)*smoothstep(5.4,4.2,t);}b.w+=g*uPart*uDt*3.5;}
+ for(int i=0;i<uBn;i++){vec3 v=w-uBoom[i].xyz;float l=length(v)+.05,k=(l-(1.-uBoom[i].w)*3.4)*1.5;a.xyz+=v/l*exp(-k*k)*uBoom[i].w*uBoom[i].w*uDt*46.;}
+ for(int i=0;i<uSn;i++){ // closest point on the stretch it covered this frame, so fast shots never skip cells
+  vec3 v=uShotV[i],st=v*uDt*1.6,d0=w-uShot[i].xyz+st;float h=clamp(dot(d0,st)/(dot(st,st)+1e-5),0.,1.);vec3 d=d0-st*h;float R=.24+.20*uShot[i].w,g=exp(-dot(d,d)/(R*R)),wide=exp(-dot(d,d)/(R*R*5.));vec3 n=normalize(v+1e-4);
+  a.xyz+=(v*.34-a.xyz)*g*min(1.,uDt*22.);a.xyz+=(d/R*5.+cross(n,d/R)*7.)*wide*uShot[i].w*uDt*3.;
+  float away=smoothstep(1.5,3.2,length(w-uRo));b.w+=g*uDt*13.*uShot[i].w*(.35+.65*away);a.w=max(a.w,exp(-dot(d,d)/.035)*.42*away*(.5+.5*uShot[i].w));}
+ float sp=length(a.xyz);a.xyz*=exp(-uDt*1.05)*min(1.,6./(sp+.001));a.w=min(a.w,1.8)*exp(-uDt*(uSn>0?.45:.20));
+ b.xyz=(b.xyz+a.xyz*uDt)*exp(-uDt*.20);b.xyz*=min(1.,2.4/(length(b.xyz)+.001));b.w=min(b.w,1.)*exp(-uDt*.55);
+ o=a;o2=b;}
+</script>
+
+<script id="push" type="x-shader">
+// A springy skin: xy = how far it is pulled, zw = how fast it moves. Always stepped at a fixed 1/60 s, whatever the
+// screen's frame rate, with wave speed well under the stable limit, inner friction that kills grid-sized wiggles,
+// and a cap on the stretch. Without all three, loud hits pump it up until it locks into a grid of cells.
+uniform sampler2D uDisp;uniform vec2 uRes,uAt,uForce;uniform float uJelly;uniform vec3 uPoke[4];out vec4 o;
+void main(){const float H=1./60.;vec2 uv=gl_FragCoord.xy/uRes,px=1./uRes;vec4 s=texture(uDisp,uv),
+ lap=texture(uDisp,uv+vec2(px.x,0))+texture(uDisp,uv-vec2(px.x,0))+texture(uDisp,uv+vec2(0,px.y))+texture(uDisp,uv-vec2(0,px.y))-4.*s;
+ vec2 d=s.xy+lap.xy*.03,v=s.zw+lap.zw*.14;
+ v+=uJelly*(-120.*d+lap.xy*.10/(H*H))*H;v*=exp(-H*mix(30.,4.,sqrt(uJelly)));d*=exp(-H*(.75+2.2*uJelly));
+ vec2 asp=uRes/min(uRes.x,uRes.y),r=(uv-uAt)*asp;float g=exp(-dot(r,r)/.028);
+ d+=uForce*g*(1.-.5*length(d));d+=vec2(-r.y,r.x)*g*length(uForce)*1.2;v+=uForce*g*uJelly*6.;
+ // punches: each pushes the skin outward from one spot, like a thumb from behind
+ for(int i=0;i<4;i++){vec2 q=(uv-uPoke[i].xy)*asp;float l=length(q)+1e-4,w=.17+.12*min(abs(uPoke[i].z),1.5);v+=q/l*(l/w)*exp(.5-.5*l*l/(w*w))*uPoke[i].z*1.25;}
+ v*=min(1.,2.2/(length(v)+1e-4));d+=v*H;d*=min(1.,mix(.8,.13,uJelly)/(length(d)+1e-4));
+ if(length(d)<.0012&&length(v)<.012){d=vec2(0);v=vec2(0);}
+ o=vec4(d,v);}
+</script>
+
+<script id="screen" type="x-shader">
+uniform sampler2D uTex;uniform vec2 uRes;uniform float T,uTape,uTrace,uLines,uThick,uRip,uThr,uFr,uShock;uniform vec3 uInkC,uHi;uniform vec2 uOff;uniform float uHist[32],uJel;uniform sampler2D uDisp;
+float hist(float x){x=clamp(x,0.,30.99);int i=int(x);return mix(uHist[i],uHist[i+1],fract(x));}out vec4 o;
+void main(){vec2 uv=gl_FragCoord.xy/uRes;
+ // rings of sound run outward from the centre, newest in the middle; throb swells the whole frame
+ {float m0=min(uRes.x,uRes.y);vec2 q=(gl_FragCoord.xy-.5*uRes)/m0-uOff;float rr=length(q)+1e-4,x=rr*26.-1.+uFr;
+  float h=hist(x),sl=hist(x+1.)-hist(x-1.);vec2 dir=q/rr;
+  q-=dir*(h*.075+sl*.05)*uRip*smoothstep(0.,.12,rr)*(1.-.45*smoothstep(.4,1.2,rr));
+  q-=texture(uDisp,uv).xy*uJel*.85;
+  q/=1.+.30*uThr;q+=vec2(-dir.y,dir.x)*uThr*.035*sin(rr*9.);
+  uv=((q+uOff)*m0+.5*uRes)/uRes;uv=1.-abs(1.-abs(uv));}
+ float y=uv.y,tp=uTape;
+ float roll=smoothstep(.12,0.,abs(fract(y*.7-T*.11)-.5));
+ float j=(ns(vec2(y*90.,T*9.))-.5)*.012+(ns(vec2(y*7.,T*2.))-.5)*.06*roll+step(.93,h1(vec2(floor(y*34.),floor(T*5.))))*(h1(vec2(floor(y*34.),9.))-.5)*.16*tp;
+ uv.x=clamp(uv.x+j*tp,.001,.999);float s=.011*tp+.02*tp*roll;
+ vec3 c=vec3(textureLod(uTex,uv+vec2(s,0),0.).r,textureLod(uTex,uv,0.).g,textureLod(uTex,uv-vec2(s,0),0.).b);
+ if(uTrace>.005){ // map trace: contour lines drawn round the brightness of the picture
+  vec3 b2=textureLod(uTex,uv,2.6).rgb,b1=textureLod(uTex,uv,1.).rgb;float v=dot(b2,vec3(.3,.55,.15))*(3.+uLines*26.)+T*.15,e=abs(fract(v)-.5),f=fwidth(v)+.012,maj=step(.75,fract((floor(v)+.5)/4.));
+  float ln=1.-smoothstep(uThick*2.4*(1.+maj),uThick*2.4*(1.+maj)+1.,(.5-e)/f);
+  vec3 lc=mix(b1,uHi,.25+.45*maj);vec3 map_=mix(uInkC+b2*.10,lc,ln);
+  vec3 over=mix(c,uInkC,ln*.85);c=uTrace<.5?mix(c,over,uTrace*2.):mix(over,map_,uTrace*2.-1.);}
+ c*=1.-.16*tp*(.5+.5*sin(gl_FragCoord.y*2.1));
+ c+=(h1(gl_FragCoord.xy+fract(T)*91.)-.5)*(.035+.12*tp);
+ o=vec4(c,1);}
+</script>
+
+<script>
+{
+const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const VOLS=['Nebula','Aurora','Jellyfish','Storm','Ink','Fire'],LAMP=[1,0,0,.10,0,.12];
+const WORLDS=['Tunnel','Hills','Eyes','Scales','Cave','Liquid','3D space'],WN=WORLDS.length,MODES=['Morph','Drip','Slices','Peek through','Moiré','Dissolve'];
+// six colours that cycle, then ink, then highlight
+const PALS=[
+ ['Fever','#0e3b43','#2f8f83','#e8b04a','#d9482b','#8a1538','#e79a86','#120b1c','#ffe9c2'],
+ ['Poster','#ee3124','#ff8b1f','#ffd23f','#19a89a','#7a2bb5','#ff6fa8','#1d0733','#fff3c4'],
+ ['Swamp','#0b5d3b','#8bd32f','#f4f06a','#ff7a3c','#c2185b','#1fb5a7','#06231c','#fbffd0'],
+ ['Lava','#5c0a1e','#c8102e','#ff4b12','#ff9c0a','#ffe05c','#b3125f','#19020c','#fff6cf'],
+ ['Candy','#ff5fa2','#ffc2dc','#8be8ff','#3d7dff','#fff07a','#b06bff','#2b1160','#ffffff'],
+ ['Deep','#04457d','#0aa2c0','#8ff5d2','#f7ff8a','#ff5e5b','#5a2bd1','#050b33','#eafff5'],
+ ['Bone','#d8c7a3','#6b4a3a','#a33b2a','#efe3c4','#3c5a5e','#c98d4b','#171012','#fffbea'],
+ ['Two inks','#ff4d2e','#fff0d2','#ff4d2e','#1243c4','#fff0d2','#1243c4','#0b1440','#fffaf0']];
+const DEF={dream:['Feeds itself',0,1,.001,0],detail:['Hallucinate',0,1,.001,.5],noise:['Half-formed',0,1,.001,.3],become:['Rate of change',0,1,.001,0],mosh:['Datamosh',0,1,.001,0],block:['Block size',0,1,.001,.5],slide:['Slide',0,1,.001,.5],
+ scatter:['Scatter',0,1,.001,0],spread:['Throw',0,1,.001,.5],grain:['Speck size',0,1,.001,.25],
+ trace:['Map trace',0,1,.001,0],lines:['Line count',0,1,.001,.3],thick:['Thickness',0,1,.001,.25],clear:['Clarity',0,1,.001,.25],flow:['Flow',0,1,.001,0],dir:['Direction',0,360,.5,200],curl:['Swirl',0,1,.001,.6],glide:['Glide',0,1,.001,.35],
+ gas:['Gas',0,1,.001,.5],stars:['Stars',0,1,.001,.55],sights:['Sights',0,1,.001,.7],tPush:['Push',0,1,.001,.8],tSwirl:['Spin',0,1,.001,.25],tPart:['Carve',0,1,.001,.1],tLight:['Light',0,1,.001,.45],tPaint:['Paint',0,1,.001,.15],tSteer:['Steer',0,1,.001,.2],tShot:['Launch',0,1,.001,0],jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
+ mirrors:['Mirrors',1,12,1,1],sides:['Sides',3,12,1,7],size:['Size',.4,2.2,.001,1],mix:['Mix',0,1,.001,0],echo:['Echo',0,1,.001,0],
+ drift:['Colour drift',0,1,.001,.12],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.15],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,0],power:['Strength',0,2,.001,1],sens:['Sensitivity',0,1,.001,.55],smooth:['Snappy / smooth',0,1,.001,.25],
+ shape:['Reshape',0,1,.001,.65],s_shape:['Reshape trigger',0,4,1,0],speedA:['Speed up',0,1,.001,0],s_speedA:['Speed up trigger',0,4,1,4],beat:['Zoom surge',0,1,.001,.3],s_beat:['Zoom surge trigger',0,4,1,0],spinA:['Spin kick',0,1,.001,0],s_spinA:['Spin kick trigger',0,4,1,3],swap:['Change world',0,1,.001,0],s_swap:['Change world trigger',0,4,1,3],punch:['Punches',0,1,.001,.6],s_punch:['Punches trigger',0,4,1,3],buzz:['Phone buzz',0,1,.001,.6],shoot:['Fire shots',0,1,.001,0],s_shoot:['Fire shots trigger',0,4,1,3],gate:['Only move with sound',0,1,.001,0],s_gate:['Only move with sound trigger',0,4,1,4],mir:['Switch mirrors',0,1,.001,0],s_mir:['Switch mirrors trigger',0,4,1,3],traceA:['Map lines',0,1,.001,0],s_traceA:['Map lines trigger',0,4,1,3],rip:['Ripples',0,1,.001,.25],s_rip:['Ripples trigger',0,4,1,0],thr:['Throb',0,1,.001,.2],s_thr:['Throb trigger',0,4,1,3],mids:['Bend',0,1,.001,0],s_mids:['Bend trigger',0,4,1,1],flowA:['Push flow',0,1,.001,0],s_flowA:['Push flow trigger',0,4,1,1],hue:['Shift colour',0,1,.001,.25],s_hue:['Shift colour trigger',0,4,1,1],highs:['Sparkle',0,1,.001,0],s_highs:['Sparkle trigger',0,4,1,2],det:['Detail',0,1,.001,0],s_det:['Detail trigger',0,4,1,2],glitch:['Glitch',0,1,.001,0],s_glitch:['Glitch trigger',0,4,1,3],line:['Ink lines',0,1,.001,.3],s_line:['Ink lines trigger',0,4,1,2]};
+const MODS=['shoot', 'gate', 'mir', 'traceA', 'punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', 'mids', 'flowA', 'hue', 'highs', 'det', 'glitch', 'line'];
+// sound settings belong to the room you're in, so picking a look or shuffling leaves them alone
+const TCH=['tPush','tSwirl','tPart','tLight','tPaint','tSteer','tShot'],AUD=[...TCH,'buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
+const L=(name,a,b,mode,pal,o)=>({name,a,b,mode,pal,...o});
+const LOOKS=[
+ L('Fever dream',2,4,5,0,{g:2,dream:.74,detail:.7,noise:.42,become:.45,mix:.3,echo:.2,flow:.4,dir:200,curl:.6,zoom:.3,spin:.06,soft:.7,ink:.18,warp:.35,wander:.3,clear:.1}),
+ // one effect at a time
+ L('Clean tunnel',0,2,0,1,{g:0,zoom:.4,ink:.6,clear:1}),
+ L('Dream',2,2,0,0,{g:0,dream:.82,detail:.8,noise:.4,zoom:.25,soft:.6,ink:.2,warp:.25,clear:.05}),
+ L('Datamosh',1,1,0,1,{g:0,mosh:.75,block:.5,slide:.6,zoom:.4,drift:.2,ink:.4}),
+ L('Scatter',2,2,0,1,{g:0,scatter:.45,spread:.22,grain:.55,zoom:.15,ink:.5}),
+ L('Contour map',4,4,0,5,{g:0,trace:1,lines:.35,zoom:.25,soft:1,ink:0}),
+ L('Mirror hall',3,3,0,4,{g:0,mirrors:5,zoom:.25,spin:.1,ink:.6,clear:1}),
+ L('River',5,5,0,0,{g:0,flow:.85,dir:205,curl:.7,soft:.5,ink:.2,clear:.3}),
+ L('Echoes',0,0,0,2,{g:0,echo:.75,spin:.3,zoom:.45,ink:.5,sides:5}),
+ L('Nebula flight',6,6,0,5,{g:3,gas:.42,zoom:.42,ink:0,clear:1,warp:0,wander:0,drift:.1}),
+ L('Aurora',6,6,0,2,{g:3,vol:1,zoom:.3,drift:.05,stars:.7,ink:0,clear:1,warp:0,wander:0}),
+ L('Jellyfish sea',6,6,0,5,{g:3,vol:2,zoom:.24,drift:.04,stars:.4,ink:0,clear:1,warp:0,wander:0}),
+ L('Thunderhead',6,6,0,5,{g:3,vol:3,zoom:.35,drift:0,gas:.55,ink:0,clear:1,warp:0,wander:0}),
+ L('Ink in water',6,6,0,1,{g:3,vol:4,zoom:.25,drift:.05,gas:.45,ink:0,clear:1,warp:0,wander:0}),
+ L('Inside a fire',6,6,0,3,{g:3,vol:5,zoom:.3,drift:0,gas:.5,stars:.8,ink:0,clear:1,warp:0,wander:0}),
+ // two that work together
+ L('Dreaming nebula',6,6,0,0,{g:1,dream:.5,detail:.6,noise:.15,zoom:.4,ink:0,clear:.35,warp:0}),
+ L('Nebula cathedral',6,6,0,4,{g:1,mirrors:3,zoom:.45,spin:.08,ink:0,clear:1,warp:0}),
+ L('Deep space',6,6,0,7,{g:3,zoom:.55,ink:0,clear:1,warp:0,wander:0,drift:.06,gas:.12,stars:.9,sights:1}),
+ L('Mapped eyes',2,2,0,0,{g:1,trace:.95,lines:.25,dream:.45,detail:.4,zoom:.25,soft:.7,ink:0}),
+ L('Moshed hills',1,1,0,4,{g:1,mosh:.65,slide:.7,tape:.4,flow:.3,zoom:.3,ink:.4}),
+ L('Dream mirrors',4,4,0,1,{g:1,dream:.72,detail:.75,noise:.25,clear:.15,mirrors:4,zoom:.3,soft:.5,ink:.25}),
+ L('Mirrored river',5,5,0,3,{g:1,flow:.7,curl:.6,mirrors:3,soft:.4,ink:.3}),
+ L('Dripping eyes',2,3,1,1,{g:1,mix:.45,zoom:.25,ink:.6,clear:1}),
+ L('Dusty spiral',0,0,0,3,{g:1,scatter:.3,spread:.2,grain:.5,dream:.35,spin:.35,zoom:.35,sides:6}),
+ L('Scaly peep show',3,2,3,2,{g:1,mix:.4,stripes:1,zoom:.25,ink:.6,clear:1}),
+ // everything melts
+ L('Eternal spiral',0,2,5,2,{g:2,dream:.8,detail:.8,noise:.35,become:.4,mix:.3,echo:.3,zoom:.55,spin:.3,warp:.3,soft:.6,ink:.15,clear:.1}),
+ L('Growing things',3,5,5,2,{g:2,dream:.9,detail:.95,noise:.3,become:.3,mix:.4,warp:.35,zoom:.18,spin:-.1,soft:.5,ink:.2,clear:.15}),
+ L('Endless river',5,1,5,0,{g:2,flow:.95,dir:205,curl:.75,dream:.6,detail:.7,become:.4,zoom:.2,soft:.6,ink:.15,clear:.15}),
+ L('Lost keyframe',1,2,5,1,{g:2,mosh:.75,dream:.35,become:.5,zoom:.35,soft:.35,ink:.25,tape:.15,flow:.35,curl:.6,drift:.2,clear:.1})];
+const base=()=>Object.fromEntries(Object.entries(DEF).map(([k,d])=>[k,d[4]]));
+const fill=l=>({...base(),a:l.a,b:l.b,mode:l.mode,pal:l.pal,vol:l.vol||0,...Object.fromEntries(Object.keys(DEF).filter(k=>k in l).map(k=>[k,l[k]]))});
+const clean=s=>{const r=fill(LOOKS[0]);for(const k in DEF){const v=Number(s?.[k]);if(s?.[k]!=null&&isFinite(v)){const d=DEF[k];r[k]=clamp(d[3]===1?Math.round(v):v,d[1],d[2]);}}
+ for(const[k,n]of[['a',WN],['b',WN],['mode',6],['pal',8],['vol',6]]){const v=Math.round(Number(s?.[k]));if(s?.[k]!=null&&v>=0&&v<n)r[k]=v;}return r;};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let P=clean(load('melt.look3',null)||fill(LOOKS[0])),mine=load('melt.mine',[]);
+const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+mine=(Array.isArray(mine)?mine:[]).filter(l=>l&&typeof l==='object').map((l,i)=>l.look?l:{id:newId()+i,n:'Mine '+(i+1),o:i,look:l});
+const past=[];let RA=P.a,RB=P.b,mx=P.mix;let hold=0,casts=0,role='solo',tell=()=>{},stirUp=()=>{},markReact_=null;const markReact=()=>markReact_?.();const recast=()=>{casts++;RA=P.a;RB=P.b;mx=P.mix;hold=1};let playing=!calm,bpm=112,beat0=performance.now();
+const buzz=n=>{try{navigator.vibrate?.(n)}catch{}};
+
+/* ---------- controls ---------- */
+const note=(i,t)=>$(i).textContent=t;
+const lockHTML=(k,n)=>`<button class="lock" data-lock="${k}" aria-pressed="false" aria-label="Lock ${n} so Shuffle and Nudge leave it alone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="sh" d="M7 11V7a5 5 0 0 1 9.6-2"/><rect x="4.5" y="11" width="15" height="10" rx="2.5"/></svg></button>`;
+const rowHTML=k=>`<div class="row lk"><label for="${k}">${DEF[k][0]}</label><input type="range" id="${k}">${lockHTML(k,DEF[k][0])}</div>`;
+const chev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+document.querySelectorAll('[data-card]').forEach(e=>{const[m,sub]=e.dataset.card.split('|'),only=['dream','mosh','scatter','trace','echo','mirrors','tape'].includes(m);e.className='card';
+ e.innerHTML=`<div class="head"><div data-rows="${m}"></div><button class="more" aria-expanded="false" aria-label="More for ${DEF[m][0]}">${chev}</button></div><div class="sub" hidden>${sub?`<div data-rows="${sub}"></div>`:''}${only?`<button class="solid only" data-only="${m}">Only this effect</button>`:''}</div>`});
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{const u=b.closest('.card').querySelector('.sub');u.hidden=!u.hidden;b.setAttribute('aria-expanded',!u.hidden)});
+document.querySelectorAll('[data-rows]').forEach(e=>e.innerHTML=e.dataset.rows.split(',').map(rowHTML).join(''));
+{const m=$('mix').closest('.row');m.classList.add('lk');m.insertAdjacentHTML('beforeend',lockHTML('mix','Mix'));
+const lab=(chips,k)=>{const p=chips.previousElementSibling,w=document.createElement('div');w.className='labrow';p.replaceWith(w);w.append(p);w.insertAdjacentHTML('beforeend',lockHTML(k,p.textContent))};
+document.querySelectorAll('[data-pick]').forEach(e=>lab(e,e.dataset.pick));lab($('pals'),'pal')}
+const locks=new Set([].concat(load('melt.locks',[])));const drawLocks=()=>document.querySelectorAll('[data-lock]').forEach(b=>b.setAttribute('aria-pressed',locks.has(b.dataset.lock)));
+document.querySelectorAll('[data-lock]').forEach(b=>b.onclick=()=>{const k=b.dataset.lock;locks.has(k)?locks.delete(k):locks.add(k);store('melt.locks',[...locks]);buzz(8);drawLocks()});drawLocks();
+const keepLocked=(next,old)=>{for(const k of locks)if(k in old)next[k]=old[k];return next};
+if(!navigator.vibrate)$('buzzrow').hidden=true;
+const SRCN=['Bass','Mids','Highs','Hits','Volume'];
+document.querySelectorAll('[data-mods]').forEach(e=>e.innerHTML=e.dataset.mods.split(',').map(k=>`<div class="row au"><label for="${k}">${DEF[k][0]}</label><select id="s_${k}" aria-label="${DEF[k][0]} trigger">${SRCN.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select><input type="range" id="${k}"></div>`).join(''));
+const names={a:WORLDS,b:WORLDS,mode:MODES,vol:VOLS};
+document.querySelectorAll('[data-pick]').forEach(e=>{const k=e.dataset.pick;names[k].forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.dataset.i=i;b.onclick=()=>{remember();P[k]=i;if(k==='a'||k==='b'){recast();pw=i;showPlain()}else hold=1;buzz(8);sync()};e.append(b)})});
+PALS.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',p[0]);b.innerHTML=p.slice(1,7).map(c=>`<i style="background:${c}"></i>`).join('');b.onclick=()=>{remember();P.pal=i;buzz(8);sync()};$('pals').append(b)});
+const ordered=()=>mine.sort((x,y)=>x.o-y.o);
+let picked=load('melt.picked','');const unpick=()=>{picked='';store('melt.picked','')};
+// lit: an exact match first; otherwise the last one you picked, for as long as you're still in its worlds
+const markLooks=()=>{const bs=[...$('looks').querySelectorAll('button')],ks=['a','b','mode','pal','vol',...Object.keys(DEF).filter(k=>!AUD.includes(k))],same=b=>ks.every(k=>Math.abs(P[k]-b.look[k])<.002);
+ const on=bs.find(b=>b.dataset.n===picked&&same(b))||bs.find(same)||bs.find(b=>b.dataset.n===picked&&['a','b','vol'].every(k=>P[k]===b.look[k]));bs.forEach(b=>b.setAttribute('aria-pressed',b===on))};
+const drawLooks=()=>{const box=$('looks');box.textContent='';const row=(t,ls)=>{if(!ls.length)return;const p=document.createElement('p'),c=document.createElement('div');p.className='lab';p.textContent=t;c.className='chips';ls.forEach(([n,l])=>{const b=document.createElement('button');b.textContent=n;b.look=clean(l);b.dataset.n=n;b.onclick=()=>{remember();P=keepSound(clean(l),P);picked=n;store('melt.picked',n);recast();buzz(12);sync()};c.append(b)});box.append(p,c)};
+ row('Yours',ordered().map(l=>[l.n,l.look]));[['Fly through',3],['One effect at a time',0],['Two together',1],['Everything melts',2]].forEach(([t,g])=>row(t,LOOKS.filter(l=>l.g===g).map(l=>[l.name,fill(l)])))};
+let cloud=null;const saveMine=()=>{store('melt.mine',mine);drawLooks();markLooks()};
+const push=l=>{if(!cloud)return;cloud.doc(l.id).set({n:l.n,o:l.o,look:{...l.look}}).then(()=>{l.s=1;store('melt.mine',mine)}).catch(()=>{})};
+const drawList=()=>{const box=$('mylist');box.textContent='';if(!mine.length)box.textContent='Nothing kept yet.';
+ ordered().forEach((l,i)=>{const d=document.createElement('div'),t=document.createElement('input'),u=document.createElement('button'),x=document.createElement('button');
+  t.value=l.n;t.maxLength=40;t.id='name-'+l.id;t.setAttribute('aria-label','Name');t.onchange=()=>{l.n=t.value.trim()||l.n;t.value=l.n;saveMine();push(l)};
+  u.textContent='Up';u.setAttribute('aria-label',`Move ${l.n} up`);u.disabled=!i;u.onclick=()=>{const q=ordered(),p=q[i-1];[p.o,l.o]=[l.o,p.o];if(p.o===l.o)p.o+=.5;saveMine();drawList();push(l);push(p)};
+  x.textContent='Delete';x.setAttribute('aria-label',`Delete ${l.n}`);x.onclick=()=>{if(x.dataset.sure){mine=mine.filter(m=>m!==l);saveMine();drawList();cloud?.doc(l.id).delete().catch(()=>{})}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='Delete'},3000)}};
+  d.append(t,u,x);box.append(d)})};
+$('manage').onclick=()=>{const o=$('mylist').hidden;$('mylist').hidden=!o;$('manage').setAttribute('aria-expanded',o);$('manage').textContent=o?'Done':'Edit my looks';if(o)drawList()};
+const sync=()=>{for(const k in DEF){const e=$(k),d=DEF[k];e.value=P[k];e.style.setProperty('--v',(P[k]-d[1])/(d[2]-d[1])*100+'%')}
+ document.querySelectorAll('[data-pick]').forEach(e=>[...e.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P[e.dataset.pick])));
+ [...$('pals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P.pal));stirUp();markReact();$('nebbox').hidden=P.a!==6&&P.b!==6;$('undo').disabled=!past.length;if(role!=='screen')store('melt.look3',P);tell()};
+const remember=()=>{past.push({...P});if(past.length>40)past.shift()};
+for(const k in DEF){const e=$(k),d=DEF[k];[e.min,e.max,e.step]=[d[1],d[2],d[3]];e.id=k;
+ let held=false;
+ e.oninput=()=>{if(!held){remember();held=true}let v=+e.value;if(d[1]<0&&Math.abs(v)<.03){if(P[k])buzz(6);v=0}if(d[3]===1&&v!==P[k]){buzz(6);if(!AUD.includes(k))hold=1}P[k]=v;sync()};
+ e.onchange=()=>held=false}
+const TABS=[['dream','Looks'],['blend','World'],['fx','Effects'],['move','Motion'],['color','Colour'],['beat','Sound']];
+TABS.forEach(([id,n],i)=>{const b=document.createElement('button');b.id='t-'+id;b.textContent=n;b.setAttribute('role','tab');b.setAttribute('aria-selected',!i);b.onclick=()=>TABS.forEach(([j])=>{$('p-'+j).hidden=j!==id;$('t-'+j).setAttribute('aria-selected',j===id)});$('tabs').append(b)});
+const R=Math.random,pick=n=>Math.floor(R()*n);
+$('nudge').onclick=()=>{remember();buzz(10);const old={...P},n={...P};
+ for(const k in DEF){const d=DEF[k],g=d[2]-d[1];if(k==='glide'||AUD.includes(k))continue;if(k==='dir')n[k]=(P[k]+(R()-.5)*90+360)%360;
+  else if(d[3]===1){if(R()<.15)n[k]=clamp(P[k]+(R()<.5?-1:1),d[1],d[2])}
+  else if(P[k]===0&&d[1]===0)continue;
+  else if(k==='clear'||k==='jelly')continue;
+  else n[k]=clamp(P[k]+(R()-.5)*g*.28,d[1],d[2])}
+ if(R()<.3)do n.b=pick(WN);while(n.b===n.a);
+ P=clean(keepLocked(n,old));if(P.b!==old.b)recast();sync()};
+$('shuffle').onclick=()=>{const old={...P};remember();unpick();buzz([10,30,14]);const a=pick(WN);let b=pick(WN-1);if(b>=a)b++;
+ const n={...base(),a,b,pal:pick(8),clear:.15+R()*.3,jelly:P.jelly,glide:P.glide,sides:3+pick(8),size:.75+R()*.5,gas:.3+R()*.4,stars:.3+R()*.5,sights:.7,vol:pick(6),ink:.3+R()*.4,soft:R()*.45,drift:R()*.3,zoom:.12+R()*.2};
+ const FX={dream:[3,()=>{n.dream=.62+R()*.28;n.detail=.5+R()*.45;n.noise=.1+R()*.35;n.warp=R()*.35;n.soft=.4+R()*.4;n.ink=.15+R()*.2}],trace:[1.5,()=>{n.trace=1;n.lines=.15+R()*.35;n.thick=.15+R()*.3;n.soft=.8}],mirrors:[2,()=>{n.mirrors=3+pick(5)}],
+  mosh:[1.2,()=>{n.mosh=.45+R()*.35;n.block=.3+R()*.6}],scatter:[1,()=>{n.scatter=.3+R()*.25;n.spread=.12+R()*.15;n.grain=.4+R()*.3}],flow:[1.5,()=>{n.flow=.55+R()*.4;n.dir=R()*360;n.curl=.3+R()*.5}],echo:[1.2,()=>{n.echo=.45+R()*.35}],blend:[2,()=>{n.mix=.3+R()*.3;n.mode=pick(6)}],none:[1,()=>{}]};
+ const draw=not=>{const ks=Object.keys(FX).filter(k=>!not.includes(k));let t=R()*ks.reduce((q,k)=>q+FX[k][0],0);return ks.find(k=>(t-=FX[k][0])<=0)||ks[0]};
+ // pairs that fight each other are left out
+ const CLASH={scatter:['mosh','trace','flow'],mosh:['scatter','flow','echo'],flow:['mosh','scatter','echo'],echo:['mosh','flow','dream'],dream:['echo'],trace:['scatter'],none:[]};
+ const lead=draw([]);FX[lead][1]();if(lead!=='none'&&R()<.45)FX[draw([lead,'none',...(CLASH[lead]||[])])][1]();
+ const mv=R();if(mv<.5)n.zoom=.25+R()*.35;else if(mv<.7)n.spin=(R()<.5?-1:1)*(.2+R()*.3);else if(mv<.8)n.zoom=-.2-R()*.3;if(R()<.3)n.become=.15+R()*.2;
+ P=keepSound(n,old);P=clean(keepLocked(P,old));recast();sync()};
+document.querySelectorAll('[data-only]').forEach(b=>b.onclick=()=>{remember();const k=b.dataset.only;for(const e of['dream','mosh','scatter','trace','echo','tape'])P[e]=e===k?Math.max(P[e],.7):0;P.mirrors=k==='mirrors'?Math.max(P.mirrors,4):1;buzz(12);sync()});
+const HOME=()=>fill(LOOKS[0]);
+const REACT=[['All-round','A bit of everything',null],
+ ['Equalizer','Shapes jump like level bars',{shape:1,line:.5,smooth:.15}],
+ ['Drum skin','Beats punch the surface',{punch:1,thr:.25,smooth:.1}],
+ ['Pond','Rings run out from the centre',{rip:1,smooth:.2}],
+ ['Breathing','Swells with the volume',{thr:1,s_thr:4,hue:.15,smooth:.85}],
+ ['Hyperspace','Bass throws you forward',{beat:1,speedA:.6,s_speedA:0,hue:.2,smooth:.25}],
+ ['Dance floor','Spins and flashes colour',{spinA:.8,hue:.8,s_hue:3,shape:.45,smooth:.12}],
+ ['Kaleidoscope','Mirrors switch on the beat',{mir:.8,shape:.4,hue:.3,smooth:.15}],
+ ['Lightning','Glowing lines on each hit',{traceA:1,det:.5,punch:.25,smooth:.3}],
+ ['Shatter','Hits break it into blocks',{glitch:1,highs:.3,smooth:.35}],
+ ['Stardust','Highs scatter it to specks',{highs:1,hue:.35,s_hue:2,smooth:.3}],
+ ['Liquid voice','Singing bends and stirs it',{mids:1,flowA:1,smooth:.55}],
+ ['World hopper','New world every few beats',{swap:.85,punch:.45,smooth:.15}],
+ ['Fireworks','Every hit launches a shot',{shoot:1,hue:.25,shape:.2,smooth:.2}],
+ ['Conductor','Stands still until it hears you',{gate:1,shape:.6,beat:.35,smooth:.3}]];
+// touch tools for the 3D spaces: one tap sets the whole stack
+const HAND=[['A bit of all',null],['Stir',{tPush:1,tSwirl:.15}],['Whirlpool',{tSwirl:1,tPush:.25,tLight:.3}],['Carve',{tPart:1,tPush:.3,tLight:.35}],['Torch',{tLight:1}],['Paint',{tPaint:1,tPush:.55}],['Comet',{tPush:.8,tPaint:.7,tLight:.4,tSwirl:.3}],['Launch',{tShot:.8,tLight:.15}],['Fly',{tSteer:1,tLight:.2}]];
+const handSet=i=>{const h=HOME(),q=HAND[i][1],n={};for(const k of TCH)n[k]=q?q[k]??0:h[k];return n};
+const handNow=()=>HAND.findIndex((_,i)=>{const q=handSet(i);return TCH.every(k=>Math.abs(P[k]-q[k])<.002)});
+HAND.forEach(([n],i)=>{for(const box of['hand','handbar']){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{remember();Object.assign(P,handSet(i));buzz(10);sync();if(box==='handbar')$('handbar').hidden=true};$(box).append(b)}});
+$('handbtn').onclick=()=>{$('handbar').hidden=!$('handbar').hidden;buzz(6)};
+const markHand=()=>{const i=handNow(),d3=P.a===6||P.b===6;for(const box of['hand','handbar'])[...$(box).children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('handbtn').hidden=!d3||role==='screen';if(!d3)$('handbar').hidden=true;note('handbtn','Finger: '+(i<0?'your mix':HAND[i][0]))};
+const reactSet=i=>{const h=HOME(),q=REACT[i][2],n={};for(const k of MODS){n[k]=q?q[k]??0:h[k];n['s_'+k]=q?.['s_'+k]??h['s_'+k]}n.smooth=q?q.smooth:h.smooth;return n};
+const reactNow=()=>REACT.findIndex((_,i)=>{const q=reactSet(i);return Object.keys(q).every(k=>Math.abs(P[k]-q[k])<.002)});
+const react=(i,auto)=>{if(!auto)remember();Object.assign(P,reactSet(i));buzz(12);sync()};
+REACT.forEach(([n,d],i)=>{const b=document.createElement('button'),t=document.createElement('b'),e=document.createElement('span');t.textContent=n;e.textContent=d;b.append(t,e);b.onclick=()=>react(i);$('feel').append(b)});
+markReact_=()=>{markHand();markLooks();const c=reactNow();[...$('feel').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===c));note('custom',c<0?'You’re using your own mix. Tap any reaction to replace it.':'')};
+markReact_();
+// change reactions by itself every 20-odd seconds
+let auto=load('melt.auto',false),autoAt=Date.now();const drawAuto=()=>{$('auto').setAttribute('aria-pressed',auto);$('auto').textContent=auto?'Changing by itself':'Change by itself'};drawAuto();
+$('auto').onclick=()=>{auto=!auto;autoAt=Date.now();store('melt.auto',auto);buzz(8);drawAuto()};
+$('luck').onclick=()=>{const c=reactNow();let i;do i=pick(REACT.length);while(i===c);react(i)};
+setInterval(()=>{if(!auto||!playing||role==='screen'||document.hidden||Date.now()-autoAt<22000)return;autoAt=Date.now();const c=reactNow();let i;do i=pick(REACT.length);while(i===c);react(i,true)},1000);
+document.querySelectorAll('.page').forEach(pg=>{const ks=[...pg.querySelectorAll('input[type=range],[data-mods] select')].map(e=>e.id);if(!ks.length||pg.id==='p-blend')return;
+ const b=document.createElement('button');b.className='solid only';b.textContent='Reset this page';b.onclick=()=>{remember();const h=HOME();for(const k of ks)P[k]=h[k];if(pg.id==='p-color')P.pal=h.pal;hold=1;buzz(12);sync()};
+ const o=pg.querySelector('[data-only]');if(o){const w=document.createElement('div');w.className='two';pg.append(b)}else pg.append(b)});
+$('reset').onclick=()=>{remember();P=HOME();recast();buzz([10,30,10]);sync()};
+// plain view hides every effect without touching the settings behind it
+const OFF={dream:0,echo:0,mosh:0,scatter:0,trace:0,tape:0,flow:0,warp:0,wander:0,noise:0,drift:0,mirrors:1,soft:0,glide:.15,size:1,stripes:1,ink:.6,mix:0,become:0};
+let plain=false,pw=0;const showPlain=()=>{stirUp();$('plain').setAttribute('aria-pressed',plain);$('next').hidden=!plain;$('tv').hidden=plain;tell();$('next').textContent=WORLDS[pw]+' \u203a';$('next').setAttribute('aria-label',`Showing ${WORLDS[pw]}. Next world`)};
+$('plain').onclick=()=>{plain=!plain;pw=RA;if(!plain)hold=1;buzz(10);showPlain()};$('next').onclick=()=>{pw=(pw+1)%WN;buzz(8);showPlain()};
+// deep shuffle: pile on several effects and let it melt
+$('deep').onclick=()=>{const old={...P};remember();unpick();buzz([10,30,10,30,20]);const a=pick(WN);let b=pick(WN-1);if(b>=a)b++;const on=(p,lo,hi)=>R()<p?lo+R()*(hi-lo):0;
+ P=clean(keepLocked(keepSound({...base(),jelly:P.jelly,glide:P.glide,a,b,mode:R()<.6?5:pick(6),pal:pick(8),dream:.6+R()*.35,detail:.4+R()*.6,noise:R()*.5,become:.2+R()*.5,mix:.2+R()*.5,echo:on(.5,.2,.7),mosh:on(.35,.3,.8),scatter:on(.25,.15,.5),spread:.1+R()*.3,grain:.2+R()*.5,trace:on(.2,.4,1),lines:R()*.6,flow:on(.7,.3,1),dir:R()*360,curl:R(),clear:R()*.3,zoom:R()<.25?-R()*.5:.1+R()*.6,spin:(R()-.5)*.8,warp:R()*.7,wander:R()*.6,mirrors:R()<.7?1:2+pick(6),sides:3+pick(8),size:.7+R()*.7,drift:R()*.6,soft:.3+R()*.6,ink:R()*.35,tape:on(.25,.1,.6)},old),old));recast();sync()};
+$('undo').onclick=()=>{if(past.length){P=past.pop();recast();buzz(8);sync()}};
+const setPlay=v=>{playing=v;$('play').textContent=v?'Pause':'Play';tell()};$('play').onclick=()=>setPlay(!playing);setPlay(playing);
+const perch=()=>{const shut_=$('panel').classList.contains('shut'),wide=innerWidth>=760;document.documentElement.style.setProperty('--pb',shut_?'6px':wide?'0px':$('panel').offsetHeight+'px');document.body.classList.toggle('overup',!shut_&&!wide);if(wide)$('handbtn').style.left=shut_?'150px':'430px',$('handbar').style.left='430px'};
+const perchRO=new ResizeObserver(()=>perch());perchRO.observe($('panel'));addEventListener('resize',()=>perch());
+const shut=v=>{setTimeout(perch);$('panel').classList.toggle('shut',v);$('panel').inert=v;$('open').hidden=!v;if(v)$('hint').classList.add('off')};
+$('hide').onclick=()=>shut(true);$('open').onclick=()=>shut(false);
+$('keep').onclick=()=>{if(mine.length>=40){$('kept').hidden=false;return note('kept','You have 40 looks. Delete one to keep another.')}
+ let k=1;while(mine.some(m=>m.n==='Mine '+k))k++;const l={id:newId(),n:'Mine '+k,o:Math.min(0,...mine.map(m=>m.o))-1,look:{...P}};mine.push(l);saveMine();push(l);if(!$('mylist').hidden)drawList();buzz(12);$('kept').hidden=false;note('kept',`Kept as “${l.n}”. Rename it under Edit my looks.`);$('p-dream').scrollTo({top:0})};
+(async()=>{const[db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);if(!db||!user)return;let id;try{id=await user.id()}catch{}if(!id)return;
+ cloud=db.collection('data/users/'+id);
+ cloud.onSnapshot(sn=>{if(sn.metadata?.fromCache)return;const seen=sn.docs.map(d=>{const v=d.data();return{id:d.id,n:String(v.n||'Look').slice(0,40),o:Number(v.o)||0,look:clean(v.look),s:1}}),ids=new Set(seen.map(l=>l.id)),own=mine.filter(l=>!l.s&&!ids.has(l.id));
+  mine=[...seen,...own];saveMine();if(!$('mylist').hidden&&!$('mylist').contains(document.activeElement))drawList();own.forEach(push)},()=>{cloud=null})})();
+if(document.fullscreenEnabled){$('full').hidden=false;$('full').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true})}
+drawLooks();sync();
+$('locking').onclick=()=>{const v=document.body.classList.toggle('locking');$('locking').setAttribute('aria-pressed',v);$('locking').textContent=v?'Done locking':'Lock sliders'};
+// see the picture while dragging a slider
+if(matchMedia('(max-width:759px)').matches)document.querySelectorAll('input[type=range]').forEach(e=>{const end=()=>{$('panel').classList.remove('tweak');e.closest('.row').classList.remove('on')};
+ e.addEventListener('input',()=>{if(e.matches(':active')&&role!=='remote'){$('panel').classList.add('tweak');e.closest('.row').classList.add('on')}});for(const v of['change','pointerup','pointercancel','touchend','blur'])e.addEventListener(v,end)});
+// drag or tap the handle to size the panel
+{const g=$('grip'),sizes=[.16,.30,.52];let y0=0,h0=0,moved=false,cur=load('melt.ph',null);const put=h=>{cur=clamp(h,90,innerHeight*.62);document.documentElement.style.setProperty('--ph',cur+'px')};if(cur)put(cur);
+ const now=()=>document.querySelector('.page:not([hidden])').offsetHeight;
+ g.onpointerdown=e=>{try{g.setPointerCapture(e.pointerId)}catch{}y0=e.clientY;h0=now();moved=false};g.onpointermove=e=>{if(!g.hasPointerCapture?.(e.pointerId))return;if(Math.abs(e.clientY-y0)>4)moved=true;if(moved)put(h0+y0-e.clientY)};
+ g.onpointerup=()=>moved&&store('melt.ph',cur);g.onclick=()=>{if(moved){moved=false;return}const f=now()/innerHeight,i=sizes.findIndex(v=>v>f+.03);put(innerHeight*(i<0?sizes[0]:sizes[i]));store('melt.ph',cur)}}
+
+/* ---------- beat: tapped tempo or a song ---------- */
+let taps=[],tapN=0;
+$('tap').onclick=()=>{const n=performance.now();if(taps.length&&n-taps.at(-1)>2000)taps=[];taps.push(n);taps=taps.slice(-6);beat0=n;tapN++;buzz(15);
+ if(taps.length>1)bpm=clamp(60000/((n-taps[0])/(taps.length-1)),40,220);note('beatnote',taps.length>1?`Pulsing at ${Math.round(bpm)} beats a minute.`:'Keep tapping…');tell()};
+// One analyser measures either the mic or a song file. Nothing is recorded; only three loudness numbers leave it.
+let ac,an,bins,mute,micNode=null,micStream=null;const au=new Audio();au.loop=true;
+// five levels (bass, mids, highs, hits, volume) plus a 16-slice spectrum, all 0 to 1
+const lev=[0,0,0,0,0],spec=new Float32Array(16),hist=new Float32Array(32);let histT=0,hits=0,far=null,heardAt=0,flux=.02,hitAt=0,prevB=null;
+const BANDS=[[1,4],[7,40],[60,190],null,[1,220]],EDGE=Array.from({length:17},(_,i)=>Math.round(1.5*Math.pow(150,i/16))+Math.min(i,3));
+const rng=n=>Array.from({length:n},()=>({lo:.25,hi:.45})),RB_=rng(5),RS=rng(16);
+// judge each band against its own recent quiet and loud, so a whisper of music and a loud room both fill the range
+const fit=(t,o,dt)=>{o.lo+=(t-o.lo)*(t<o.lo?1-Math.exp(-dt*9):1-Math.exp(-dt*.28));o.hi+=(t-o.hi)*(t>o.hi?1-Math.exp(-dt*30):1-Math.exp(-dt*.35));
+ const sp=Math.max(o.hi-o.lo,.10);return t<.05?0:clamp((t-o.lo-sp*.08)/sp*(.45+1.2*P.sens),0,1)};
+const mean=(a,b)=>{let t=0;for(let k=a;k<=b;k++)t+=bins[k];return t/((b-a+1)*255)};
+const hearing=()=>!!micStream||(!!an&&!au.paused);
+const engine=async()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.3;an.minDecibels=-88;an.maxDecibels=-18;bins=new Uint8Array(an.frequencyBinCount);
+  mute=ac.createGain();mute.gain.value=0;an.connect(mute);mute.connect(ac.destination);const sg=ac.createMediaElementSource(au);sg.connect(an);sg.connect(ac.destination)}await ac.resume()};
+const songState=()=>{$('songplay').textContent=au.paused?'Play song':'Pause song'};au.onplay=au.onpause=songState;
+const micOff=t=>{micStream?.getTracks().forEach(x=>x.stop());micNode?.disconnect();micStream=micNode=null;$('mic').setAttribute('aria-pressed',false);note('mic','Microphone');$('sys').setAttribute('aria-pressed',false);note('sys','This computer’s sound');$('input').hidden=$('inputlab').hidden=true;if(t)note('beatnote',t)};
+const micOn=async id=>{const md=navigator.mediaDevices;if(!md?.getUserMedia)return note('beatnote','This browser doesn’t offer a microphone here. Try a song file.');
+ note('beatnote','Asking for the microphone…');
+ try{const ready=engine(),st=await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,...(id?{deviceId:{exact:id}}:{})}});await ready;micOff();au.pause();micStream=st;micNode=ac.createMediaStreamSource(st);micNode.connect(an);
+  st.getAudioTracks()[0].onended=()=>micStream===st&&micOff('The microphone stopped.');$('mic').setAttribute('aria-pressed',true);note('mic','Stop mic');note('beatnote','Listening. Play some music nearby.');
+  const ins=(await md.enumerateDevices()).filter(d=>d.kind==='audioinput'),sel=$('input');sel.textContent='';const cur=st.getAudioTracks()[0].getSettings?.().deviceId;ins.forEach((d,i)=>{const o=new Option(d.label||'Input '+(i+1),d.deviceId);o.selected=d.deviceId===cur;sel.append(o)});sel.hidden=$('inputlab').hidden=ins.length<2}
+ catch(e){micOff(e?.name==='NotFoundError'?'No microphone found on this device.':'The microphone isn’t available yet. If you just allowed it, tap again. '+(away?'Web pages also need a secure https address to use it. A song file always works.':'The Claude phone app blocks it, so open this page in your phone’s browser, or use a song file.'))}};
+const sysOn=async()=>{note('beatnote','Pick what’s playing, and turn on the option to share its audio.');let st;
+ try{const ready=engine();st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:1},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false},systemAudio:'include'});await ready}
+ catch(e){return note('beatnote',e?.name==='NotAllowedError'?'Nothing was shared, so nothing changed.':'This browser can’t share its sound. Try Chrome or Edge on a computer.')}
+ const t=st.getAudioTracks()[0];if(!t){st.getTracks().forEach(x=>x.stop());return note('beatnote','That came without sound. Try again and turn on the option to share audio. In some browsers only a tab can share its sound.')}
+ st.getVideoTracks().forEach(v=>{v.enabled=false});micOff();au.pause();micStream=st;micNode=ac.createMediaStreamSource(new MediaStream([t]));micNode.connect(an);
+ t.onended=()=>micStream===st&&micOff('Stopped listening to this computer. Back to the tapped tempo.');$('sys').setAttribute('aria-pressed',true);note('sys','Stop listening');note('beatnote','Reacting to this computer’s sound.')};
+$('sys').onclick=()=>{buzz(8);$('sys').getAttribute('aria-pressed')==='true'?micOff('Stopped listening to this computer. Back to the tapped tempo.'):sysOn()};
+$('sysrow').hidden=!!window.claude?.use||/claude/.test(location.hostname)||!navigator.mediaDevices?.getDisplayMedia||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+$('mic').onclick=()=>{buzz(8);$('mic').getAttribute('aria-pressed')==='true'?micOff('Microphone off. Back to the tapped tempo.'):micOn()};$('input').onchange=e=>micOn(e.target.value);
+$('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(micStream)micOff();if(au.src)URL.revokeObjectURL(au.src);au.src=URL.createObjectURL(f);$('songbar').hidden=false;
+ try{const ready=engine();await au.play();await ready;note('beatnote','Reacting to your song.')}catch{note('beatnote',au.error?'This browser can’t play that file. Try an MP3.':'Press Play song to start it.')}songState()};
+$('songplay').onclick=async()=>{try{await ac?.resume();if(au.paused){if(micStream)micOff();await au.play()}else au.pause()}catch{note('beatnote','This browser can’t play that file. Try an MP3.')}note('beatnote',au.paused?'Song paused. Back to the tapped tempo.':'Reacting to your song.')};
+const bars=[...document.querySelectorAll('#meter i')];
+const listen=now=>{const dt=clamp((now-heardAt)/1000,.001,.1);heardAt=now;const raw=[0,0,0,0,0],rs=new Float32Array(16);let direct=false;
+ if(hearing()){an.getByteFrequencyData(bins);BANDS.forEach((b,i)=>{if(b)raw[i]=fit(mean(b[0],b[1]),RB_[i],dt)});
+  for(let i=0;i<16;i++)rs[i]=fit(mean(EDGE[i],Math.max(EDGE[i],EDGE[i+1]-1)),RS[i],dt);
+  // a hit is a sudden rise across the low half, well above the usual wobble
+  let fx=0;if(prevB)for(let k=1;k<60;k++)fx+=Math.max(0,bins[k]-prevB[k]);fx/=59*255;prevB=bins.slice(0,60);
+  if(fx>flux*(2.3-.9*P.sens)+.012&&now-hitAt>150){hitAt=now;hits++;lev[3]=1;if(P.buzz>.02&&playing&&role!=='screen')buzz(Math.round(8+46*P.buzz*Math.min(1,P.power)))}flux+=(fx-flux)*(1-Math.exp(-dt*1.6))}
+ else if(far){direct=true;far.lv.forEach((v,i)=>raw[i]=v);far.sp.forEach((v,i)=>rs[i]=v);if(raw[3]>.8&&now-hitAt>150&&lev[3]<.6){hitAt=now;hits++}}
+ else{ // no sound: a made-up kick follows the tempo, softly until someone taps one
+  const b=(now-beat0)/60000*bpm,f=Math.max(0,b%1),g=tapN?1:.3,n=Math.floor(b);raw[0]=Math.exp(-f*5)*g;raw[4]=raw[0]*.7;raw[2]=Math.exp(-((f*2)%1)*7)*g*.5;raw[1]=(.5+.5*Math.sin(b*1.57))*g*.6;
+  for(let i=0;i<16;i++)rs[i]=i<5?raw[0]*(1-i*.12):raw[i<11?1:2]*(.5+.5*Math.sin(n*2.4+i*1.9));if(n!==listen.n){if(listen.n!=null){hitAt=now;hits++;lev[3]=g}listen.n=n}}
+ const up=1-Math.exp(-dt/(.008+.09*P.smooth)),down=1-Math.exp(-dt/(.07+.6*P.smooth*P.smooth)),q=direct?.55:0;
+ for(let i=0;i<5;i++)if(i===3&&!direct)lev[3]*=Math.exp(-dt/(.10+.3*P.smooth));else lev[i]+=(raw[i]-lev[i])*(q||(raw[i]>lev[i]?up:down));
+ for(let i=0;i<16;i++)spec[i]+=(rs[i]-spec[i])*(q||(rs[i]>spec[i]?up:down));
+ histT+=dt*34;while(histT>=1){histT--;hist.copyWithin(1,0);hist[0]=lev[P.s_rip]}
+ if(!$('p-beat').hidden)bars.forEach((b,i)=>b.style.transform=`scaleX(${lev[i].toFixed(3)})`)};
+// how hard one thing is being pushed right now
+const mod=k=>plain||!playing?0:lev[P['s_'+k]]*S[k]*S.power;
+
+/* ---------- picture ---------- */
+const cv=$('c');let gl,pr={},tex={},scale=1,W=0,H=0,half=true;
+const names_={};
+const build=()=>{
+ gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!gl)return false;
+ half=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
+ const head='#version 300 es\nprecision highp float;precision highp int;\n',sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x};
+ for(const id of['world','push','screen','neb','stir']){const p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,head+'void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'));
+  const f=sh(gl.FRAGMENT_SHADER,head+$('lib').textContent+$(id).textContent);gl.attachShader(p,f);gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)){if(!gl.isContextLost())console.error(id,gl.getShaderInfoLog(f));return false}
+  const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name;u[k.replace('[0]','')]=gl.getUniformLocation(p,k)}pr[id]={p,u}}
+ gl.bindVertexArray(gl.createVertexArray());tex={};vol=null;W=0;return true};
+const target=(w,h,float)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ if(float)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return{t,f,w,h}};
+// the cloud keeps two pictures: all of it, and only what lies nearer than the thing you're passing
+const target2=(w,h)=>{const a=target(w,h,half),b=target(w,h,half);gl.deleteFramebuffer(b.f);gl.bindTexture(gl.TEXTURE_2D,a.t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,b.t,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);a.t2=b.t;return a};
+const drop=x=>{if(x){gl.deleteTexture(x.t);if(x.t2)gl.deleteTexture(x.t2);gl.deleteFramebuffer(x.f)}};
+const resize=()=>{const cw=innerWidth,ch=innerHeight,d=Math.min(devicePixelRatio||1,2,Math.sqrt((role==='screen'?2.1e6:1.15e6)/(cw*ch)))*scale,w=Math.max(2,Math.round(cw*d)),h=Math.max(2,Math.round(ch*d));
+ if(w===W&&h===H)return;W=w;H=h;cv.width=w;cv.height=h;
+ const a=target(w,h),b=target(w,h);for(const x of[a,b]){gl.bindTexture(gl.TEXTURE_2D,x.t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D)}
+ if(tex.a){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,tex.a.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,a.f);gl.blitFramebuffer(0,0,tex.a.w,tex.a.h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.LINEAR);drop(tex.a);drop(tex.b)}
+ tex.a=a;tex.b=b;
+ const m=Math.min(cw,ch),dw=Math.round(144*cw/m),dh=Math.round(144*ch/m);if(half&&(!tex.d||tex.d.w!==dw||tex.d.h!==dh)){drop(tex.d);drop(tex.e);tex.d=target(dw,dh,true);tex.e=target(dw,dh,true)}
+ if(!half&&!tex.d)tex.d=target(1,1)};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const PF=PALS.map(p=>p.slice(1).flatMap(rgb));
+const S={...P},now_={pal:[...PF[P.pal]]};let T=40*R(),Z=3+R()*20,rot=0,phase=0,off=[0,0],touch=[-99,-99],sizeKick=0;
+let at=[0,0],force=[0,0];
+const use=(id,to)=>{const q=pr[id];gl.useProgram(q.p);gl.bindFramebuffer(gl.FRAMEBUFFER,to?to.f:null);gl.viewport(0,0,to?to.w:W,to?to.h:H);return q.u};
+const bind=(n,t,l)=>{gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(l,n)};
+const tri=()=>gl.drawArrays(gl.TRIANGLES,0,3);
+let swapAt=0,mix_=0;const pokes=[];let skims=[],skimHit=0,skimDt=.016,pokeN=0,wasHi=0;
+const punchStep=()=>{const a=S.punch*S.power;if(a<.01&&S.shoot<.05||plain||!playing)return;const m=Math.min(innerWidth,innerHeight),spot=(x,y)=>[.5+(x+off[0])*m/innerWidth,.5+(y+off[1])*m/innerHeight],v=lev[P.s_punch];
+ // a big thump lands near the middle and walks around; bright sounds tap lightly further out
+ if(a>.01&&hits!==pokeN&&P.s_punch===3||P.s_punch!==3&&v>.75&&punchStep.v<=.75){const t=hits*2.4,q=.10+.22*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*(.7+.6*lev[4])])}pokeN=hits;punchStep.v=v;
+ if(a>.01&&lev[2]>.8&&wasHi<=.8){const t=R()*6.28,q=.25+.3*R();pokes.push([...spot(Math.cos(t)*q,Math.sin(t)*q),a*-.45])}wasHi=lev[2];
+ const sh=S.shoot*S.power;if(sh>.05&&spaceK<.5&&hits!==skimHit){skims.push({a:R()*6.28,r:.95,s:Math.min(1.3,sh)});if(skims.length>3)skims.shift()}skimHit=hits;
+ for(const k of skims){k.r-=skimDt*1.5;k.n=(k.n||0)+skimDt;if(k.n>.035&&pokes.length<4){k.n=0;const b=k.a+(1-k.r)*1.1;pokes.push([...spot(Math.cos(b)*k.r,Math.sin(b)*k.r),k.s*.55])}}skims=skims.filter(k=>k.r>.03)};
+let spaceK=0;const flat=()=>1-.82*spaceK;let mirAt=0,mirI=0;const MIRS=[1,4,2,6,3,8,5];
+const mirStep=()=>{const every=Math.max(1,Math.round(9-8*S.mir));if(hits-mirAt>=every){mirAt=hits;mirI++;hold=Math.max(hold,.3)}return MIRS[mirI%7]};
+const mod2=k=>plain||!playing?0:S[k]*S.power;
+// ---- nebula: camera, wake and noise
+let vol=null,volRaw=null,nebLive=false,nebMv=[0,0],nebSkip=0,nebN=0,steer=[0,0],booms=[],boomHit=0,stirOn=false,stirE=0,boxO=[0,0,0],fin={down:0,t:0,ray:null,vel:[0,0,0],hold:0,light:0,sp:0,at:[0,0,0],trav:0},kx=0,ky=0,lookA=[0,0],farN=0;
+const makeVol=()=>{const N=64,lat=[4,8,16,32].map(n=>[0,1,2].map(()=>Float32Array.from({length:n*n*n},Math.random))),out=new Uint8Array(N*N*N*4),amp=[.5,.27,.15,.08];
+ const sm=Array.from({length:4},(_,o)=>{const n=[4,8,16,32][o];return Array.from({length:N},(_,x)=>{const v=x*n/N,i=Math.floor(v),f=v-i;return[i%n,(i+1)%n,f*f*(3-2*f)]})});
+ for(let z=0,k=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++,k+=4)for(let c=0;c<3;c++){let t=0;for(let o=0;o<4;o++){const n=4<<o,L=lat[o][c],[x0,x1,fx]=sm[o][x],[y0,y1,fy]=sm[o][y],[z0,z1,fz]=sm[o][z],a=z0*n*n,b=z1*n*n,p=y0*n,q=y1*n;
+   const A=L[a+p+x0]+(L[a+p+x1]-L[a+p+x0])*fx,B=L[a+q+x0]+(L[a+q+x1]-L[a+q+x0])*fx,C=L[b+p+x0]+(L[b+p+x1]-L[b+p+x0])*fx,D=L[b+q+x0]+(L[b+q+x1]-L[b+q+x0])*fx,E=A+(B-A)*fy,F=C+(D-C)*fy;t+=(E+(F-E)*fz)*amp[o]}out[k+c]=clamp((t-.5)*1.7+.5,0,1)*255}
+ volRaw=out;vol=gl.createTexture();gl.bindTexture(gl.TEXTURE_3D,vol);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,N,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,out);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT],[gl.TEXTURE_WRAP_R,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_3D,k,v)};
+const way3=z=>[Math.sin(z*.21)*1.1,Math.cos(z*.17)*.8,z],norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+// what you meet on the way: one sight every few seconds of travel, always off to one side of your path
+const nebSee={s:new Float32Array(8),k:new Float32Array(4),u:new Float32Array(12),d:[.5,.6,-.6],rush:0};
+let wind=[0,0,0],turb=.25;const fr=x=>x-Math.floor(x),rn=(a,b)=>fr(Math.sin(a*127.1+b*311.7)*43758.5453);
+const nebScene=(ro,rt,up,f,dz,dt)=>{const cam=w=>{const d=[w[0]-ro[0],w[1]-ro[1],w[2]-ro[2]];return[d[0]*rt[0]+d[1]*rt[1]+d[2]*rt[2],d[0]*up[0]+d[1]*up[1]+d[2]*up[2],d[0]*f[0]+d[1]*f[1]+d[2]*f[2]]},o=nebSee;o.s.fill(0);o.u.fill(0);o.cut=99;o.w=[];
+ let n=0;const k0=Math.floor((ro[2]-1)/8);for(let k=k0+2;k>=k0&&n<2;k--){if(P.vol||rn(k,1)>.25+S.sights*.85||S.sights<.02)continue;const a=rn(k,2)*6.283,kind=((k%4)+4)%4,R=[.85,.5,.5,1.2][kind]*(.8+.5*rn(k,3)),off=.42+R+.35*rn(k,4),w=way3(k*8+5);w[0]+=Math.cos(a)*off*Math.min(1,innerWidth/innerHeight+.12);w[1]+=Math.sin(a)*off;
+   const c=cam(w);if(c[2]<.25||c[2]>15)continue;o.w.push({w,kind,R});const q=c[2]*1.15,fade=clamp((15-c[2])/5,0,1)*clamp((c[2]-.45)/1.1,0,1);o.s.set([c[0]/q,c[1]/q,R/q,fade],n*4);o.k.set([kind,rn(k,5)*6],n*2);if(kind===0||kind===2)o.cut=Math.min(o.cut,c[2]);n++}
+ const sum=[0,0,0];const cz=Math.floor(ro[2]/3.5),fl=x=>x; // same lights as the cloud uses
+ for(let i=0;i<3;i++){const k=cz+i+.5,h=gh(k,3),g=gh(k,9),w=way3(k*3.5+1.2);w[0]+=Math.cos(h*6.2831853)*(.9+1.2*g);w[1]+=Math.sin(h*6.2831853)*(.9+1.2*g);const c=cam(w),l=Math.hypot(...c);const wt=1/(.4+l*l);for(const q of[0,1,2])sum[q]+=c[q]/l*wt*(.5+.9*g);
+  if(!P.vol&&c[2]>.3){const q=c[2]*1.15;o.u.set([c[0]/q,c[1]/q,clamp(1.5/c[2],0,1.5)*clamp((c[2]-.3)/.8,0,1)*(.5+.6*g)*(1+mod('thr')*.8+lev[0]*.5*(plain||!playing?0:S.power)*S.shape),fr(g*.9+h)],i*4)}}
+ {const q=norm(sum),g=norm([q[0],q[1],q[2]*.5-.75]),e=1-Math.exp(-dt*.8);o.d=norm(o.d.map((v,i)=>v+(g[i]-v)*e))}
+ o.rush+=(clamp((Math.abs(dz)/Math.max(dt,.004)-.55)*.05,0,.10)-o.rush)*.2};
+// the shader's own hash, so script and shader agree on where the lights are
+const gh=(x,y)=>{let a=fr(x*Math.fround(.1031)),b=fr(y*Math.fround(.1030));const d=a*(b+33.33)+b*(a+33.33);a+=d;b+=d;return fr((a+b)*a*7.13)};
+let cam={};
+const nebCam=(dt,dz)=>{
+ const nf=role==='screen'?farN:pts.size,one=touch[0]>-9&&nf===1,on=one,c=Math.cos(rot),s_=Math.sin(rot),tp=one?[(touch[0]*c-touch[1]*s_)/S.size,(touch[0]*s_+touch[1]*c)/S.size]:[0,0];
+ // one finger can steer, if you want it to; two fingers always look around, and the view drifts back by itself
+ for(const i of[0,1])steer[i]+=((one?tp[i]*1.5*S.tSteer:0)-steer[i])*(1-Math.exp(-dt*1.6));
+ lookA[0]=clamp(lookA[0]-kx*1.5,-1.3,1.3)*Math.exp(-dt*.22);lookA[1]=clamp(lookA[1]-ky*1.5,-1.3,1.3)*Math.exp(-dt*.22);kx=ky=0;
+ const z=Z*2.3,ro=way3(z),ah=way3(z+1.4),f=norm([ah[0]-ro[0]+(steer[0]+lookA[0])*1.4,ah[1]-ro[1]+(steer[1]+lookA[1])*1.4,1.4]),rt=norm(cross([0,1,0],f)),up=cross(f,rt);
+ // what the finger is doing in 3D: where it points, how fast it sweeps, and whether it is holding still
+ const ray=norm([0,1,2].map(i=>rt[i]*tp[0]*1.15+up[i]*tp[1]*1.15+f[i])),K=fin;
+ if(one){K.t+=dt;if(K.ray&&K.down>.2){const v=[0,1,2].map(i=>clamp((ray[i]-K.ray[i])/Math.max(dt,.008),-4,4));K.vel=K.vel.map((a,i)=>a+(v[i]-a)*.45);K.trav+=Math.hypot(...v)*dt}else{K.vel=[0,0,0];K.trav=0}
+  K.ray=ray;K.sp=Math.hypot(...K.vel);K.down=Math.min(1,K.down+dt*9);K.hold=K.sp<.28&&K.t>.28?Math.min(1,K.hold+dt*.75):Math.max(0,K.hold-dt*1.6)}
+ else{if(K.ray&&K.t>0){const big=K.hold>.22,tap=K.t<.26&&K.trav<.10;if(S.tShot>.02&&nf===0){if(tap||big||K.sp>.5){fire(K.ray,clamp((big?.45+.55*K.hold:.35)*(.5+S.tShot*.7),.15,1));shots.at(-1).mine=1;buzz(big?30:10)}}
+  else if((big||tap)&&booms.length<3&&nf===0){booms.push([...[0,1,2].map(i=>ro[i]+K.ray[i]*2.7),big?.75+.25*K.hold:.5]);buzz(big?40:12)}}K.t=0;K.ray=null;K.hold=0;K.sp=0;K.down=Math.max(0,K.down-dt*8)}
+ if(one&&S.tShot>.02&&K.t>.22&&K.sp>.30&&(K.gun=(K.gun||0)-dt)<=0){K.gun=.15;fire(ray,.18+.25*S.tShot);shots.at(-1).mine=1}
+ if(one)K.at=[0,1,2].map(i=>ro[i]+ray[i]*2.5);K.light+=((one?S.tLight*(.55+1.1*K.hold)+K.hold*2.0:0)-K.light)*(1-Math.exp(-dt*(one?8:3)));
+ nebScene(ro,rt,up,f,dz,dt);cam={on,tp,c,s_,ro,rt,up,f,ray};
+ if(playing){if(hits!==shotHit){shotHit=hits;const m=S.shoot*S.power*(plain?0:1);if(m>.05&&P.s_shoot===3||m>.05&&lev[P.s_shoot]>.6){const t=shotN*2.4,q=.25+.5*R(),d=norm([0,1,2].map(i=>f[i]+rt[i]*Math.cos(t)*q*.6+up[i]*Math.sin(t)*q));fire(d,clamp(m*(.3+.5*lev[4]),.15,1))}}shotStep(dt,ro)}
+ airStep(dt)};
+// shots: fired from just below you toward where you point. Black holes pull them round, thick gas wears them down,
+// and they go off against planets, jellyfish or at the end of their run.
+let shots=[],shotHit=0,shotN=0;
+const boomAt=(p,a)=>{if(booms.length>=3)booms.shift();booms.push([...p,a])};
+const fire=(dir,pow,from)=>{if(shots.length>=6)shots.shift();const{ro,rt,up,f}=cam,sd=(shotN++%2?1:-1)*.28,p=from||[0,1,2].map(i=>ro[i]+f[i]*.55-up[i]*.42+rt[i]*sd),q=[0,1,2].map(i=>ro[i]+dir[i]*5.5),d=norm([0,1,2].map(i=>q[i]-p[i]));
+ shots.push({p,v:d.map(x=>x*(7.5+3*pow)),pow,life:1.5+pow*.5,h:fr(shotN*.381966+phase)})};
+const gasAt=p=>{if(!volRaw||P.vol===1||P.vol===2)return 0;const g=(k,c)=>{const i=[0,1,2].map(j=>((Math.floor((p[j]+wind[j])*k*64)%64)+64)%64);return volRaw[((i[2]*64+i[1])*64+i[0])*4+c]/255},o=clamp((Math.hypot(p[0]-Math.sin(p[2]*.21)*1.1,p[1]-Math.cos(p[2]*.17)*.8)-.45)/.9,0,1);return clamp((g(.085,0)*.52+g(.31,0)*.33+.15-.55)/.28,0,1)*o};
+const jellyAt=p=>{const cs=[2.5,2.7,2.9],id=p.map((v,i)=>Math.floor(v/cs[i])),h=gh(id[0]+id[2]*7.1,id[1]+id[2]*7.1);if(h>=.78)return 9;const g=gh(id[2]+id[1]*3.7+4,id[0]+id[1]*3.7+4),c=[(id[0]+.5)*cs[0]+(h*1.6-.5)*1.1,(id[1]+.5)*cs[1]+(g-.5)*1.1,(id[2]+.5)*cs[2]+(gh(id[1]+9,id[2]+9)-.5)*1.1];return Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])};
+const shotStep=(dt,ro)=>{const keep=[];for(const s of shots){for(const g of nebSee.w||[]){const d=[0,1,2].map(i=>g.w[i]-s.p[i]),l=Math.hypot(...d);if(g.kind===2&&l<4){const k=dt*9*g.R/(l*l+.15);s.v=s.v.map((v,i)=>v+d[i]/l*k*3);if(l<g.R*.9){s.dead=2}}else if(g.kind===0&&l<g.R*1.02)s.dead=1}
+  s.p=s.p.map((v,i)=>v+s.v[i]*dt);const th=gasAt(s.p);s.life-=dt*(1+th*2.2);s.v=s.v.map(v=>v*Math.exp(-dt*th*.9));if(P.vol===2&&jellyAt(s.p)<.5)s.dead=1;
+  if(s.life<=0||s.dead||s.p[2]<ro[2]-.5){if(s.dead!==2&&s.p[2]>ro[2]){boomAt(s.p,Math.min(1,.45+s.pow*.55));if(role!=='screen'&&s.mine)buzz(Math.round(10+25*s.pow))}}else keep.push(s)}shots=keep};
+const shotU=(u,bindH)=>{const a=new Float32Array(24),b=new Float32Array(18),h=new Float32Array(6);shots.forEach((s,i)=>{a.set([...s.p,(.35+.65*s.pow)*Math.min(1,s.life*4)],i*4);b.set(s.v,i*3);h[i]=s.h});gl.uniform4fv(u.uShot,a);gl.uniform3fv(u.uShotV,b);if(bindH)gl.uniform1fv(u.uShotH,h);gl.uniform1i(u.uSn,shots.length)};
+// move the air one step: a small 256x128 pass, skipped once everything has settled
+const airStep=dt=>{if(!half)return;const busy=fin.down>.01||booms.length||shots.length;stirE=busy?8:Math.max(0,stirE-dt);if(!stirE){stirOn=false;return}
+ if(!tex.p){for(const k of['p','q']){const a=target(256,128,true),b=target(256,128,true);gl.deleteFramebuffer(b.f);gl.bindFramebuffer(gl.FRAMEBUFFER,a.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,b.t,0);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.clear(gl.COLOR_BUFFER_BIT);a.t2=b.t;tex[k]=a}stirOn=false}
+ const{ro,ray}=cam,org=[ro[0]-3.5,ro[1]-3.5,ro[2]-.9],u=use('stir',tex.q),F=(k,v)=>gl.uniform1f(u[k],v);if(!stirOn){for(const k of['p']){gl.bindFramebuffer(gl.FRAMEBUFFER,tex[k].f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}gl.bindFramebuffer(gl.FRAMEBUFFER,tex.q.f);boxO=org}
+ bind(0,tex.p.t,u.uA);bind(1,tex.p.t2,u.uB);gl.uniform3f(u.uOrg,...org);gl.uniform3f(u.uOld,...boxO);gl.uniform3f(u.uRo,...ro);gl.uniform3f(u.uRay,...(fin.ray||ray));gl.uniform3f(u.uVel,...fin.vel);
+ F('uDown',fin.ray?fin.down:0);F('uPush',S.tPush);F('uSwirl',S.tSwirl);F('uPart',S.tPart);F('uPaint',S.tPaint);F('uHoldF',fin.hold);F('uSpeed',Math.min(2,fin.sp));F('uDt',Math.min(dt,.04));const bo=new Float32Array(12);booms.slice(0,3).forEach((b,i)=>bo.set(b,i*4));gl.uniform4fv(u.uBoom,bo);gl.uniform1i(u.uBn,Math.min(3,booms.length));shotU(u,false);
+ tri();[tex.p,tex.q]=[tex.q,tex.p];boxO=org;stirOn=true};
+const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round((130+290*q_)/8)*8;if(!tex.n||tex.n.w!==size){drop(tex.n);drop(tex.m);tex.n=target2(size,size);tex.m=target2(size,size)}
+ const{on,tp,c,s_,ro,rt,up,f}=cam;
+ if(P.vol===3&&playing&&Math.random()<dt*.35&&booms.length<2){const x=(R()-.5)*3,y=(R()-.5)*2,d=2.2+R()*3;booms.push([...[0,1,2].map(i=>ro[i]+f[i]*d+rt[i]*x+up[i]*y),.55+R()*.45])}
+ booms.forEach(b=>b[3]-=dt*1.1);booms=booms.filter(b=>b[3]>0);if(hits!==boomHit){boomHit=hits;const a=mod('punch')+mod('rip')+mod('shape')*.5;if((a>.12||P.vol===3)&&booms.length<3){const t=hits*2.4;booms.push([...[0,1,2].map(i=>ro[i]+f[i]*2.6+(rt[i]*Math.cos(t)+up[i]*Math.sin(t))*.7),Math.min(1,.5+a*.6)])}}
+ const u=use('neb',tex.m),F1=(k,v)=>gl.uniform1f(u[k],v);bind(0,tex.n.t,u.uOld);bind(2,tex.n.t2,u.uOld2);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_3D,vol);gl.uniform1i(u.uVol,1);gl.uniform2f(u.uRes,size,size);
+ F1('T',T);F1('uJit',(nebN++*.61803)%1);F1('uKeep',clamp(Math.pow(.80,dt*60),.45,.82));F1('uGlow',plain||!playing?0:Math.min(1.4,Math.max(lev[0],lev[4])*S.power*Math.max(S.shape,S.beat,S.thr,S.punch,S.hue)));F1('uDz',clamp(dz*1.0,-.12,.12));F1('uDr',dr);F1('uPh',phase);gl.uniform1i(u.uSteps,Math.round(18+22*q_));
+ gl.uniform3f(u.uRo,...ro);gl.uniformMatrix3fv(u.uCam,false,[...rt,...up,...f]);gl.uniform3fv(u.uPal,pal.slice(0,18));gl.uniform3fv(u.uInkC,pal.slice(18,21));gl.uniform3fv(u.uHi,pal.slice(21,24));
+ gl.uniform3f(u.uBoxO,...boxO);gl.uniform1i(u.uStir,stirOn?1:0);bind(4,(tex.p||tex.d).t,u.uA);bind(5,tex.p?tex.p.t2:tex.d.t,u.uB);gl.uniform4f(u.uFin,...fin.at,fin.light);shotU(u,true);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);F1('uFine',clamp((size-150)/230,0,1));F1('uGas',(S.gas-.5)*.20);{const A=S.dir*.0174533,fl=(Math.pow(S.flow,1.5)*.9+mod('flowA')*1.2)*dt*(playing?S.speed:0);for(const i of[0,1,2])wind[i]-=(rt[i]*Math.cos(A)+up[i]*Math.sin(A))*fl;wind[1]+=playing?dt*.012:0;for(const i of[0,1,2])wind[i]%=1e3}
+ gl.uniform3f(u.uWind,...wind);turb+=(Math.min(1.6,.25+S.curl*S.flow*1.1+S.warp*1.3+mod('mids')*1.1)-turb)*Math.min(1,dt*2.5);F1('uTurb',turb*(P.vol===4?1.7:1));gl.uniform1i(u.uScene,P.vol);F1('uLamp',LAMP[P.vol]);F1('uCut',nebSee.cut);gl.uniform1i(u.uBn,booms.length);gl.uniform1fv(u.uSpec,spec);
+
+ // draw only the part of the cloud that can reach the screen
+ {const m=Math.min(innerWidth,innerHeight),hx=innerWidth/2/m,hy=innerHeight/2/m,k=1/(S.size*.94),pad=.10+S.warp*.3,cs=[];let x0=9,x1=-9,y0=9,y1=-9;for(const x of[-hx-off[0],hx-off[0]])for(const y of[-hy-off[1],hy-off[1]]){const X=(x*c-y*s_)*k,Y=(x*s_+y*c)*k;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
+  if(S.mirrors>1||S.mir>.02){const R=Math.max(Math.hypot(x0,y0),Math.hypot(x1,y1),Math.hypot(x0,y1),Math.hypot(x1,y0));x0=y0=-R;x1=y1=R}
+  const px=v=>Math.round(clamp(v/2.4+.5,0,1)*size),a=px(x0-pad),b=px(x1+pad),e=px(y0-pad),g=px(y1+pad);gl.enable(gl.SCISSOR_TEST);gl.scissor(a,e,Math.max(1,b-a),Math.max(1,g-e))}
+ tri();gl.disable(gl.SCISSOR_TEST);[tex.n,tex.m]=[tex.m,tex.n];gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex.n.t);gl.generateMipmap(gl.TEXTURE_2D)};
+const show=()=>{const u=use('screen',null);bind(0,tex.a.t,u.uTex);gl.uniform2f(u.uRes,W,H);gl.uniform1f(u.T,T%500);gl.uniform1f(u.uTape,clamp(S.tape+mod('glitch')*.35,0,1));bind(1,tex.d.t,u.uDisp);gl.uniform1f(u.uJel,plain||!half?0:S.jelly*(1-.8*spaceK));gl.uniform1f(u.uRip,mod2('rip')*flat());gl.uniform1f(u.uThr,Math.min(1.1,mod('thr'))*flat());gl.uniform1f(u.uFr,-histT);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform1fv(u.uHist,hist);const tr=clamp(S.trace+mod('traceA')*1.15,0,1);gl.uniform1f(u.uTrace,tr);gl.uniform1f(u.uLines,S.lines);gl.uniform1f(u.uThick,S.thick);gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));if(tr>.005){gl.activeTexture(gl.TEXTURE0);gl.generateMipmap(gl.TEXTURE_2D)}tri()};
+let nebT=0,skinT=0,dirty=1.5,drawn='',kz0=0;
+const frame=(dt,now)=>{kz0=kz||kr;
+ resize();farStep(dt);
+ const Q=plain?{...P,...OFF}:P,tau=.06+2.6*Q.glide*Q.glide,ease=1-Math.exp(-dt/tau);hold=Math.max(0,hold-dt/(tau*2.2+.25));for(const k in DEF)S[k]=DEF[k][3]===1?Q[k]:S[k]+(Q[k]-S[k])*ease;
+ const pf=PF[P.pal];for(let i=0;i<pf.length;i++)now_.pal[i]+=(pf[i]-now_.pal[i])*ease;
+ // keep the centre of the picture in the part the panel leaves free
+ const open=!$('panel').classList.contains('shut'),m=Math.min(innerWidth,innerHeight),r=$('panel').getBoundingClientRect(),wide=innerWidth>=760;
+ const ox=open&&wide?(r.width+16)/2/m:0,oy=open&&!wide?$('panel').offsetHeight/2/m:0,oe=off.init?1-Math.exp(-dt*6):1;off.init=1;off[0]+=(ox-off[0])*oe;off[1]+=(oy-off[1])*oe;
+ listen(now);skimDt=dt;punchStep();const way_=Math.sign(S.zoom||1),gated=plain?1:1+(Math.min(2.4,lev[P.s_gate]*2.6)-1)*S.gate,run=playing?dt*S.speed*gated*(1+mod('speedA')*4):0,w=S.wander,live=Math.min(1.6,mod('shape'));
+ if(S.swap>.02&&!plain&&playing){const every=Math.max(2,Math.round(34-32*Math.min(1,S.swap*Math.max(.5,S.power))));if(hits-swapAt>=every){swapAt=hits;RA=mix_>.5?RA:RB;do RB=pick(WN);while(RB===RA);if(mix_<=.5){const t=RA;RA=RB;RB=t}hold=.8}}else swapAt=hits;
+ T+=run;const dz=run*(S.zoom*(1+.4*w*Math.sin(T*.23))*.75)+dt*mod('beat')*2.1*way_+kz,dr=run*(S.spin+.25*w*Math.sin(T*.17))*.9+dt*mod('spinA')*2.6*Math.sign(S.spin||1)+kr;kz=kr=0;
+ Z+=dz;if(Z<1)Z+=64*61;rot+=dr;phase=(phase+run*S.drift*.14+dt*mod('hue')*.55)%1;
+ let mix;
+ if(plain){hold=0;mix=0}
+ else if(S.become>.02){mx+=run*S.become*.16;if(mx>=1){RA=RB;do RB=pick(WN);while(RB===RA);mx=0}mix=mx}
+ else{mx+=(S.mix-mx)*ease;mix=clamp(mx+w*.45*Math.sin(T*.19)*(S.mix>.02&&S.mix<.98?1:0),0,1)}
+ mix_=mix;spaceK=plain?(pw===6?1:0):(RA===6?1-mix:0)+(RB===6?mix:0);const md=mod('mids'),hi=mod('highs'),warp=(1-spaceK)*(S.warp+md*.75+w*.25*(.5+.5*Math.sin(T*.29)));
+ if(half){skinT=Math.min(skinT+dt*60,4);while(skinT>=1){skinT--;const u=use('push',tex.e);bind(0,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,tex.e.w,tex.e.h);gl.uniform2f(u.uAt,...at);gl.uniform2f(u.uForce,...force);gl.uniform1f(u.uJelly,plain?0:S.jelly);
+   const k=new Float32Array(12);if(plain||!playing)pokes.length=0;pokes.splice(0,4).forEach((p,i)=>k.set(p,i*3));gl.uniform3fv(u.uPoke,k);tri();[tex.d,tex.e]=[tex.e,tex.d];force=[0,0]}}else force=[0,0];
+ // paused means still: the world and its feedback only redraw while something is being changed by hand
+ if(pts.size||kz0)dirty=Math.max(dirty,.35);if(playing)dirty=0;else{dirty=Math.max(0,dirty-dt);if(!dirty&&drawn===W+'x'+H){show();return}}drawn=W+'x'+H;
+ const nebOn=plain?pw===6:RA===6||RB===6&&mix>.004;nebLive=nebOn;if(nebOn){nebCam(dt,dz);nebMv[0]+=dz;nebMv[1]+=dr;nebT+=dt;const skip=q_<.22?2:q_<.5?1:0;if(nebSkip>=skip||!tex.n){nebula(nebT,nebMv[0],nebMv[1],now_.pal);nebMv=[0,0];nebT=0;nebSkip=0}else nebSkip++}
+ const u=use('world',tex.b),f=(k,v)=>gl.uniform1f(u[k],v);
+ bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed*gated:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F*(1-spaceK),Math.sin(A)*F*(1-spaceK));f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);bind(2,(nebOn&&tex.n||tex.d).t,u.uNeb);bind(3,nebOn&&tex.n?tex.n.t2:tex.d.t,u.uNeb2);gl.uniform2f(u.uNmv,nebMv[0],nebMv[1]);if(nebOn){gl.uniform4fv(u.uSight,nebSee.s);gl.uniform2fv(u.uKind,nebSee.k);gl.uniform4fv(u.uSun,nebSee.u);gl.uniform3fv(u.uSunDir,[nebSee.d[0],nebSee.d[1],nebSee.d[2]]);f('uStars',S.stars);f('uRush',nebSee.rush);f('uCutOn',nebSee.cut<50?1:0);gl.uniform1i(u.uScene,P.vol)}gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
+ f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',plain||S.mir<.02?S.mirrors:mirStep());f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5*flat());f('uClear',Math.max(S.clear,.75*spaceK));f('uSpace',spaceK);f('uJel',plain?2:half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*(.10+.38*S.clear),0,.42));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
+ f('uDz',clamp(dz*.55+(playing?Math.sign(S.zoom||1)*.0025:0),-.2,.2));f('uDr',dr);f('uHue',S.drift*dt*1.6);f('uEcho',S.echo<.005?0:Math.pow(.25+.75*S.echo,dt*60*.5)*Math.min(1,S.echo*4));
+ gl.uniform1i(u.A,plain?pw:RA);gl.uniform1i(u.B,RB);gl.uniform1i(u.uMode,P.mode);
+ gl.uniform3fv(u.uPal,now_.pal.slice(0,18));gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));
+ tri();[tex.a,tex.b]=[tex.b,tex.a];show()};
+let kz=0,kr=0,last=0,slow=0,fast=0;
+// Quality runs from 0 (softest, fastest) to 1. Auto watches the real frame rate and settles on what the device can
+// hold, remembering it separately for the nebula, which costs far more than the other worlds.
+const MODES_=['Auto','Smooth','Balanced','Sharp'],FIX=[null,.12,.5,1];let perf=load('melt.perf',0),learned=load('melt.learned',{n:.35,w:.75}),q_=.5,roof={n:1,w:1},win=[],calmN=0,lazy=1,fps=0,fpsAt=0,fpsN=0,farFps=null,raisedAt=0;
+if(!(perf>=0&&perf<4))perf=0;if(!learned||!(learned.n>=0&&learned.w>=0))learned={n:.35,w:.75};
+const setQ=()=>{q_=perf?FIX[perf]:learned[nebLive?'n':'w'];scale=Math.round((.42+.58*q_)*12)/12;if(perf)lazy=1};
+const pace=real=>{fpsN++;const t=performance.now();if(t-fpsAt>1000){fps=Math.round(fpsN*1000/(t-fpsAt));fpsAt=t;fpsN=0;showFps();if(role==='screen')send({fps})}
+ const k=nebLive?'n':'w';if(k!==pace.k){pace.k=k;win=[];calmN=0;lazy=1}setQ();if(perf||real>.25||!playing)return;win.push(real*1000);if(win.length<20)return;
+ win.sort((a,b)=>a-b);const ms=win.slice(4,16).reduce((a,b)=>a+b)/12,goal=lazy===2?33.4:16.7;win=[];
+ if(ms>goal*1.22){if(t-raisedAt<5000)roof[k]=Math.max(0,learned[k]-.03);calmN=0;if(learned[k]<=.02&&ms>27)lazy=2;learned[k]=Math.max(0,learned[k]-clamp((ms-goal)/70,.05,.30));store('melt.learned',learned)}
+ else if(ms<goal*1.06&&++calmN>12){calmN=0;if(learned[k]+.04<=roof[k]){learned[k]=Math.min(1,learned[k]+.04);raisedAt=t;store('melt.learned',learned)}}else if(ms>=goal*1.06)calmN=0;setQ()};
+const showFps=()=>{if($('p-dream').hidden)return;const f=role==='remote'?farFps:fps;note('fps',f?`${role==='remote'?'The TV is':'This device is'} drawing ${f} frames a second.`:'')};
+const showPerf=()=>[...$('perf').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===perf));
+MODES_.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{perf=i;if(!i){learned={n:.35,w:.75};roof={n:1,w:1}}store('melt.perf',perf);buzz(8);showPerf();tell()};$('perf').append(b)});showPerf();
+// screens that refresh 120 times a second would do double the work for no visible gain, so drawing tops out at 60
+const loop=now=>{requestAnimationFrame(loop);if(!gl||gl.isContextLost()||now-last<(lazy===2?29:10))return;const real=(now-last)/1000;last=now;const dt=clamp(real,.001,.05);if(role==='remote'){remotePulse(now);return}
+ pace(real);
+ frame(dt,now)};
+
+/* ---------- TV: one device is the screen, another is the remote ----------
+   Both are this person's own open pages. The remote keeps its full state in
+   its room presence, so a screen that joins late gets it at once. Only pages
+   of the same account (isMe, stamped by the platform) are ever obeyed. */
+let room=null,roomDead=false;const acc={x:0,y:0,z:0,r:0,p:0,q:0};let owed={x:0,y:0,z:0,r:0,p:0,q:0},lastPulse=0,idleT,heard=new Map(),toastT;
+const rnd=v=>Math.round(v*1e4)/1e4;
+const toast=(t,go,fn,ms)=>{clearTimeout(toastT);$('toast').hidden=!t;note('toasttext',t||'');$('toastgo').hidden=!go;note('toastgo',go||'');$('toastgo').onclick=fn||null;if(ms)toastT=setTimeout(()=>$('toast').hidden=true,ms)};
+const send=p=>{room?.presence(p).catch(()=>{})};
+tell=()=>{if(role!=='remote'||!room)return;const look={};for(const k in P)look[k]=rnd(P[k]);send({role:'remote',look,casts,playing,perf,bpm:rnd(bpm),tapN,plain,pw})};
+const padTell=e=>{if(role!=='remote')return;acc.x+=force[0];acc.y+=force[1];acc.z+=kz;acc.r+=kr;acc.p+=kx;acc.q+=ky;force=[0,0];kz=kr=kx=ky=0;
+ send({pad:{x:rnd(acc.x),y:rnd(acc.y),z:rnd(acc.z),r:rnd(acc.r),p:rnd(acc.p),q:rnd(acc.q),u:rnd(at[0]),v:rnd(at[1]),d:pts.size}});
+ const d=$('dot');d.style.opacity=pts.size?1:0;if(e)d.style.transform=`translate(${e.clientX}px,${e.clientY}px)`};
+const remotePulse=now=>{if(now-lastPulse<36)return;lastPulse=now;listen(now);const on=hearing();if(on)send({lv:lev.map(v=>Math.round(v*99)),sp:[...spec].map(v=>Math.round(v*99))});else if(remotePulse.on)send({lv:null,sp:null});remotePulse.on=on};
+const farStep=dt=>{if(role!=='screen')return;const g=1-Math.exp(-dt*14);force[0]+=owed.x*g;force[1]+=owed.y*g;kz+=owed.z*g;kr+=owed.r*g;kx+=owed.p*g;ky+=owed.q*g;for(const k in owed)owed[k]*=1-g};
+const num=(v,d=0)=>Number.isFinite(v)?v:d;
+const obey=p=>{const m=p.presence,h=heard.get(p.peer)||{first:true};
+ const lk=JSON.stringify(m.look);if(m.look&&lk!==h.look){const old=P;P=clean(m.look);if(h.casts!==m.casts||P.a!==old.a||P.b!==old.b)recast();else if(['mode','pal','mirrors','sides','stripes'].some(k=>P[k]!==old[k]))hold=1;sync()}else if(h.casts!==m.casts&&!h.first)recast();
+ if(m.perf!==h.perf&&m.perf>=0&&m.perf<4){perf=m.perf|0;if(!perf){learned={n:.35,w:.75};roof={n:1,w:1}}}
+ if(typeof m.playing==='boolean'&&m.playing!==playing)setPlay(m.playing);
+ if(m.bpm)bpm=clamp(num(m.bpm,112),40,220);if(m.tapN!==h.tapN&&!h.first)beat0=performance.now();
+ far=Array.isArray(m.lv)&&Array.isArray(m.sp)?{lv:[0,1,2,3,4].map(i=>clamp(num(m.lv[i])/99,0,1)),sp:Array.from({length:16},(_,i)=>clamp(num(m.sp[i])/99,0,1))}:null;
+ if(!!m.plain!==plain||num(m.pw)!==pw){if(plain&&!m.plain)hold=1;plain=!!m.plain;pw=clamp(Math.round(num(m.pw)),0,5);showPlain()}
+ const d=m.pad;if(d&&typeof d==='object'){farN=num(d.d);if(h.pad&&d!==h.pad)for(const k of['x','y','z','r','p','q'])owed[k]=clamp(owed[k]+num(d[k])-num(h.pad[k]),-2,2);
+  at=[clamp(num(d.u,.5),0,1),clamp(num(d.v,.5),0,1)];const q=Math.min(innerWidth,innerHeight);touch=d.d?[(at[0]-.5)*innerWidth/q,(at[1]-.5)*innerHeight/q]:[-99,-99]}
+ heard.set(p.peer,{perf:m.perf,look:lk,casts:m.casts,tapN:m.tapN,pad:d})};
+const others=r=>room?room.peers().filter(p=>p.isMe&&!p.sameTab&&p.presence.role===r):[];
+// the walkthrough: one path per kind of setup
+const tvArt=(a,b)=>`<svg viewBox="0 0 320 150" aria-hidden="true"><rect x="30" y="16" width="176" height="104" rx="8" fill="#120722" stroke="#fff1b8" stroke-width="4"/><path d="M92 134h52" stroke="#fff1b8" stroke-width="6" stroke-linecap="round"/>${a}<rect x="240" y="38" width="52" height="98" rx="10" fill="#120722" stroke="#fff1b8" stroke-width="4"/>${b}</svg>`;
+const swirl='<g transform="translate(118 68)"><path d="M-84-48H84V48H-84z" fill="#2f8f83"/><path d="M-84 20Q-40-30 0 8T84-6V48H-84z" fill="#d9482b"/><path d="M-84 36Q-30 4 14 30T84 20V48H-84z" fill="#e8b04a"/><ellipse rx="34" ry="19" fill="#ffe9c2"/><circle r="14" fill="#8a1538"/><circle r="6" fill="#120b1c"/></g>',
+ dim='<g opacity=".25">'+swirl+'</g>',ctl='<rect x="242" y="84" width="48" height="50" rx="8" fill="#ffd23f"/><path d="M250 98h32M250 110h32M250 122h32" stroke="#250a3d" stroke-width="4" stroke-linecap="round"/><circle cx="270" cy="98" r="5" fill="#ee3124"/><circle cx="260" cy="110" r="5" fill="#ee3124"/><circle cx="276" cy="122" r="5" fill="#ee3124"/>',
+ bar='<rect x="44" y="56" width="148" height="24" rx="12" fill="#fff1b8"/><path d="M58 68h86" stroke="#250a3d" stroke-width="4" stroke-linecap="round"/>',beam='<path d="M236 70q-10 8-22 0M236 58q-10 8-22 0" stroke="#ee3124" stroke-width="5" fill="none" stroke-linecap="round"/>',
+ mini='<g transform="translate(216 52) scale(.28 .62)">'+'<path d="M90-20H270V120H90z" fill="#2f8f83"/><path d="M90 70Q150 20 180 60T270 50V120H90z" fill="#d9482b"/>'+'</g>';
+const TRY=['Try it','Pick a look on your phone and watch the TV change. The dark area at the top of the phone is a touchpad: drag to smear the picture, pinch to zoom, twist to turn.',tvArt(swirl,ctl+beam)];
+const ROLE=['Make this phone the remote','Once the light below says the screen is ready, tap the button. Your sliders, looks, Shuffle and tempo then control the TV.',tvArt(swirl,ctl),'remote'];
+const GUIDES={
+ web:[['Open this page on the TV','In the TV’s web browser, go to the address below and sign in with the same Claude account you use here.',tvArt(bar,''),'link'],['Check the TV shows only the picture','That address opens straight into the TV view. If you see yellow controls instead, choose TV there, then “This is the screen”.',tvArt(swirl,'')],ROLE,TRY],
+ pc:[['Plug the computer into the TV','Use an HDMI cable, then switch the TV to that input. You should see the computer’s desktop on the TV.',tvArt(dim,'')],['Open this page on the computer','In its browser, go to the address below and sign in with the same Claude account you use here. Move the window onto the TV if you have two displays.',tvArt(bar,''),'link'],['Fill the screen','Choose TV on the computer, then “This is the screen”. That hides the controls and goes full screen where the browser allows it.',tvArt(swirl,'')],ROLE,TRY],
+ mirror:[['Mirror your phone to the TV','iPhone: open Control Center, tap Screen Mirroring and pick the TV. Android: open Quick Settings and tap Cast, Screen Cast or Smart View.',tvArt(mini,mini)],['Turn the phone sideways and tap Hide','The controls slide away so the TV shows just the picture. Tap Controls to bring them back. They will show on the TV too, because it copies your phone.',tvArt(swirl,mini),'solo']]};
+let path=null,stepN=0;
+const showStep=focus=>{const g=path&&GUIDES[path];$('pickset').hidden=!!g;$('guide').hidden=!g;note('besolo',role==='remote'&&!path?'Stop using as remote':'Close');if(!g)return status();const t=g[stepN];
+ $('steps').innerHTML=g.map((_,i)=>`<i class="${i<=stepN?'on':''}"></i>`).join('');$('art').innerHTML=t[2];note('gh',t[0]);note('gp',t[1]);$('linkrow').hidden=t[3]!=='link';
+ note('gnext',t[3]==='remote'?(role==='remote'?'Next':'This is the remote'):stepN===g.length-1?'Done':'Next');if(focus)$('gh').focus();$('box').scrollTop=0;status()};
+document.querySelectorAll('[data-guide]').forEach(b=>b.onclick=()=>{path=b.dataset.guide;stepN=0;showStep(1)});
+$('gback').onclick=()=>{if(stepN)stepN--;else path=null;showStep(1)};
+$('gnext').onclick=()=>{const g=GUIDES[path],t=g[stepN];if(t[3]==='remote'&&role!=='remote')setRole('remote',true);if(stepN<g.length-1){stepN++;showStep(1)}else{const m=path==='mirror';path=null;showStep();$('box').close();if(m)shut(true)}};
+$('copy').onclick=()=>navigator.clipboard.writeText('https://'+$('link').textContent).then(()=>note('copy','Copied')).catch(()=>{getSelection().selectAllChildren($('link'));note('copy','Selected')});
+let had=-1;
+const status=()=>{const scr=others('screen'),sc=scr.length,re=others('remote').length;farFps=Number.isFinite(scr[0]?.presence.fps)?scr[0].presence.fps:null;if(role==='remote')showFps();
+ note('roomnote',sc&&!roomDead||sc?'Your screen is ready and waiting.':re?'Your remote is ready and waiting.':away?(role==='remote'?'Looking for the TV…':'Not connected to a TV yet.'):roomDead?'This device isn’t connected. Both need to be signed in to the same Claude account.':!farLink?'Connecting…':sc?'Your screen is ready and waiting.':re?'Your remote is ready and waiting.':'Connected. Waiting for your other device.');
+ $('roomnote').classList.toggle('ok',!!(sc||re));$('roomnote').hidden=path==='mirror';
+ if(role==='remote'){note('padnote',sc?'Drag to smear the TV. Pinch to zoom, twist to turn.':away?'Looking for the TV… Keep its code page open.':roomDead?'Not connected. Check you’re signed in to Claude on both.':'Waiting for the screen. On the TV, open this page and choose “This is the screen”.')}
+ if(role==='screen'&&away)$('pairing').hidden=!!re;if(role==='screen'&&had!==re){if(away)toast(re?'Remote connected':'',0,0,4000);else toast(re?'Remote connected':roomDead?'Not connected. Sign in to Claude on this screen with the same account as your phone.':'Ready. Open Melt machine on your phone and choose the remote.',0,0,re?4000:0)}
+ if(role==='solo'){if(sc&&had!==sc)toast('Your TV screen is ready','Use as remote',()=>setRole('remote'),12000);else if(!sc)toast('')}
+ had=role==='screen'?re:sc};
+const layPad=()=>{$('pad').style.height=padH()+30+'px'};
+const setRole=(n,stay)=>{role=n;had=-1;heard.clear();far=null;toast('');try{sessionStorage.setItem('melt.role',n)}catch{}
+ document.body.classList.toggle('remote',n==='remote');document.body.classList.toggle('screen',n==='screen');$('pad').hidden=n!=='remote';if($('box').open&&!stay)$('box').close();
+ $('hide').textContent=n==='remote'?'Leave':'Hide';note('tv',n==='remote'?'TV on':'TV');$('still').style.display=$('full').style.display=n==='remote'?'none':'';
+ if(n==='screen'){shut(true);document.documentElement.requestFullscreen?.().catch(()=>{});navigator.wakeLock?.request('screen').catch(()=>{})}else{shut(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+ if(n==='remote'){layPad();navigator.wakeLock?.request('screen').catch(()=>{});tell()}else send({role:n==='screen'?'screen':null,look:null,pad:null,lv:null,sp:null});$('pairing').hidden=!(away&&n==='screen');if(away){if(n==='screen')hostCode();else if(n==='solo'){pairing++;pairLink?.close?.();pairLink=null;try{sessionStorage.removeItem('melt.join')}catch{}}}status()};
+const padRO=new ResizeObserver(()=>role==='remote'&&layPad());padRO.observe($('panel'));addEventListener('resize',()=>role==='remote'&&layPad());$('panel').addEventListener('transitionend',()=>role==='remote'&&layPad());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&role!=='solo')navigator.wakeLock?.request('screen').catch(()=>{})});
+const hideOld=$('hide').onclick;$('hide').onclick=()=>role==='remote'?setRole('solo'):hideOld();
+$('tv').onclick=()=>{path=null;$('box').showModal();showStep()};
+$('beremote').onclick=()=>setRole('remote');$('bescreen').onclick=()=>setRole('screen');$('besolo').onclick=()=>role==='remote'&&!path?setRole('solo'):$('box').close();
+const stir=()=>{document.body.classList.remove('idle');$('open').classList.remove('dim');clearTimeout(idleT);if(role==='screen')toast('This is the TV screen','Exit',()=>setRole('solo'),4000);idleT=setTimeout(()=>{document.body.classList.add('idle');$('open').classList.add('dim')},4000)};
+for(const ev of['pointermove','pointerdown','keydown'])addEventListener(ev,stir);
+/* Ways for two pages to reach each other. All look the same to the code above:
+   Claude's own room (signed in), two windows of one browser, and, for the copy
+   hosted outside Claude, a pairing code over a relay or a direct connection. */
+const away=!window.claude?.use&&!/claude/.test(location.hostname),uid=Math.random().toString(36).slice(2,12),links=[],state={uid};let farLink=false;
+document.body.classList.toggle('away',away);
+const addLink=(l,far)=>{links.push(l);if(far){farLink=true;roomDead=false}
+ room=room||{presence:p=>{for(const k in p)p[k]===null?delete state[k]:state[k]=p[k];return Promise.all(links.map(x=>x.presence(p)))},peers:()=>links.flatMap(x=>[...x.peers()])};
+ const gone=()=>{links.splice(links.indexOf(l),1);if(far){farLink=false;roomDead=true}had=-1;status()};
+ l.presence({...state}).catch(()=>{});
+ l.onPeers(c=>{if(role==='screen')for(const p of[...c.joined,...c.updated])if(p.isMe&&!p.sameTab&&p.presence.role==='remote'&&!twin(p))obey(p);status()},gone);
+ if(role!=='solo')send({role});tell();had=-1;status()};
+// the same phone can arrive by two routes; listen to the first
+const twin=p=>{const u=p.presence.uid;if(!u)return false;const all=room.peers().filter(q=>q.presence.uid===u&&q.presence.role==='remote');return all.length>1&&all[0].peer!==p.peer};
+const makeLink=(name,post)=>{const mine={},map=new Map(),hs=[];let t=0,open=true;const fire=c=>hs.forEach(h=>h({peers:[...map.values()],joined:[],updated:[],left:[],...c}));
+ const flush=()=>{t=0;if(open)post({u:uid,p:mine})};
+ return{presence(p){for(const k in p)p[k]===null?delete mine[k]:mine[k]=p[k];if(!t)t=setTimeout(flush,33);return Promise.resolve()},peers:()=>map.values(),onPeers(h){hs.push(h);h({peers:[],joined:[],updated:[],left:[]})},hello:flush,
+  recv(d){if(!d||typeof d!=='object'||typeof d.u!=='string'||d.u===uid)return;const id=name+d.u,was=map.get(id);if(d.bye){if(map.delete(id))fire({left:[was]});return}if(d.ask)flush();if(!d.p||typeof d.p!=='object')return;
+   const n={peer:id,isMe:true,sameTab:false,presence:d.p,at:Date.now()};map.set(id,n);fire(was?{updated:[n]}:{joined:[n]})},
+  close(){open=false;const l=[...map.values()];map.clear();fire({left:l})},ask(){post({u:uid,ask:1,p:mine})},bye(){post({u:uid,bye:1})}}};
+try{const bc=new BroadcastChannel('melt-machine'),l=makeLink('w-',d=>bc.postMessage(d));bc.onmessage=e=>l.recv(e.data);addLink(l,false);l.ask();addEventListener('pagehide',()=>l.bye());addEventListener('pageshow',e=>e.persisted&&l.ask())}catch{}
+if(!away)(async()=>{const r=await window.claude.use('room');if(r)addLink(r,true);else{roomDead=true;had=-1;status()}})();
+
+// ---- versions: release.py rewrites the two lines between these marks
+/*VERS*/
+const BUILD=[18,'Versions menu and look links','Jan 1, 9:34 AM'],VERS=[[17,'Launch shots through 3D','Jan 1, 9:28 AM'],[16,'3D touch tools','Jan 1, 9:17 AM'],[14,'Six 3D spaces','Jan 1, 8:46 AM'],[10,'First nebula','Jan 1, 8:26 AM'],[8,'One-tap sound reactions','Jan 1, 8:08 AM'],[7,'Flat worlds only, with jelly surface','Jan 1, 7:59 AM'],[3,'The original melt','Jan 1, 7:11 AM']];
+/*END*/
+const WEB='https://statisticalpanda.github.io/melt-machine/',root=away?location.pathname.replace(/index\.html$/,'').replace(/v\/\d+\/$/,''):WEB;
+const openVers=()=>{const ul=$('verlist');ul.textContent='';[BUILD,...VERS].forEach(([n,name,when],i)=>{const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');b.textContent=name;t.textContent=`Version ${n}, ${when}`;d.append(b,t);
+  let e;if(i){e=document.createElement('a');e.href=`${root}v/${n}/`;e.textContent='Open';e.setAttribute('aria-label',`Open version ${n}, ${name}`);if(!away){e.target='_blank';e.rel='noopener'}}else{e=document.createElement('div');e.className='now';e.style.flex='none';e.textContent='You’re here'}li.append(d,e);ul.append(li)});$('vers').showModal()};
+$('verbtn').onclick=$('failver').onclick=openVers;$('verclose').onclick=()=>$('vers').close();
+
+// ---- a look as a link: only what differs from the defaults, so it stays short
+const packLook=()=>{const o={a:P.a,b:P.b,m:P.mode,p:P.pal,v:P.vol};for(const k in DEF)if(!AUD.includes(k)&&Math.abs(P[k]-DEF[k][4])>.0005)o[k]=Math.round(P[k]*1e3)/1e3;return btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const openLook=()=>{const m=/^#look-([\w-]{8,2000})$/.exec(location.hash);if(!m)return false;try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));remember();P=keepSound(clean({...base(),...o,mode:o.m,pal:o.p,vol:o.v}),P);unpick();recast();sync();history.replaceState(null,'',location.pathname+location.search);toast('Opened a shared look. Undo brings yours back.',0,0,9000);return true}catch{return false}};
+$('sharelook').onclick=()=>{const u=(away&&location.protocol!=='file:'?location.origin+root:WEB)+'#look-'+packLook();navigator.clipboard.writeText(u).then(()=>note('sharenote','Link copied. Anyone who opens it sees this exact look.')).catch(()=>{$('sharenote').style.userSelect=$('sharenote').style.webkitUserSelect='text';note('sharenote',u)})};
+addEventListener('hashchange',()=>openLook());
+
+// ---- a safe start: if the page died twice in a row while loading, come back gently
+let boots=load('melt.boot',0)+1;store('melt.boot',boots);setTimeout(()=>store('melt.boot',0),9000);addEventListener('pagehide',()=>store('melt.boot',0));
+const safeStart=()=>{if(boots<3)return;P=keepSound(fill(LOOKS.find(l=>l.name==='Clean tunnel')),P);perf=1;store('melt.perf',1);showPerf();recast();sync();toast('It stopped early last time, so this is a lighter start.','Versions',openVers,12000)};
+
+// ---- keep the phone awake while you're listening to something or watching with the controls hidden
+let awake=null;const stayUp=async()=>{const want=role!=='solo'||playing&&(hearing()||$('panel').classList.contains('shut'));if(want&&!awake&&!document.hidden){try{awake=await navigator.wakeLock?.request('screen');awake?.addEventListener('release',()=>awake=null)}catch{awake=null}}else if(!want&&awake){awake.release().catch(()=>{});awake=null}};setInterval(stayUp,4000);
+
+// the copy inside Claude points people to the one on the web
+$('stay').onclick=()=>{$('moved').close();try{sessionStorage.setItem('melt.stay','1')}catch{}};
+if(!away){let here='';try{here=sessionStorage.getItem('melt.stay')||sessionStorage.getItem('melt.role')||''}catch{}if((!here||here==='solo')&&location.hash!=='#screen')$('moved').showModal()}
+
+// ---- pairing by code, outside Claude only
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',homeUrl=()=>(relayUrl||location.href.split('#')[0]);let relayUrl='',pairLink=null,pairing=0;
+const qr=text=>{ // a QR code, version 5-L: 37 modules, up to 106 bytes
+ const N=37,b=new TextEncoder().encode(text);if(b.length>106)return false;const bits=[],put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push(v>>i&1)};
+ put(4,4);put(b.length,8);b.forEach(x=>put(x,8));put(0,Math.min(4,864-bits.length));while(bits.length%8)bits.push(0);for(let i=0;bits.length<864;i++)put(i%2?17:236,8);
+ const d=[];for(let i=0;i<864;i+=8)d.push(parseInt(bits.slice(i,i+8).join(''),2));
+ const ex=[],lg=[];for(let i=0,x=1;i<255;i++){ex[i]=x;lg[x]=i;x<<=1;if(x>255)x^=285}const mul=(a,c)=>a&&c?ex[(lg[a]+lg[c])%255]:0;
+ let g=[1];for(let i=0;i<26;i++){const n=Array(g.length+1).fill(0);g.forEach((c,k)=>{n[k]^=c;n[k+1]^=mul(c,ex[i])});g=n}
+ const e=[...d,...Array(26).fill(0)];for(let i=0;i<108;i++){const c=e[i];if(c)for(let k=1;k<27;k++)e[i+k]^=mul(g[k],c)}
+ const all=[];[...d,...e.slice(108)].forEach(x=>{for(let i=7;i>=0;i--)all.push(x>>i&1)});
+ const m=Array.from({length:N},()=>Array(N).fill(null)),set=(y,x,v)=>{if(y>=0&&x>=0&&y<N&&x<N)m[y][x]=v?1:0};
+ for(const[y,x]of[[3,3],[3,N-4],[N-4,3]])for(let i=-4;i<5;i++)for(let k=-4;k<5;k++){const q=Math.max(Math.abs(i),Math.abs(k));set(y+i,x+k,q!==2&&q!==4)}
+ for(let i=-2;i<3;i++)for(let k=-2;k<3;k++)set(30+i,30+k,Math.max(Math.abs(i),Math.abs(k))!==1);
+ for(let i=8;i<N-8;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+ const F=0x77C4,fb=i=>F>>i&1;for(let i=0;i<6;i++)set(i,8,fb(i));set(7,8,fb(6));set(8,8,fb(7));set(8,7,fb(8));for(let i=9;i<15;i++)set(8,14-i,fb(i));
+ for(let i=0;i<8;i++)set(8,N-1-i,fb(i));for(let i=8;i<15;i++)set(N-15+i,8,fb(i));set(N-8,8,1);
+ let n=0,up=true;for(let x=N-1;x>0;x-=2){if(x===6)x--;for(let i=0;i<N;i++){const y=up?N-1-i:i;for(const c of[x,x-1])if(m[y][c]===null){m[y][c]=(all[n++]||0)^((y+c)%2===0?1:0)}}up=!up}
+ const c=$('qr').getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,45,45);c.fillStyle='#000';m.forEach((r,y)=>r.forEach((v,x)=>v&&c.fillRect(x+4,y+4,1,1)));return true};
+const relay=async()=>{try{const a=new AbortController(),t=setTimeout(()=>a.abort(),2500),q=await fetch('relay/ping',{signal:a.signal});clearTimeout(t);const j=await q.json();if(j.melt){if(/^(localhost|127\.)/.test(location.hostname)&&j.url)relayUrl=j.url;return true}}catch{}return false};
+const script=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.append(e)});
+const pair=async(code,host)=>{const me=++pairing;pairLink?.close?.();
+ const live=l=>{pairLink=l;addLink(l,true)};
+ if(await relay()){if(me!==pairing)return;const es=new EventSource(`relay/${code}?u=${uid}`),l=makeLink('r-',d=>fetch('relay/'+code,{method:'POST',body:JSON.stringify(d)}).catch(()=>{}));
+  let on=false;es.onopen=()=>{if(!on){on=true;live(l)}l.ask()};es.onmessage=e=>{try{l.recv(JSON.parse(e.data))}catch{}};const close=l.close;l.close=()=>{es.close();close();const i=links.indexOf(l);if(i>=0)links.splice(i,1)};return}
+ if(!window.Peer)await script('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');if(me!==pairing)return;
+ const id='melt-machine-'+code.toLowerCase(),cs=new Set(),l=makeLink('p-',d=>cs.forEach(c=>c.open&&c.send(d))),P2=host?new Peer(id):new Peer();let up=false;
+ const take=c=>{let who;c.on('open',()=>{cs.add(c);if(!host&&!up){up=true;live(l)}l.ask()});c.on('data',d=>{if(d&&typeof d.u==='string')who=who||d.u;l.recv(d)});
+  c.on('close',()=>{cs.delete(c);if(who)l.recv({u:who,bye:1});if(!host&&me===pairing)setTimeout(()=>me===pairing&&take(P2.connect(id)),2500)})};
+ P2.on('open',()=>{if(host){if(!up){up=true;live(l)}}else take(P2.connect(id))});P2.on('connection',take);P2.on('disconnected',()=>me===pairing&&setTimeout(()=>{try{P2.reconnect()}catch{}},3000));
+ P2.on('error',e=>{if(host&&e.type==='unavailable-id'&&!up)return hostCode(true);if(!host&&e.type==='peer-unavailable'){if(up)return setTimeout(()=>me===pairing&&take(P2.connect(id)),4000);setRole('solo');openBox('No TV is showing that code. Check the letters and try again.');return}if(!up)failed('Couldn’t reach the pairing service. Check the internet connection on this device.')});
+ const close=l.close;l.close=()=>{P2.destroy();close();const i=links.indexOf(l);if(i>=0)links.splice(i,1)}};
+const failed=t=>{roomDead=true;had=-1;status();if(role==='screen')toast(t);else note('roomnote',t)};
+const openBox=t=>{if(!$('box').open)$('tv').onclick();note('roomnote',t)};
+const hostCode=fresh=>{let c='';try{c=sessionStorage.getItem('melt.code')||''}catch{}if(fresh||!/^[A-Z2-9]{6}$/.test(c))c=[...crypto.getRandomValues(new Uint8Array(6))].map(v=>ABC[v%32]).join('');try{sessionStorage.setItem('melt.code',c)}catch{}
+ const draw=()=>{note('paircode',c);note('pairurl',homeUrl().replace(/^https?:\/\//,'').replace(/\/$/,''));$('qr').style.display=qr(homeUrl()+'#join-'+c)?'':'none'};draw();pair(c,true).then(draw).catch(()=>failed('Couldn’t load the pairing service. Check the internet connection on this screen.'))};
+const join=c=>{c=c.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6)return note('roomnote','The code on the TV has six letters or numbers.');note('roomnote','Connecting…');roomDead=false;setRole('remote');try{sessionStorage.setItem('melt.join',c)}catch{}pair(c,false).catch(()=>failed('Couldn’t reach the pairing service. Check your internet connection.'))};
+if(away){relay().then(()=>note('tvurl',homeUrl().replace(/^https?:\/\//,'')+'#screen'));$('joinbtn').onclick=()=>join($('typed').value);$('typed').onkeydown=e=>{if(e.key==='Enter')join(e.target.value)};$('selfscreen').onclick=()=>setRole('screen');addEventListener('pagehide',()=>pairLink?.bye?.())}
+
+/* ---------- touch ---------- */
+stirUp=()=>{dirty=Math.max(dirty,1.2)};
+const pts=new Map();const pos=e=>[e.clientX,e.clientY];
+const world=e=>{const m=Math.min(innerWidth,innerHeight);return[(e.clientX-innerWidth/2)/m-off[0],(innerHeight/2-e.clientY)/m-off[1]]};
+cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId)}catch{}pts.set(e.pointerId,pos(e));touch=world(e);at=[e.clientX/innerWidth,1-e.clientY/padH()];padTell(e);$('hint').classList.add('off')};
+const padH=()=>role==='remote'?Math.max(120,$('panel').getBoundingClientRect().top):innerHeight;
+cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o){if(e.pointerType==='mouse')touch=world(e);return}const n=pos(e),m=Math.min(innerWidth,padH());
+ if(pts.size===1){at=[n[0]/innerWidth,1-n[1]/padH()];force[0]+=(n[0]-o[0])/m;force[1]+=(o[1]-n[1])/m;touch=world(e)}
+ else if(pts.size===2){kx+=(n[0]-o[0])/m*.5;ky+=(o[1]-n[1])/m*.5;const q=[...pts].find(([i])=>i!==e.pointerId)[1],v=[o[0]-q[0],o[1]-q[1]],w=[n[0]-q[0],n[1]-q[1]],lv=Math.hypot(...v),lw=Math.hypot(...w);
+  if(lv>20&&lw>20){kz+=Math.log(lw/lv)*1.4;let a=Math.atan2(w[1],w[0])-Math.atan2(v[1],v[0]);a=Math.atan2(Math.sin(a),Math.cos(a));kr-=a}}
+ pts.set(e.pointerId,n);padTell(e)};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(!pts.size)touch=[-99,-99];padTell(null)};
+cv.onwheel=e=>{e.preventDefault();kz-=clamp(e.deltaY,-80,80)*.0025};
+cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>build());
+
+(async()=>{const d=window.claude?.use?await window.claude.use('downloads'):{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}};if(!d)return;$('still').hidden=false;
+ $('still').onclick=()=>{show();cv.toBlob(async b=>{try{await d.save({filename:'melt.png',data:b});note('keepnote','Still saved.')}catch{note('keepnote','The still wasn’t saved.')}},'image/png')}})();
+
+if(build()){if(calm)for(let i=0;i<30;i++)frame(.03,0);requestAnimationFrame(loop);setTimeout(()=>$('hint').classList.add('off'),9000)}else $('fail').hidden=false;
+let was='';try{was=sessionStorage.getItem('melt.role')}catch{}if(location.hash==='#screen')was='screen';const inv=/^#join-([A-Z0-9]{6})$/i.exec(location.hash);if(away&&inv)was='';if(was==='screen'||(was==='remote'&&!away))setRole(was);if(away){let c=inv?.[1];try{c=c||(was==='remote'&&sessionStorage.getItem('melt.join'))}catch{}if(c)join(c)}
+openLook()||safeStart();
+window.melt={shots:()=>shots.length+'/'+booms.length,see:()=>[...nebSee.s.slice(0,8),...nebSee.d,...nebSee.k],turn:v=>{T+=v},z:v=>{Z=v},q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
+}
+</script>
+<style>#latest{position:fixed;top:8px;left:8px;z-index:99;background:#ffd23f;color:#250a3d;border:2px solid #250a3d;border-radius:99px;padding:8px 14px;font:500 14px/1.2 system-ui,sans-serif;text-decoration:none}body.screen #latest{display:none}</style><a id="latest" href="../../">Version 18. Back to latest</a>
+</body>
+</html>
