@@ -98,6 +98,7 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
     <div class="row"><label for="mix">Blend in</label><input type="range" id="mix"></div>
     <p class="lab">Second world</p><div class="chips" data-pick="b"></div>
     <p class="lab">How they blend</p><div class="chips" data-pick="mode"></div>
+    <div id="nebbox" hidden><p class="lab grp">In the nebula</p><div data-rows="gas,stars,sights"></div><p class="note" style="margin:0 0 8px">Sights are planets, black holes, galaxies and pulsars.</p></div>
     <div data-rows="become,size,sides"></div>
   </div>
   <div class="page" id="p-fx" hidden>
@@ -110,7 +111,7 @@ body .row.lk{grid-template-columns:96px 1fr auto}body:not(.locking) .lock:not([a
 #meter{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:2px 0 8px}#meter span{display:block;font-size:14px;font-weight:400}
 #meter div{height:14px;border:2px solid var(--ink);border-radius:9px;background:var(--pale);overflow:hidden}#meter i{display:block;height:100%;width:100%;background:var(--red);transform:scaleX(0);transform-origin:0 50%}
 #mic[aria-pressed=true],#sys[aria-pressed=true]{background:var(--red);color:#fff}select{width:100%;height:44px;font:inherit;color:inherit;border:2px solid var(--ink);border-radius:12px;background:var(--pale);padding:0 10px;margin-bottom:8px}
-#p-beat .grp{margin:14px 0 2px;padding-top:10px;border-top:3px solid var(--ink)}#feel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 8px}#feel button{min-height:62px;border:2px solid var(--ink);border-radius:16px;background:var(--pale);text-align:left;padding:8px 12px;line-height:1.2}#feel b{display:block;font-weight:700}#feel span{display:block;font-size:13px;font-weight:400;margin-top:2px}#feel [aria-pressed=true]{background:var(--ink);color:var(--sun)}#auto[aria-pressed=true]{background:var(--ink);color:var(--sun)}#custom:empty{display:none}
+#p-blend .grp,#p-beat .grp{margin:14px 0 2px;padding-top:10px;border-top:3px solid var(--ink)}#feel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 8px}#feel button{min-height:62px;border:2px solid var(--ink);border-radius:16px;background:var(--pale);text-align:left;padding:8px 12px;line-height:1.2}#feel b{display:block;font-weight:700}#feel span{display:block;font-size:13px;font-weight:400;margin-top:2px}#feel [aria-pressed=true]{background:var(--ink);color:var(--sun)}#auto[aria-pressed=true]{background:var(--ink);color:var(--sun)}#custom:empty{display:none}
 .row.au{grid-template-columns:92px 84px 1fr;gap:8px}.row.au select{margin:0;padding:0 4px 0 8px;font-size:15px;height:40px}
 #p-beat details{font-size:15px;font-weight:400}#p-beat summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#p-beat li{margin:6px 0}body:not(.away) .web,body.away .claude{display:none}#p-beat ul{margin:0 0 8px;padding-left:20px}
   </style>
@@ -329,16 +330,59 @@ float star(vec2 p,float n,float z){vec2 g=p*n,i=floor(g);float h=h1(i+z);if(h<.8
  return tw*s*(.0000035*n*n/24./(dot(d,d)*n*n*.04+.00002)+.35*exp(-abs(d.x*d.y)*9e5/n)*exp(-dot(d,d)*n*n*18.)*step(.97,h));}
 vec4 neb4(vec2 uv){vec2 sz=vec2(textureSize(uNeb,0)),st=uv*sz-.5,i=floor(st),f=st-i,a=1.-f,w0=a*a*a/6.,w1=2./3.-.5*f*f*(2.-f),w3=f*f*f/6.,g1=1.-w0-w1,g0=w0+w1,p0=(i-.5+w1/g0)/sz,p1=(i+1.5+w3/g1)/sz;
  return (textureLod(uNeb,p0,0.)*g0.x+textureLod(uNeb,vec2(p1.x,p0.y),0.)*g1.x)*g0.y+(textureLod(uNeb,vec2(p0.x,p1.y),0.)*g0.x+textureLod(uNeb,p1,0.)*g1.x)*g1.y;}
+uniform vec4 uSight[2],uSun[3];uniform vec2 uKind[2];uniform vec3 uSunDir;uniform float uStars,uRush;
+vec3 pal_(float x){x=fract(x)*6.;int i=int(x);return mix(uPal[i],uPal[(i+1)%6],smoothstep(.1,.9,fract(x)));}
+// A banded gas giant with rings. d is the distance from its centre in planet radii; rgb is light, a is how solid it is.
+float w_(float a,float b){return ns(vec2(a*5.+b,T*.2))*2.;}
+vec4 planet(vec2 d,float seed){
+ vec3 ax=normalize(vec3(.35+.5*h1(vec2(seed,1.)),.8,-.42-.3*h1(vec2(seed,2.))));float r2=dot(d,d),hue_=h1(vec2(seed,5.));vec4 o_=vec4(0);
+ if(r2<1.){vec3 n=vec3(d,-sqrt(1.-r2));float lat=dot(n,ax);vec3 e=normalize(cross(ax,vec3(0,0,1))),g=cross(e,ax);float lon=atan(dot(n,e),dot(n,g))+T*.12;
+  // storms: bands dragged sideways by noise that itself flows
+  float w=ns(vec2(lon*2.,lat*7.+seed))*.5+ns(vec2(lon*5.+w_(lat,seed),lat*17.))*.25;float b=ns(vec2(lat*9.+w*1.7,seed*3.1))*.7+ns(vec2(lat*26.+w*2.5,lon*1.5))*.3;
+  vec3 c=mix(pal_(hue_+b*.45),uHi,smoothstep(.62,.9,b)*.5);float l=dot(n,uSunDir),lit=smoothstep(-.18,.75,l);
+  float rim=pow(1.-abs(n.z),3.2);c=c*(lit*1.25+.025)+mix(pal_(hue_+.5),uHi,.4)*rim*(.15+1.3*smoothstep(-.35,.5,l));c+=uHi*pow(max(dot(reflect(vec3(0,0,1),n),uSunDir),0.),26.)*.35;
+  o_=vec4(c,smoothstep(1.,.985,r2));}
+ // rings: the plane through the planet, and they carry the sound's spectrum from the inside out
+ float z=-(ax.x*d.x+ax.y*d.y)/ax.z,rr=length(vec3(d,z));
+ if(rr>1.3&&rr<2.35&&(z<0.||r2>=1.)){float k=(rr-1.3)/1.05,f=.35+.65*ns(vec2(rr*34.,seed))*ns(vec2(rr*90.,2.)+3.);f*=smoothstep(0.,.05,k)*smoothstep(1.,.9,k)*(1.-.85*smoothstep(.02,.0,abs(k-.58)-.02));
+  float sh=dot(vec3(d,z),uSunDir);vec3 off_=vec3(d,z)-uSunDir*sh;float dark=sh<0.&&dot(off_,off_)<1.?.12:1.;
+  vec3 c=mix(pal_(hue_+.25+k*.3),uHi,.35)*(.55+1.9*sp(k)*uShape)*dark;float a=clamp(f*1.1,0.,1.);o_=vec4(mix(o_.rgb,c,a),max(o_.a,a*.9));}
+ return o_;}
+vec3 galaxy(vec2 d,float seed){d*=rot(seed*2.+T*.02);d.y*=1.7+h1(vec2(seed,4.));float r_=length(d)+1e-3,a=atan(d.y,d.x),arm=pow(.5+.5*cos(2.*a+log(r_)*5.5-T*.15),3.),dust=ns(d*9.+seed)*.6+ns(d*23.)*.4;
+ return mix(pal_(seed*.37+r_*.4),uHi,.35)*arm*dust*exp(-r_*2.1)*2.4+uHi*(exp(-r_*r_*60.)*1.4+exp(-r_*7.)*.5)*(1.+uLv)+uHi*step(.985,h1(floor(d*48.)))*exp(-r_*2.4)*1.1;}
+vec3 pulsar(vec2 d,float seed){float r_=length(d)+1e-3,a=atan(d.y,d.x),t=T*1.9+seed;vec3 c=uHi*(.016/(r_*r_+.004)+exp(-r_*5.)*.4);
+ float b=abs(sin(a-t*.8+.25*sin(t*.5)));c+=mix(pal_(seed*.3),uHi,.5)*exp(-b*b*mix(90.,40.,uLv))*exp(-r_*.75)*(.55+1.6*uLv);
+ float w=fract(r_*.9-T*.55);return c+pal_(seed*.3+.4)*exp(-w*w*70.)*exp(-r_*1.5)*(.25+1.2*uLv);}
 vec4 nebula(vec2 p){
- vec2 u=p*rot(-uNmv.y)/(1.+uNmv.x)/2.4+.5;u=1.-abs(1.-abs(u));vec4 c=neb4(u);
- vec3 bg=mix(uInkC*.30,uPal[0]*.16,smoothstep(-1.,1.,p.y));float st=0.;
- // three sheets of stars slide past as you travel
- for(int k=0;k<3;k++){float f=fract(Z*.10+float(k)/3.);st+=star(p*mix(1.9,.5,f)+float(k)*7.3,16.+6.*float(k),float(k)*17.+floor(Z*.10+float(k)/3.)*3.)*sin(f*3.14159);}
+ vec2 look=p;float shadow=1.;vec3 front=vec3(0);
+ // a black hole bends the light that passes it, so everything behind is drawn into a ring around it
+ for(int i=0;i<2;i++)if(uKind[i].x==2.&&uSight[i].w>0.){vec2 h=uSight[i].xy,d=p-h;float R=uSight[i].z,q=dot(d,d)/(R*R),fade=uSight[i].w;
+  look-=d*fade*1.9/(q+.25);float rr=sqrt(q);shadow*=1.-fade*smoothstep(1.06,.94,rr);
+  vec2 e=d/R*rot(uKind[i].y*1.3);float el=length(vec2(e.x,e.y*3.4)),sw=.25+.55*ns(vec2(el*7.,atan(e.y*3.4,abs(e.x))*1.6-T*1.2+4./el))+.35*ns(vec2(el*21.,1.));
+  float disc=smoothstep(1.35,1.7,el)*smoothstep(4.,2.1,el)*sw*(e.y<0.?1.:smoothstep(.98,1.1,rr));
+  float arch=exp(-pow((rr-1.32)*6.5,2.))*(.45+.55*ns(vec2(atan(d.y,d.x)*3.-T,rr*6.)));float dop=1.+.22*e.x/max(el,1.);
+  vec3 hot=mix(pal_(uKind[i].y*.3+el*.16),uHi,clamp(1.5-el*.5,.05,.6));front+=fade*(1.+.8*uLv)*(hot*(disc*.72+arch*.7)*dop+uHi*exp(-pow((rr-1.04)*26.,2.))*.9);}
+ vec2 u=look*rot(-uNmv.y)/(1.+uNmv.x)/2.4+.5;u=1.-abs(1.-abs(u));vec4 c=neb4(u);
+ vec3 bg=mix(uInkC*.30,uPal[0]*.16,smoothstep(-1.,1.,look.y));float st=0.;
+ // three sheets of stars slide past as you travel, and streak when you rush
+ for(int k=0;k<3;k++){float f=fract(Z*.10+float(k)/3.),z=mix(1.9,.5,f),id=float(k)*17.+floor(Z*.10+float(k)/3.)*3.;vec2 q=look*z+float(k)*7.3;float n=14.+7.*float(k),v=star(q,n,id);
+  if(uRush>.004)for(int j=1;j<4;j++)v=max(v,star(q-look*z*uRush*float(j),n,id)*(1.-.22*float(j)));st+=v*sin(f*3.14159);}
  vec3 gr=max(mix(vec3(l00(c.rgb)),c.rgb,1.45),0.);gr=mix(gr,gr*gr*(3.-2.*min(gr,1.)),.55);
- gCol=gr+c.a*(bg+uHi*min(st,1.8));
+ vec3 back=bg+uHi*min(st*uStars*1.9,2.);
+ for(int i=0;i<2;i++){vec4 g=uSight[i];if(g.w<=0.||uKind[i].x==2.)continue;vec2 d=(look-g.xy)/g.z;float seed=uKind[i].y;
+  if(uKind[i].x==0.){if(dot(d,d)<5.6){vec4 v=planet(d,seed);back=mix(back,v.rgb,v.a*g.w);}}
+  else if(uKind[i].x==1.)back+=pulsar(d*.55,seed)*g.w;else if(dot(d,d)<9.)back+=galaxy(d*.9,seed)*g.w*smoothstep(3.,2.,length(d));}
+ // things close by stand in front of most of the gas
+ float near_=0.;for(int i=0;i<2;i++)if(uKind[i].x==0.&&uSight[i].w>0.){vec2 d=(look-uSight[i].xy)/uSight[i].z;near_=max(near_,uSight[i].w*smoothstep(.10,.34,uSight[i].z)*smoothstep(1.02,.97,dot(d,d)));}
+ float veil=mix(c.a,1.,near_*.9);gCol=gr*(1.-near_*.82)+veil*back;
  // a wet highlight along the lit ridges
  vec2 e=vec2(.014,0);float l0=dot(c.rgb,vec3(.33)),gx=dot(texture(uNeb,u+e.xy).rgb-texture(uNeb,u-e.xy).rgb,vec3(.33)),gy=dot(texture(uNeb,u+e.yx).rgb-texture(uNeb,u-e.yx).rgb,vec3(.33));
- vec3 n=normalize(vec3(-gx,-gy,.16));gCol+=uHi*pow(max(dot(n,normalize(vec3(.4,.65,.62))),0.),14.)*l0*.40;
+ vec3 n=normalize(vec3(-gx,-gy,.16));gCol+=uHi*pow(max(dot(n,normalize(vec3(.4,.65,.62))),0.),14.)*l0*.40*(1.-near_);
+ // the big stars inside the cloud: six telescope spikes and a soft horizontal flare
+ for(int i=0;i<3;i++){vec4 q=uSun[i];if(q.z<=.01)continue;vec2 d=look-q.xy;float rr=dot(d,d),b=q.z*(.3+.7*c.a);vec3 k=mix(pal_(q.w),uHi,.6);float sp_=0.;
+  for(int j=0;j<3;j++){float a=float(j)*1.0472+.5236;vec2 x=vec2(cos(a),sin(a));sp_+=exp(-abs(d.x*x.y-d.y*x.x)*420.)*exp(-abs(dot(d,x))*9./b);}
+  gCol+=k*b*(.00022/(rr+.00006)+sp_*.55+exp(-abs(d.y)*260.)*exp(-abs(d.x)*5./b)*.28);}
+ gCol=gCol*shadow+front;
  return vec4(l0*.8,1.,0.,0.);}
 vec4 world(int i,vec2 p){if(i==6)return nebula(p);
  if(i==0)return tunnel(p);if(i==1)return hills(p);if(i==2)return eyes(p);if(i==3)return scales(p);if(i==4)return caves(p);return liquid(p);}
@@ -450,17 +494,17 @@ void main(){
 <script id="neb" type="x-shader">
 // A cloud of glowing gas, marched front to back. Density and glow both come from layered 3D noise, as in a Blender
 // volume; stars inside light it, and a second look toward each star gives the lit rims and shadows.
-uniform mediump sampler3D uVol;uniform int uWn,uBn;uniform float uFine;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
+uniform mediump sampler3D uVol;uniform int uWn,uBn;uniform float uFine,uGas;uniform sampler2D uOld;uniform vec2 uRes;uniform float T,uJit,uKeep,uGlow,uDz,uDr,uPh;uniform int uSteps;
 uniform vec3 uRo,uPal[6],uInkC,uHi;uniform mat3 uCam;uniform vec4 uWake[8],uBoom[3];uniform float uSpec[16];out vec4 o;
 vec3 way3(float z){return vec3(sin(z*.21)*1.1,cos(z*.17)*.8,z);}
 vec3 ramp(float x){x=fract(x)*6.;int i=int(x);return mix(uPal[i],uPal[(i+1)%6],smoothstep(.15,.85,fract(x)));}
 float thin(vec3 p){vec4 a=texture(uVol,p*.085);vec4 b=texture(uVol,p*.31+a.xyz*.14);return smoothstep(.53,.74,a.r*.64+b.r*.42);}
 // x density, y filament, z colour
 vec3 gas(vec3 p){vec4 a=texture(uVol,p*.085),b=texture(uVol,p*.31+a.xyz*.14);float n=a.r*.52+b.r*.33;
- if(n<.40)return vec3(0.); // nothing the finer layers add could make gas here
+ if(n<.40-uGas)return vec3(0.); // nothing the finer layers add could make gas here
  vec4 c=texture(uVol,p*1.05+b.yzx*.22),e=texture(uVol,p*3.1+c.zxy*.15);
  n+=mix(.5,c.r,.35+.65*uFine)*.21+mix(.5,e.r,uFine)*.09;float f=clamp(1.-abs(2.*(b.g*.7+c.g*.3)-1.)*3.,0.,1.);
- return vec3(smoothstep(.61-.03*(1.-uFine),.80+.03*(1.-uFine),n+.05*f),f*f*(.4+.9*c.b),a.g*1.5+b.b*.5);}
+ return vec3(smoothstep(.61-.03*(1.-uFine)-uGas,.80+.03*(1.-uFine)-uGas,n+.05*f),f*f*(.4+.9*c.b),a.g*1.5+b.b*.5);}
 void main(){vec2 q=(gl_FragCoord.xy/uRes-.5)*2.4;vec3 rd=uCam*normalize(vec3(q*1.15,1.)),C=vec3(0);
  float tr=1.,ji=fract(h1(gl_FragCoord.xy)+uJit),t=.35;float cz=floor(uRo.z/3.5);
  vec3 lp[3];float li[3];vec3 lc[3];bool seen[3];
@@ -551,7 +595,7 @@ const PALS=[
 const DEF={dream:['Feeds itself',0,1,.001,0],detail:['Hallucinate',0,1,.001,.5],noise:['Half-formed',0,1,.001,.3],become:['Rate of change',0,1,.001,0],mosh:['Datamosh',0,1,.001,0],block:['Block size',0,1,.001,.5],slide:['Slide',0,1,.001,.5],
  scatter:['Scatter',0,1,.001,0],spread:['Throw',0,1,.001,.5],grain:['Speck size',0,1,.001,.25],
  trace:['Map trace',0,1,.001,0],lines:['Line count',0,1,.001,.3],thick:['Thickness',0,1,.001,.25],clear:['Clarity',0,1,.001,.25],flow:['Flow',0,1,.001,0],dir:['Direction',0,360,.5,200],curl:['Swirl',0,1,.001,.6],glide:['Glide',0,1,.001,.35],
- jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
+ gas:['Gas',0,1,.001,.5],stars:['Stars',0,1,.001,.55],sights:['Sights',0,1,.001,.7],jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
  mirrors:['Mirrors',1,12,1,1],sides:['Sides',3,12,1,7],size:['Size',.4,2.2,.001,1],mix:['Mix',0,1,.001,0],echo:['Echo',0,1,.001,0],
  drift:['Colour drift',0,1,.001,.12],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.15],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,0],power:['Strength',0,2,.001,1],sens:['Sensitivity',0,1,.001,.55],smooth:['Snappy / smooth',0,1,.001,.25],
  shape:['Reshape',0,1,.001,.65],s_shape:['Reshape trigger',0,4,1,0],speedA:['Speed up',0,1,.001,0],s_speedA:['Speed up trigger',0,4,1,4],beat:['Zoom surge',0,1,.001,.3],s_beat:['Zoom surge trigger',0,4,1,0],spinA:['Spin kick',0,1,.001,0],s_spinA:['Spin kick trigger',0,4,1,3],swap:['Change world',0,1,.001,0],s_swap:['Change world trigger',0,4,1,3],punch:['Punches',0,1,.001,.6],s_punch:['Punches trigger',0,4,1,3],buzz:['Phone buzz',0,1,.001,.6],gate:['Only move with sound',0,1,.001,0],s_gate:['Only move with sound trigger',0,4,1,4],mir:['Switch mirrors',0,1,.001,0],s_mir:['Switch mirrors trigger',0,4,1,3],traceA:['Map lines',0,1,.001,0],s_traceA:['Map lines trigger',0,4,1,3],rip:['Ripples',0,1,.001,.25],s_rip:['Ripples trigger',0,4,1,0],thr:['Throb',0,1,.001,.2],s_thr:['Throb trigger',0,4,1,3],mids:['Bend',0,1,.001,0],s_mids:['Bend trigger',0,4,1,1],flowA:['Push flow',0,1,.001,0],s_flowA:['Push flow trigger',0,4,1,1],hue:['Shift colour',0,1,.001,.25],s_hue:['Shift colour trigger',0,4,1,1],highs:['Sparkle',0,1,.001,0],s_highs:['Sparkle trigger',0,4,1,2],det:['Detail',0,1,.001,0],s_det:['Detail trigger',0,4,1,2],glitch:['Glitch',0,1,.001,0],s_glitch:['Glitch trigger',0,4,1,3],line:['Ink lines',0,1,.001,.3],s_line:['Ink lines trigger',0,4,1,2]};
@@ -570,10 +614,11 @@ const LOOKS=[
  L('Mirror hall',3,3,0,4,{g:0,mirrors:5,zoom:.25,spin:.1,ink:.6,clear:1}),
  L('River',5,5,0,0,{g:0,flow:.85,dir:205,curl:.7,soft:.5,ink:.2,clear:.3}),
  L('Echoes',0,0,0,2,{g:0,echo:.75,spin:.3,zoom:.45,ink:.5,sides:5}),
- L('Nebula flight',6,6,0,5,{g:0,zoom:.42,ink:0,clear:1,warp:0,wander:0,drift:.1}),
+ L('Nebula flight',6,6,0,5,{g:0,gas:.42,zoom:.42,ink:0,clear:1,warp:0,wander:0,drift:.1}),
  // two that work together
  L('Dreaming nebula',6,6,0,0,{g:1,dream:.5,detail:.6,noise:.15,zoom:.4,ink:0,clear:.35,warp:0}),
  L('Nebula cathedral',6,6,0,4,{g:1,mirrors:3,zoom:.45,spin:.08,ink:0,clear:1,warp:0}),
+ L('Deep space',6,6,0,7,{g:0,zoom:.55,ink:0,clear:1,warp:0,wander:0,drift:.06,gas:.12,stars:.9,sights:1}),
  L('Mapped eyes',2,2,0,0,{g:1,trace:.95,lines:.25,dream:.45,detail:.4,zoom:.25,soft:.7,ink:0}),
  L('Moshed hills',1,1,0,4,{g:1,mosh:.65,slide:.7,tape:.4,flow:.3,zoom:.3,ink:.4}),
  L('Dream mirrors',4,4,0,1,{g:1,dream:.72,detail:.75,noise:.25,clear:.15,mirrors:4,zoom:.3,soft:.5,ink:.25}),
@@ -632,7 +677,7 @@ const drawList=()=>{const box=$('mylist');box.textContent='';if(!mine.length)box
 $('manage').onclick=()=>{const o=$('mylist').hidden;$('mylist').hidden=!o;$('manage').setAttribute('aria-expanded',o);$('manage').textContent=o?'Done':'Edit my looks';if(o)drawList()};
 const sync=()=>{for(const k in DEF){const e=$(k),d=DEF[k];e.value=P[k];e.style.setProperty('--v',(P[k]-d[1])/(d[2]-d[1])*100+'%')}
  document.querySelectorAll('[data-pick]').forEach(e=>[...e.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P[e.dataset.pick])));
- [...$('pals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P.pal));stirUp();markReact();$('undo').disabled=!past.length;if(role!=='screen')store('melt.look3',P);tell()};
+ [...$('pals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P.pal));stirUp();markReact();$('nebbox').hidden=P.a!==6&&P.b!==6;$('undo').disabled=!past.length;if(role!=='screen')store('melt.look3',P);tell()};
 const remember=()=>{past.push({...P});if(past.length>40)past.shift()};
 for(const k in DEF){const e=$(k),d=DEF[k];[e.min,e.max,e.step]=[d[1],d[2],d[3]];e.id=k;
  let held=false;
@@ -650,7 +695,7 @@ $('nudge').onclick=()=>{remember();buzz(10);const old={...P},n={...P};
  if(R()<.3)do n.b=pick(WN);while(n.b===n.a);
  P=clean(keepLocked(n,old));if(P.b!==old.b)recast();sync()};
 $('shuffle').onclick=()=>{const old={...P};remember();buzz([10,30,14]);const a=pick(WN);let b=pick(WN-1);if(b>=a)b++;
- const n={...base(),a,b,pal:pick(8),clear:.15+R()*.3,jelly:P.jelly,glide:P.glide,sides:3+pick(8),size:.75+R()*.5,ink:.3+R()*.4,soft:R()*.45,drift:R()*.3,zoom:.12+R()*.2};
+ const n={...base(),a,b,pal:pick(8),clear:.15+R()*.3,jelly:P.jelly,glide:P.glide,sides:3+pick(8),size:.75+R()*.5,gas:.3+R()*.4,stars:.3+R()*.5,sights:.7,ink:.3+R()*.4,soft:R()*.45,drift:R()*.3,zoom:.12+R()*.2};
  const FX={dream:[3,()=>{n.dream=.62+R()*.28;n.detail=.5+R()*.45;n.noise=.1+R()*.35;n.warp=R()*.35;n.soft=.4+R()*.4;n.ink=.15+R()*.2}],trace:[1.5,()=>{n.trace=1;n.lines=.15+R()*.35;n.thick=.15+R()*.3;n.soft=.8}],mirrors:[2,()=>{n.mirrors=3+pick(5)}],
   mosh:[1.2,()=>{n.mosh=.45+R()*.35;n.block=.3+R()*.6}],scatter:[1,()=>{n.scatter=.3+R()*.25;n.spread=.12+R()*.15;n.grain=.4+R()*.3}],flow:[1.5,()=>{n.flow=.55+R()*.4;n.dir=R()*360;n.curl=.3+R()*.5}],echo:[1.2,()=>{n.echo=.45+R()*.35}],blend:[2,()=>{n.mix=.3+R()*.3;n.mode=pick(6)}],none:[1,()=>{}]};
  const draw=not=>{const ks=Object.keys(FX).filter(k=>!not.includes(k));let t=R()*ks.reduce((q,k)=>q+FX[k][0],0);return ks.find(k=>(t-=FX[k][0])<=0)||ks[0]};
@@ -823,6 +868,18 @@ const makeVol=()=>{const N=64,lat=[4,8,16,32].map(n=>[0,1,2].map(()=>Float32Arra
    const A=L[a+p+x0]+(L[a+p+x1]-L[a+p+x0])*fx,B=L[a+q+x0]+(L[a+q+x1]-L[a+q+x0])*fx,C=L[b+p+x0]+(L[b+p+x1]-L[b+p+x0])*fx,D=L[b+q+x0]+(L[b+q+x1]-L[b+q+x0])*fx,E=A+(B-A)*fy,F=C+(D-C)*fy;t+=(E+(F-E)*fz)*amp[o]}out[k+c]=clamp((t-.5)*1.7+.5,0,1)*255}
  vol=gl.createTexture();gl.bindTexture(gl.TEXTURE_3D,vol);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,N,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,out);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT],[gl.TEXTURE_WRAP_R,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_3D,k,v)};
 const way3=z=>[Math.sin(z*.21)*1.1,Math.cos(z*.17)*.8,z],norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+// what you meet on the way: one sight every few seconds of travel, always off to one side of your path
+const nebSee={s:new Float32Array(8),k:new Float32Array(4),u:new Float32Array(12),d:[.5,.6,-.6],rush:0};
+const fr=x=>x-Math.floor(x),rn=(a,b)=>fr(Math.sin(a*127.1+b*311.7)*43758.5453);
+const nebScene=(ro,rt,up,f,dz,dt)=>{const cam=w=>{const d=[w[0]-ro[0],w[1]-ro[1],w[2]-ro[2]];return[d[0]*rt[0]+d[1]*rt[1]+d[2]*rt[2],d[0]*up[0]+d[1]*up[1]+d[2]*up[2],d[0]*f[0]+d[1]*f[1]+d[2]*f[2]]},o=nebSee;o.s.fill(0);o.u.fill(0);
+ let n=0;const k0=Math.floor((ro[2]-1)/8);for(let k=k0+2;k>=k0&&n<2;k--){if(rn(k,1)>.25+S.sights*.85||S.sights<.02)continue;const a=rn(k,2)*6.283,kind=((k%4)+4)%4,R=[.85,.5,.5,1.2][kind]*(.8+.5*rn(k,3)),off=.42+R+.35*rn(k,4),w=way3(k*8+5);w[0]+=Math.cos(a)*off;w[1]+=Math.sin(a)*off;
+   const c=cam(w);if(c[2]<.25||c[2]>15)continue;const q=c[2]*1.15,fade=clamp((15-c[2])/5,0,1)*clamp((c[2]-.25)/.7,0,1);o.s.set([c[0]/q,c[1]/q,R/q,fade],n*4);o.k.set([kind,rn(k,5)*6],n*2);n++}
+ let best=99;const cz=Math.floor(ro[2]/3.5),fl=x=>x; // same lights as the cloud uses
+ for(let i=0;i<3;i++){const k=cz+i+.5,h=gh(k,3),g=gh(k,9),w=way3(k*3.5+1.2);w[0]+=Math.cos(h*6.2831853)*(.9+1.2*g);w[1]+=Math.sin(h*6.2831853)*(.9+1.2*g);const c=cam(w),l=Math.hypot(...c);if(l<best&&c[2]>-2){best=l;const q=norm(c);o.d=norm([q[0],q[1],q[2]*.5-.75])}
+  if(c[2]>.3){const q=c[2]*1.15;o.u.set([c[0]/q,c[1]/q,clamp(1.5/c[2],0,1.5)*clamp((c[2]-.3)/.8,0,1)*(.5+.6*g)*(1+mod('thr')*.8+lev[0]*.5*(plain||!playing?0:S.power)*S.shape),fr(g*.9+h)],i*4)}}
+ o.rush+=(clamp((Math.abs(dz)/Math.max(dt,.004)-.55)*.05,0,.10)-o.rush)*.2};
+// the shader's own hash, so script and shader agree on where the lights are
+const gh=(x,y)=>{let a=fr(x*Math.fround(.1031)),b=fr(y*Math.fround(.1030));const d=a*(b+33.33)+b*(a+33.33);a+=d;b+=d;return fr((a+b)*a*7.13)};
 const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round((130+290*q_)/8)*8;if(!tex.n||tex.n.w!==size){drop(tex.n);drop(tex.m);tex.n=target(size,size,half);tex.m=target(size,size,half)}
  const on=touch[0]>-9,c=Math.cos(rot),s_=Math.sin(rot),tp=on?[(touch[0]*c-touch[1]*s_)/S.size,(touch[0]*s_+touch[1]*c)/S.size]:[0,0];
  // you drift toward wherever your finger is
@@ -834,7 +891,7 @@ const nebula=(dt,dz,dr,pal)=>{if(!vol)makeVol();const size=Math.round((130+290*q
  const u=use('neb',tex.m),F1=(k,v)=>gl.uniform1f(u[k],v);bind(0,tex.n.t,u.uOld);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_3D,vol);gl.uniform1i(u.uVol,1);gl.uniform2f(u.uRes,size,size);
  F1('T',T);F1('uJit',(nebN++*.61803)%1);F1('uKeep',clamp(Math.pow(.80,dt*60),.45,.82));F1('uGlow',plain||!playing?0:Math.min(1.4,Math.max(lev[0],lev[4])*S.power*Math.max(S.shape,S.beat,S.thr,S.punch,S.hue)));F1('uDz',clamp(dz*1.0,-.12,.12));F1('uDr',dr);F1('uPh',phase);gl.uniform1i(u.uSteps,Math.round(18+22*q_));
  gl.uniform3f(u.uRo,...ro);gl.uniformMatrix3fv(u.uCam,false,[...rt,...up,...f]);gl.uniform3fv(u.uPal,pal.slice(0,18));gl.uniform3fv(u.uInkC,pal.slice(18,21));gl.uniform3fv(u.uHi,pal.slice(21,24));
- const wk=new Float32Array(32);wake.forEach((w,i)=>wk.set(w,i*4));gl.uniform4fv(u.uWake,wk);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);F1('uFine',clamp((size-150)/230,0,1));gl.uniform1i(u.uWn,wake.length);gl.uniform1i(u.uBn,booms.length);gl.uniform1fv(u.uSpec,spec);
+ const wk=new Float32Array(32);wake.forEach((w,i)=>wk.set(w,i*4));gl.uniform4fv(u.uWake,wk);const bo=new Float32Array(12);booms.forEach((w,i)=>bo.set(w,i*4));gl.uniform4fv(u.uBoom,bo);F1('uFine',clamp((size-150)/230,0,1));F1('uGas',(S.gas-.5)*.16);nebScene(ro,rt,up,f,dz,dt);gl.uniform1i(u.uWn,wake.length);gl.uniform1i(u.uBn,booms.length);gl.uniform1fv(u.uSpec,spec);
 
  // draw only the part of the cloud that can reach the screen
  {const m=Math.min(innerWidth,innerHeight),hx=innerWidth/2/m,hy=innerHeight/2/m,k=1/(S.size*.94),pad=.10+S.warp*.3,cs=[];let x0=9,x1=-9,y0=9,y1=-9;for(const x of[-hx-off[0],hx-off[0]])for(const y of[-hy-off[1],hy-off[1]]){const X=(x*c-y*s_)*k,Y=(x*s_+y*c)*k;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
@@ -865,7 +922,7 @@ const frame=(dt,now)=>{kz0=kz||kr;
  if(pts.size||kz0)dirty=Math.max(dirty,.35);if(playing)dirty=0;else{dirty=Math.max(0,dirty-dt);if(!dirty&&drawn===W+'x'+H){show();return}}drawn=W+'x'+H;
  const nebOn=plain?pw===6:RA===6||RB===6&&mix>.004;nebLive=nebOn;if(nebOn){nebMv[0]+=dz;nebMv[1]+=dr;nebT+=dt;const skip=q_<.22?2:q_<.5?1:0;if(nebSkip>=skip||!tex.n){nebula(nebT,nebMv[0],nebMv[1],now_.pal);nebMv=[0,0];nebT=0;nebSkip=0}else nebSkip++}
  const u=use('world',tex.b),f=(k,v)=>gl.uniform1f(u[k],v);
- bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed*gated:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);bind(2,(nebOn&&tex.n||tex.d).t,u.uNeb);gl.uniform2f(u.uNmv,nebMv[0],nebMv[1]);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
+ bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed*gated:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',clamp(dt*60,.3,2.2));bind(1,tex.d.t,u.uDisp);bind(2,(nebOn&&tex.n||tex.d).t,u.uNeb);gl.uniform2f(u.uNmv,nebMv[0],nebMv[1]);if(nebOn){gl.uniform4fv(u.uSight,nebSee.s);gl.uniform2fv(u.uKind,nebSee.k);gl.uniform4fv(u.uSun,nebSee.u);gl.uniform3fv(u.uSunDir,[nebSee.d[0],nebSee.d[1],nebSee.d[2]]);f('uStars',S.stars);f('uRush',nebSee.rush)}gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
  f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',plain||S.mir<.02?S.mirrors:mirStep());f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5);f('uClear',S.clear);f('uJel',plain?2:half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*(.10+.38*S.clear),0,.42));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
  f('uDz',clamp(dz*.55+(playing?Math.sign(S.zoom||1)*.0025:0),-.2,.2));f('uDr',dr);f('uHue',S.drift*dt*1.6);f('uEcho',S.echo<.005?0:Math.pow(.25+.75*S.echo,dt*60*.5)*Math.min(1,S.echo*4));
  gl.uniform1i(u.A,plain?pw:RA);gl.uniform1i(u.B,RB);gl.uniform1i(u.uMode,P.mode);
@@ -1041,7 +1098,7 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 
 if(build()){if(calm)for(let i=0;i<30;i++)frame(.03,0);requestAnimationFrame(loop);setTimeout(()=>$('hint').classList.add('off'),9000)}else $('fail').hidden=false;
 let was='';try{was=sessionStorage.getItem('melt.role')}catch{}if(location.hash==='#screen')was='screen';const inv=/^#join-([A-Z0-9]{6})$/i.exec(location.hash);if(away&&inv)was='';if(was==='screen'||(was==='remote'&&!away))setRole(was);if(away){let c=inv?.[1];try{c=c||(was==='remote'&&sessionStorage.getItem('melt.join'))}catch{}if(c)join(c)}
-window.melt={q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
+window.melt={z:v=>{Z=v},q:v=>{perf=v<0?0:perf;q_=v;scale=Math.round((.42+.58*v)*12)/12},raw:(d,t)=>frame(d,t),show:()=>show(),tick:n=>frame(.033,n),sound:(lv,sp)=>{far=lv&&{lv,sp}},set:s=>{P=clean(s);recast();Object.assign(S,P);now_.pal=[...PF[P.pal]];sync()},LOOKS,fill,step:n=>{for(let i=0;i<n;i++)frame(.033,melt.t=(melt.t||performance.now()+1e3)+33)}};
 }
 </script>
 </body>
