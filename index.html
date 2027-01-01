@@ -330,7 +330,7 @@ vec2 eddy(vec2 p){float e=.04,c=psi(p);return vec2(psi(p+vec2(0,e))-c,c-psi(p+ve
 float lum(vec3 c){return dot(c,vec3(.3,.55,.15));}
 void main(){
  float m0=min(uRes.x,uRes.y);vec2 uv=gl_FragCoord.xy/uRes,P=(gl_FragCoord.xy-.5*uRes)/m0-uOff;
- vec2 D=texture(uDisp,uv).xy*(1.-.85*uJel),p=P-D;
+ vec2 D=texture(uDisp,uv).xy*(1.-.5*uJel),p=P-D;
  p*=rot(uRot);
  if(uMir>1.5){float s=TAU/(uMir*2.),a=atan(p.y,p.x);a=abs(mod(a+s,2.*s)-s);p=length(p)*vec2(cos(a),sin(a));p*=rot(T*.07);}
  vec3 wide=vec3(.5);if(uDream>.01){wide=textureLod(uPrev,uv,5.5).rgb;p+=uDream*.42*(vec2(wide.r-wide.b,lum(wide)-.45));}
@@ -397,12 +397,18 @@ void main(){
   float guide=(mix(.5,.045,pow(uDream,.5))+.30*uClear*uClear)*(1.25-.8*patch_*min(1.,uNoise+.3));
   k=max(k,1.-clamp(guide*uStep,0.,1.));
  }else old=hue(textureLod(uPrev,pv,0.).rgb,uHue);
- // datamosh: blocks lose their refresh and keep sliding along stale motion
- if(uMosh>.005){vec2 px=vec2(m0)/uRes;float bq=exp2(floor(mix(6.,2.6,uBlock))),bs=h1(floor((P+4.)*4.))>.6?bq*.5:bq;vec2 bc=(floor((P+4.)*bs)+.5)/bs-4.;vec2 bu=((bc+uOff)*m0)/uRes+.5;
-  float held=step(h1(floor((P+4.)*bs)+floor(T*.9+h1(floor(bc*bs))*3.)),uMosh*1.05)*smoothstep(.62-.6*uMosh,.7-.5*uMosh,ns(bc*2.4+T*.13)+.15);
-  vec3 bm=textureLod(uPrev,bu,5.).rgb;vec2 mv=vec2(bm.r-bm.b,bm.g-.42)*.02+vec2(.004*sin(T*.6+bc.y*4.),-.006)+texture(uDisp,bu).xy*.05;
-  vec2 mu=uv-mv*px*uStep*uSlide*2.4;vec3 mc=textureLod(uPrev,mu,0.).rgb;
-  float hk=held*(1.-.012*uStep);old=mix(old,mc,held);k=max(k,hk);in_=1.;}
+ // datamosh: blocks lose their refresh and are carried off by the motion, then dissolve and start again
+ if(uMosh>.005){vec2 px=vec2(m0)/uRes,gd=P+4.+vec2(.11*sin(T*.21)+T*.021,.13*cos(T*.17)-T*.033);float bq=exp2(floor(mix(6.,2.6,uBlock))),bs=h1(floor(gd*4.))>.6?bq*.5:bq;
+  vec2 id=floor(gd*bs),bc=(id+.5)/bs-(gd-P),bu=((bc+uOff)*m0)/uRes+.5;
+  float clk=T*.42+h1(id+3.)*7.,life=fract(clk),keep=uMosh*(.55+.6*h1(id+floor(clk)*1.7));
+  float zone=smoothstep(.66-.55*uMosh,.82-.5*uMosh,ns(P*2.1+vec2(T*.19,-T*.15))+.2);
+  float held=zone*(1.-smoothstep(keep*.72,keep,life));
+  vec3 bm=textureLod(uPrev,clamp(bu,.02,.98),5.).rgb;float an=6.28*ns(bc*1.7+T*.11)+3.*(lum(bm)-.4);
+  // zoom, spin and current at this block, exaggerated, plus a push of its own
+  vec2 mv=bc*uDz*1.6+vec2(-bc.y,bc.x)*uDr*1.6+uFlow*1.5+eddy(bc)*(.0022+length(uFlow)*.6)+vec2(cos(an),sin(an))*.0035+texture(uDisp,clamp(bu,0.,1.)).xy*.05;
+  vec2 mu=1.-abs(1.-abs(uv-mv*px*uStep*uSlide*2.2));vec3 mc=textureLod(uPrev,mu,0.).rgb;
+  mc=hue(mc,uHue*2.);k=max(k,uMosh*.72*(1.-held));
+  old=mix(mix(old,textureLod(uPrev,pv,0.).rgb,.5),mc,held);k=mix(k,1.-.006*uStep,held);in_=1.;}
  k=max(k,min(.965-.16*uClear,fl*190.));k*=1.-uLive;k=max(k,uHold);k*=in_;
  o=vec4(clamp(mix(col,old,k),0.,1.),1);
 }
@@ -464,7 +470,7 @@ const PALS=[
  ['Two inks','#ff4d2e','#fff0d2','#ff4d2e','#1243c4','#fff0d2','#1243c4','#0b1440','#fffaf0']];
 const DEF={dream:['Feeds itself',0,1,.001,0],detail:['Hallucinate',0,1,.001,.5],noise:['Half-formed',0,1,.001,.3],become:['Rate of change',0,1,.001,0],mosh:['Datamosh',0,1,.001,0],block:['Block size',0,1,.001,.5],slide:['Slide',0,1,.001,.5],
  scatter:['Scatter',0,1,.001,0],spread:['Throw',0,1,.001,.5],grain:['Speck size',0,1,.001,.25],
- trace:['Map trace',0,1,.001,0],lines:['Line count',0,1,.001,.3],thick:['Thickness',0,1,.001,.25],clear:['Clarity',0,1,.001,.6],flow:['Flow',0,1,.001,0],dir:['Direction',0,360,.5,200],curl:['Swirl',0,1,.001,.6],glide:['Glide',0,1,.001,.35],
+ trace:['Map trace',0,1,.001,0],lines:['Line count',0,1,.001,.3],thick:['Thickness',0,1,.001,.25],clear:['Clarity',0,1,.001,.25],flow:['Flow',0,1,.001,0],dir:['Direction',0,360,.5,200],curl:['Swirl',0,1,.001,.6],glide:['Glide',0,1,.001,.35],
  jelly:['Jelly',0,1,.001,.6],speed:['Speed',0,2,.001,.8],zoom:['Zoom',-1,1,.001,.35],spin:['Spin',-1,1,.001,.08],warp:['Wobble',0,1,.001,.1],wander:['Wander',0,1,.001,.1],
  mirrors:['Mirrors',1,12,1,1],sides:['Sides',3,12,1,7],size:['Size',.4,2.2,.001,1],mix:['Mix',0,1,.001,0],echo:['Echo',0,1,.001,0],
  drift:['Colour drift',0,1,.001,.12],stripes:['Stripes',1,5,1,1],soft:['Airbrush',0,1,.001,.15],ink:['Ink lines',0,1,.001,.6],tape:['Broken tape',0,1,.001,0],power:['Overall power',0,2,.001,1],sens:['Sensitivity',0,1,.001,.55],smooth:['Snappy / smooth',0,1,.001,.25],
@@ -474,11 +480,11 @@ const MODS=['punch', 'shape', 'speedA', 'beat', 'spinA', 'swap', 'rip', 'thr', '
 const AUD=['buzz','power','sens','smooth',...MODS.flatMap(k=>[k,'s_'+k])],keepSound=(n,o)=>{for(const k of AUD)n[k]=o[k];return n};
 const L=(name,a,b,mode,pal,o)=>({name,a,b,mode,pal,...o});
 const LOOKS=[
- L('Fever dream',2,4,5,0,{g:2,dream:.55,detail:.55,noise:.2,become:.2,zoom:.3,soft:.6,ink:.25}),
+ L('Fever dream',2,4,5,0,{g:2,dream:.74,detail:.7,noise:.42,become:.45,mix:.3,echo:.2,flow:.4,dir:200,curl:.6,zoom:.3,spin:.06,soft:.7,ink:.18,warp:.35,wander:.3,clear:.1}),
  // one effect at a time
  L('Clean tunnel',0,2,0,1,{g:0,zoom:.4,ink:.6,clear:1}),
- L('Dream',2,2,0,0,{g:0,dream:.75,detail:.7,noise:.15,zoom:.22,soft:.5,ink:.25,clear:.35}),
- L('Datamosh',1,1,0,1,{g:0,mosh:.7,block:.6,zoom:.35,ink:.5}),
+ L('Dream',2,2,0,0,{g:0,dream:.82,detail:.8,noise:.4,zoom:.25,soft:.6,ink:.2,warp:.25,clear:.05}),
+ L('Datamosh',1,1,0,1,{g:0,mosh:.75,block:.5,slide:.6,zoom:.4,drift:.2,ink:.4}),
  L('Scatter',2,2,0,1,{g:0,scatter:.45,spread:.22,grain:.55,zoom:.15,ink:.5}),
  L('Contour map',4,4,0,5,{g:0,trace:1,lines:.35,zoom:.25,soft:1,ink:0}),
  L('Mirror hall',3,3,0,4,{g:0,mirrors:5,zoom:.25,spin:.1,ink:.6,clear:1}),
@@ -486,23 +492,23 @@ const LOOKS=[
  L('Echoes',0,0,0,2,{g:0,echo:.75,spin:.3,zoom:.45,ink:.5,sides:5}),
  // two that work together
  L('Mapped eyes',2,2,0,0,{g:1,trace:.95,lines:.25,dream:.45,detail:.4,zoom:.25,soft:.7,ink:0}),
- L('Moshed hills',1,1,0,4,{g:1,mosh:.6,tape:.45,zoom:.3,ink:.4}),
- L('Dream mirrors',4,4,0,1,{g:1,dream:.55,detail:.6,mirrors:4,zoom:.3,soft:.5,ink:.25}),
+ L('Moshed hills',1,1,0,4,{g:1,mosh:.65,slide:.7,tape:.4,flow:.3,zoom:.3,ink:.4}),
+ L('Dream mirrors',4,4,0,1,{g:1,dream:.72,detail:.75,noise:.25,clear:.15,mirrors:4,zoom:.3,soft:.5,ink:.25}),
  L('Mirrored river',5,5,0,3,{g:1,flow:.7,curl:.6,mirrors:3,soft:.4,ink:.3}),
  L('Dripping eyes',2,3,1,1,{g:1,mix:.45,zoom:.25,ink:.6,clear:1}),
  L('Dusty spiral',0,0,0,3,{g:1,scatter:.3,spread:.2,grain:.5,dream:.35,spin:.35,zoom:.35,sides:6}),
  L('Scaly peep show',3,2,3,2,{g:1,mix:.4,stripes:1,zoom:.25,ink:.6,clear:1}),
  // everything melts
- L('Eternal spiral',0,2,5,2,{g:2,dream:.7,detail:.7,noise:.25,become:.3,echo:.2,zoom:.55,spin:.3,soft:.6,ink:.2,clear:.3}),
- L('Growing things',3,5,5,2,{g:2,dream:.85,detail:.95,noise:.2,become:.25,zoom:.18,spin:-.1,soft:.5,ink:.2,clear:.15}),
+ L('Eternal spiral',0,2,5,2,{g:2,dream:.8,detail:.8,noise:.35,become:.4,mix:.3,echo:.3,zoom:.55,spin:.3,warp:.3,soft:.6,ink:.15,clear:.1}),
+ L('Growing things',3,5,5,2,{g:2,dream:.9,detail:.95,noise:.3,become:.3,mix:.4,warp:.35,zoom:.18,spin:-.1,soft:.5,ink:.2,clear:.15}),
  L('Endless river',5,1,5,0,{g:2,flow:.95,dir:205,curl:.75,dream:.6,detail:.7,become:.4,zoom:.2,soft:.6,ink:.15,clear:.15}),
- L('Lost keyframe',1,2,5,1,{g:2,mosh:.75,dream:.35,become:.5,zoom:.35,soft:.35,ink:.25,tape:.15,clear:.3})];
+ L('Lost keyframe',1,2,5,1,{g:2,mosh:.75,dream:.35,become:.5,zoom:.35,soft:.35,ink:.25,tape:.15,flow:.35,curl:.6,drift:.2,clear:.1})];
 const base=()=>Object.fromEntries(Object.entries(DEF).map(([k,d])=>[k,d[4]]));
 const fill=l=>({...base(),a:l.a,b:l.b,mode:l.mode,pal:l.pal,...Object.fromEntries(Object.keys(DEF).filter(k=>k in l).map(k=>[k,l[k]]))});
 const clean=s=>{const r=fill(LOOKS[0]);for(const k in DEF){const v=Number(s?.[k]);if(s?.[k]!=null&&isFinite(v)){const d=DEF[k];r[k]=clamp(d[3]===1?Math.round(v):v,d[1],d[2]);}}
  for(const[k,n]of[['a',6],['b',6],['mode',6],['pal',8]]){const v=Math.round(Number(s?.[k]));if(s?.[k]!=null&&v>=0&&v<n)r[k]=v;}return r;};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let P=clean(load('melt.look2',null)||fill(LOOKS[0])),mine=load('melt.mine',[]);
+let P=clean(load('melt.look3',null)||fill(LOOKS[0])),mine=load('melt.mine',[]);
 const newId=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 mine=(Array.isArray(mine)?mine:[]).filter(l=>l&&typeof l==='object').map((l,i)=>l.look?l:{id:newId()+i,n:'Mine '+(i+1),o:i,look:l});
 const past=[];let RA=P.a,RB=P.b,mx=P.mix;let hold=0,casts=0,role='solo',tell=()=>{};const recast=()=>{casts++;RA=P.a;RB=P.b;mx=P.mix;hold=1};let playing=!calm,bpm=112,beat0=performance.now();
@@ -543,7 +549,7 @@ const drawList=()=>{const box=$('mylist');box.textContent='';if(!mine.length)box
 $('manage').onclick=()=>{const o=$('mylist').hidden;$('mylist').hidden=!o;$('manage').setAttribute('aria-expanded',o);$('manage').textContent=o?'Done':'Edit my looks';if(o)drawList()};
 const sync=()=>{for(const k in DEF){const e=$(k),d=DEF[k];e.value=P[k];e.style.setProperty('--v',(P[k]-d[1])/(d[2]-d[1])*100+'%')}
  document.querySelectorAll('[data-pick]').forEach(e=>[...e.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P[e.dataset.pick])));
- [...$('pals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P.pal));$('undo').disabled=!past.length;if(role!=='screen')store('melt.look2',P);tell()};
+ [...$('pals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===P.pal));$('undo').disabled=!past.length;if(role!=='screen')store('melt.look3',P);tell()};
 const remember=()=>{past.push({...P});if(past.length>40)past.shift()};
 for(const k in DEF){const e=$(k),d=DEF[k];[e.min,e.max,e.step]=[d[1],d[2],d[3]];e.id=k;
  let held=false;
@@ -561,8 +567,8 @@ $('nudge').onclick=()=>{remember();buzz(10);const old={...P},n={...P};
  if(R()<.3)do n.b=pick(6);while(n.b===n.a);
  P=clean(keepLocked(n,old));if(P.b!==old.b)recast();sync()};
 $('shuffle').onclick=()=>{const old={...P};remember();buzz([10,30,14]);const a=pick(6);let b=pick(5);if(b>=a)b++;
- const n={...base(),a,b,pal:pick(8),clear:P.clear,jelly:P.jelly,glide:P.glide,sides:3+pick(8),size:.75+R()*.5,ink:.3+R()*.4,soft:R()*.45,drift:R()*.3,zoom:.12+R()*.2};
- const FX={dream:[3,()=>{n.dream=.45+R()*.35;n.detail=.4+R()*.5;n.noise=R()*.25;n.soft=.4+R()*.4;n.ink=.15+R()*.2}],trace:[1.5,()=>{n.trace=1;n.lines=.15+R()*.35;n.thick=.15+R()*.3;n.soft=.8}],mirrors:[2,()=>{n.mirrors=3+pick(5)}],
+ const n={...base(),a,b,pal:pick(8),clear:.15+R()*.3,jelly:P.jelly,glide:P.glide,sides:3+pick(8),size:.75+R()*.5,ink:.3+R()*.4,soft:R()*.45,drift:R()*.3,zoom:.12+R()*.2};
+ const FX={dream:[3,()=>{n.dream=.62+R()*.28;n.detail=.5+R()*.45;n.noise=.1+R()*.35;n.warp=R()*.35;n.soft=.4+R()*.4;n.ink=.15+R()*.2}],trace:[1.5,()=>{n.trace=1;n.lines=.15+R()*.35;n.thick=.15+R()*.3;n.soft=.8}],mirrors:[2,()=>{n.mirrors=3+pick(5)}],
   mosh:[1.2,()=>{n.mosh=.45+R()*.35;n.block=.3+R()*.6}],scatter:[1,()=>{n.scatter=.3+R()*.25;n.spread=.12+R()*.15;n.grain=.4+R()*.3}],flow:[1.5,()=>{n.flow=.55+R()*.4;n.dir=R()*360;n.curl=.3+R()*.5}],echo:[1.2,()=>{n.echo=.45+R()*.35}],blend:[2,()=>{n.mix=.3+R()*.3;n.mode=pick(6)}],none:[1,()=>{}]};
  const draw=not=>{const ks=Object.keys(FX).filter(k=>!not.includes(k));let t=R()*ks.reduce((q,k)=>q+FX[k][0],0);return ks.find(k=>(t-=FX[k][0])<=0)||ks[0]};
  // pairs that fight each other are left out
@@ -721,7 +727,7 @@ const frame=(dt,now)=>{
  if(half){const u=use('push',tex.e);bind(0,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,tex.e.w,tex.e.h);gl.uniform2f(u.uAt,...at);gl.uniform2f(u.uForce,...force);gl.uniform1f(u.uDecay,Math.exp(-dt*(.75+2.2*S.jelly)));gl.uniform1f(u.uJelly,S.jelly);gl.uniform1f(u.uDt,Math.min(dt,.034));{const k=new Float32Array(12);if(plain||!playing)pokes.length=0;pokes.splice(0,4).forEach((p,i)=>k.set(p,i*3));gl.uniform3fv(u.uPoke,k)}tri();[tex.d,tex.e]=[tex.e,tex.d]}force=[0,0];
  const u=use('world',tex.b),f=(k,v)=>gl.uniform1f(u[k],v);
  bind(0,tex.a.t,u.uPrev);{const A=(S.dir+w*50*Math.sin(T*.07))*.0174533,F=Math.pow(S.flow+mod('flowA')*.75,2)*.0105*(playing?S.speed:0)*clamp(dt*60,.3,2.2);gl.uniform2f(u.uFlow,Math.cos(A)*F,Math.sin(A)*F);f('uCurl',clamp(S.curl+mod('flowA')*.5,0,1))}const mo=clamp(S.mosh+mod('glitch')*.95,0,1);f('uMosh',mo);f('uBlock',S.block);f('uSlide',S.slide);f('uGrain',S.grain);f('uSpread',S.scatter>.02?S.spread:Math.min(S.spread,.3));f('uHold',playing&&hold>0?Math.pow(.97-.35*(1-hold),dt*60):0);f('uScat',clamp(S.scatter+hi*.6,0,1));if(S.dream>.01||mo>.005)gl.generateMipmap(gl.TEXTURE_2D);f('uDream',S.dream);f('uDetail',clamp(S.detail+mod('det')*.9,0,1.5));f('uNoise',S.noise);f('uStep',playing?clamp(dt*60,.3,2.2):.0);bind(1,tex.d.t,u.uDisp);gl.uniform2f(u.uRes,W,H);gl.uniform2f(u.uOff,off[0],off[1]);gl.uniform2f(u.uTouch,...touch);
- f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',S.mirrors);f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5);f('uClear',S.clear);f('uJel',half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*.55+Math.max(0,mod('mids'))*.15,0,.62));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
+ f('T',T);f('Z',Z);f('uRot',rot%6.2831853);f('uMix',mix);f('uWarp',warp);f('uSize',S.size);f('uSides',S.sides);f('uMir',S.mirrors);f('uStripes',S.stripes);f('uSoft',S.soft);f('uInk',S.ink+mod('line')*1.3);f('uPulse',mod('thr')*.5);f('uClear',S.clear);f('uJel',half?S.jelly:0);f('uShape',Math.min(1.3,S.shape*S.power*(plain||!playing?0:1)));f('uLv',live);f('uLive',clamp(live*(.10+.38*S.clear),0,.42));gl.uniform1fv(u.uSpec,spec);f('uPhase',phase);
  f('uDz',clamp(dz*.55+Math.sign(S.zoom||1)*.0025,-.2,.2));f('uDr',dr);f('uHue',S.drift*dt*1.6);f('uEcho',S.echo<.005?0:Math.pow(.25+.75*S.echo,dt*60*.5)*Math.min(1,S.echo*4));
  gl.uniform1i(u.A,plain?pw:RA);gl.uniform1i(u.B,RB);gl.uniform1i(u.uMode,P.mode);
  gl.uniform3fv(u.uPal,now_.pal.slice(0,18));gl.uniform3fv(u.uInkC,now_.pal.slice(18,21));gl.uniform3fv(u.uHi,now_.pal.slice(21,24));
