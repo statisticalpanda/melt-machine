@@ -216,7 +216,7 @@ body.idle{cursor:none}
 #typed{flex:1;height:50px;width:100%;border:2px solid var(--ink);border-radius:14px;background:var(--pale);padding:0 14px;font-size:22px;letter-spacing:.14em;text-transform:uppercase;-webkit-user-select:text;user-select:text}
 body.away #pickset,body.away #guide,body.away #box details{display:none}body:not(.away) #pairset{display:none}
 </style>
-<div id="pairing" role="status" hidden><canvas id="qr" width="45" height="45" aria-label="Code to scan with your phone"></canvas><div><h2>Scan to control</h2><p>Or open <span id="pairurl"></span> on your phone, tap TV and enter</p><strong id="paircode"></strong></div></div>
+<div id="pairing" role="status" hidden><canvas id="qr" width="45" height="45" aria-label="Code to scan with your phone"></canvas><div><h2>Scan to control</h2><p>Or open <span id="pairurl"></span> on your phone, tap TV and enter</p><strong id="paircode"></strong><p id="pairstat">Getting ready…</p></div></div>
 <div id="pad" hidden><b>Your touchpad</b><p id="padnote">Drag to smear the TV. Pinch to zoom, twist to turn.</p><i id="dot"></i></div>
 <style>
 #hud{position:fixed;top:12px;left:0;right:0;text-align:center;color:var(--pale);z-index:1;pointer-events:none;text-shadow:0 1px 0 var(--ink),0 0 10px var(--ink)}#score{display:block;font:400 52px/1 Shrikhand,Rubik,serif;color:var(--sun)}#streak{display:block;min-height:22px;font-weight:700;font-size:16px}
@@ -1981,7 +1981,7 @@ let had=-1;
 const status=()=>{const scr=others('screen'),sc=scr.length,re=others('remote').length;farFps=Number.isFinite(scr[0]?.presence.fps)?scr[0].presence.fps:null;if(role==='remote'){const d=scr[0]?.presence.d3,v=d===1||d===0?!!d:null;if(v!==live3){live3=v;markHand()}}{const k=role==='remote'&&scr[0]?.presence.gm|0;farKind=k;$('farplay').hidden=!GAMES[k];if(GAMES[k]){note('farname',`Playing on the TV: ${GAMES[k].n}`)}}farStepNo=Number.isFinite(scr[0]?.presence.st)?scr[0].presence.st:-1;if(role==='remote'){showFps();handTell()}
  note('roomnote',sc&&!roomDead||sc?'Your screen is ready and waiting.':re?'Your remote is ready and waiting.':away?(role==='remote'?'Looking for the TV…':'Not connected to a TV yet.'):roomDead?'This device isn’t connected. Both need to be signed in to the same Claude account.':!farLink?'Connecting…':sc?'Your screen is ready and waiting.':re?'Your remote is ready and waiting.':'Connected. Waiting for your other device.');
  $('roomnote').classList.toggle('ok',!!(sc||re));$('roomnote').hidden=path==='mirror';
- if(role==='remote'){note('padnote',sc?GAMES[scr[0]?.presence.gm|0]?.how||'Drag to smear the TV. Pinch to zoom, twist to turn.':away?(lost?'Still looking. Check the TV shows the same code, and that both are online. If not, reload the TV page.':'Looking for the TV… Keep its code page open.'):roomDead?'Not connected. Check you’re signed in to Claude on both.':'Waiting for the screen. On the TV, open this page and choose “This is the screen”.')}
+ if(role==='remote'){note('padnote',sc?GAMES[scr[0]?.presence.gm|0]?.how||'Drag to smear the TV. Pinch to zoom, twist to turn.':away?(lost?'Still looking. Check the TV shows the same code, and that both are online. If not, reload the TV page. ('+pairInfo.replace('  ',', ')+')':'Looking for the TV… Keep its code page open.'):roomDead?'Not connected. Check you’re signed in to Claude on both.':'Waiting for the screen. On the TV, open this page and choose “This is the screen”.')}
  if(role==='screen'&&away)$('pairing').hidden=!!re;if(role==='screen'&&had!==re){if(away)toast(re?'Remote connected':'',0,0,4000);else toast(re?'Remote connected':roomDead?'Not connected. Sign in to Claude on this screen with the same account as your phone.':'Ready. Open Melt machine on your phone and choose the remote.',0,0,re?4000:0)}
  if(role==='solo'){if(sc&&had!==sc)toast('Your TV screen is ready','Use as remote',()=>setRole('remote'),12000);else if(!sc)toast('')}
  had=role==='screen'?re:sc};
@@ -2022,7 +2022,7 @@ if(!away)(async()=>{const r=await window.claude.use('room');if(r)addLink(r,true)
 
 // ---- versions: release.py rewrites the two lines between these marks
 /*VERS*/
-const BUILD=[29,'TV pairing that gets through','Jan 1, 2:49 PM'],VERS=[[28,'Neon objects, tilt and smoother touch','Jan 1, 1:37 PM'],[27,'Bow, Momentum and a deeper slice','Jan 1, 1:08 PM'],[26,'Sharp slice and a real comet','Jan 1, 12:48 PM'],[25,'Slicing through real fog','Jan 1, 12:11 PM'],[24,'Games, and a simpler layout','Jan 1, 11:54 AM'],[23,'Light catcher game','Jan 1, 11:39 AM'],[22,'New worlds and the finishing chain','Jan 1, 11:32 AM'],[21,'Finger tools for every world','Jan 1, 11:15 AM'],[20,'Camera, photos and video','Jan 1, 10:18 AM'],[19,'Autopilot, routines and 3D cloud shapes','Jan 1, 10:08 AM'],[18,'Versions menu and look links','Jan 1, 9:34 AM'],[17,'Launch shots through 3D','Jan 1, 9:28 AM']];
+const BUILD=[30,'TV pairing with a backup route','Jan 1, 2:54 PM'],VERS=[[29,'TV pairing that gets through','Jan 1, 2:49 PM'],[28,'Neon objects, tilt and smoother touch','Jan 1, 1:37 PM'],[27,'Bow, Momentum and a deeper slice','Jan 1, 1:08 PM'],[26,'Sharp slice and a real comet','Jan 1, 12:48 PM'],[25,'Slicing through real fog','Jan 1, 12:11 PM'],[24,'Games, and a simpler layout','Jan 1, 11:54 AM'],[23,'Light catcher game','Jan 1, 11:39 AM'],[22,'New worlds and the finishing chain','Jan 1, 11:32 AM'],[21,'Finger tools for every world','Jan 1, 11:15 AM'],[20,'Camera, photos and video','Jan 1, 10:18 AM'],[19,'Autopilot, routines and 3D cloud shapes','Jan 1, 10:08 AM'],[18,'Versions menu and look links','Jan 1, 9:34 AM']];
 /*END*/
 const WEB='https://statisticalpanda.github.io/melt-machine/',root=away?location.pathname.replace(/index\.html$/,'').replace(/v\/\d+\/$/,''):WEB;
 const openVers=()=>{const ul=$('verlist');ul.textContent='';[BUILD,...VERS].forEach(([n,name,when],i)=>{const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');b.textContent=name;t.textContent=`Version ${n}, ${when}`;d.append(b,t);
@@ -2072,31 +2072,31 @@ const pair=async(code,host)=>{const me=++pairing;pairLink?.close?.();
   let on=false;es.onopen=()=>{if(!on){on=true;live(l)}l.ask()};es.onmessage=e=>{try{l.recv(JSON.parse(e.data))}catch{}};const close=l.close;l.close=()=>{es.close();close();const i=links.indexOf(l);if(i>=0)links.splice(i,1)};return}
  /* Two routes at once: a direct link between the devices, and an encrypted relay over the internet for when a router, TV or mobile
     network won't allow one. They feed one link, so the rest of the page can't tell which is carrying it. */
- const cs=new Set(),near=new Map();let up=false,net=null,netOk=false,seen_=0,unknown=false,P2=null;const ready=()=>{if(!up&&me===pairing){up=true;live(l)}};
+ const cs=new Set(),near=new Map();let up=false,net=null,netOk=false,seen_=0,unknown=false,P2=null,dOk=false;const tellPair=()=>{pairInfo=`Direct ${dOk?'✓':'✗'}  Relay ${netOk?'✓':'✗'}`;if(host)note('pairstat',(dOk||netOk?'Ready. ':'Connecting… ')+pairInfo)};tellPair();const ready=()=>{if(!up&&me===pairing){up=true;live(l)}};
  const l=makeLink('p-',d=>{cs.forEach(c=>c.open&&!(d.cam&&c.dataChannel?.bufferedAmount>6e4)&&c.send(d));if(!('cam'in d))net?.send(d)}),direct=()=>{const q=[...l.peers()];return q.length>0&&q.every(p=>near.get(p.presence.uid)>0)};
  l.direct=direct;
  const only=/[?&]route=(direct|relay)/.exec(location.search)?.[1];
- if(only!=='direct')netLink(code,d=>{if(me!==pairing)return;if(typeof d.u==='string'&&d.u!==uid){seen_=1;if(d.bye&&near.get(d.u)>0)return}l.recv(d)},()=>{if(me!==pairing)return;netOk=true;ready();l.ask()},direct,u=>{if(!(near.get(u)>0))l.recv({u,bye:1})}).then(n=>{if(me!==pairing)n.close();else{net=n;if(netOk)l.ask()}}).catch(()=>{});
+ if(only!=='direct')netLink(code,d=>{if(me!==pairing)return;if(typeof d.u==='string'&&d.u!==uid){seen_=1;if(d.bye&&near.get(d.u)>0)return}l.recv(d)},()=>{if(me!==pairing)return;netOk=true;tellPair();ready();l.ask()},direct,u=>{if(!(near.get(u)>0))l.recv({u,bye:1})}).then(n=>{if(me!==pairing)n.close();else{net=n;if(netOk)l.ask()}}).catch(()=>{});
  const id='melt-machine-'+code.toLowerCase();
  const take=c=>{let who;c.on('open',()=>{cs.add(c);seen_=1;ready();l.ask()});c.on('data',d=>{if(d&&typeof d.u==='string'&&!who){who=d.u;near.set(who,(near.get(who)||0)+1)}l.recv(d)});
   c.on('close',()=>{const was=cs.delete(c);if(who){const n=near.get(who)-1;near.set(who,n);if(n<1&&!netOk)l.recv({u:who,bye:1});else l.ask()}if(!host&&me===pairing)setTimeout(()=>me===pairing&&take(P2.connect(id)),was?1500:netOk&&l.peers().next?.().value?20000:2500)});c.on('error',()=>{})};
  const go=async()=>{if(!window.Peer)await script('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');if(me!==pairing)return;P2=host?new Peer(id):new Peer();let opened=false;
-  P2.on('open',()=>{if(host){opened=true;ready()}else if(!opened){opened=true;take(P2.connect(id))}});P2.on('connection',take);P2.on('disconnected',()=>me===pairing&&setTimeout(()=>{try{P2.reconnect()}catch{}},3000));
+  P2.on('open',()=>{dOk=true;tellPair();if(host){opened=true;ready()}else if(!opened){opened=true;take(P2.connect(id))}});P2.on('connection',take);P2.on('disconnected',()=>me===pairing&&setTimeout(()=>{try{P2.reconnect()}catch{}},3000));
   P2.on('error',e=>{if(me!==pairing)return;if(host&&e.type==='unavailable-id'&&!opened){P2.destroy();return void setTimeout(()=>me===pairing&&go().catch(()=>{}),6000)}if(!host&&e.type==='peer-unavailable'){unknown=true;setTimeout(()=>me===pairing&&take(P2.connect(id)),5000)}})};
  if(only!=='relay')go().catch(()=>{});
  const close=l.close;l.close=()=>{clearTimeout(t1);clearTimeout(t2);P2?.destroy();net?.close();close();const i=links.indexOf(l);if(i>=0)links.splice(i,1)};
  // never wait in silence: say what is wrong, and keep trying unless the code is simply not there
  const t1=setTimeout(()=>{if(me!==pairing)return;if(!up)return failed('Couldn’t reach the pairing service. Check the internet connection on this device.');if(!host&&!seen_&&unknown){setRole('solo');openBox('No TV is showing that code. Check the letters and try again.')}},10000),
   t2=setTimeout(()=>{if(me===pairing&&!host&&![...l.peers()].length){lost=true;status()}},16000);pairLink=l};
-let lost=false;
+let lost=false,pairInfo='';
 /* The relay speaks MQTT to public message servers. Everything is locked with a key made from the code on the TV, the
    address is made from it too, and camera pictures never go this way. */
-const NET=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const NET=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://public:public@public.cloud.shiftr.io'];
 const netLink=async(code,hear,ready,direct,drop)=>{const E=new TextEncoder(),D=new TextDecoder(),sub=crypto.subtle,base=await sub.importKey('raw',E.encode(code),'PBKDF2',false,['deriveBits']),bits=new Uint8Array(await sub.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:E.encode('melt-machine relay'),iterations:150000},base,384)),
   key=await sub.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']),topic='melt-machine/'+[...bits.slice(32)].map(v=>v.toString(16).padStart(2,'0')).join('');
  const seal=async o=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await sub.encrypt({name:'AES-GCM',iv},key,E.encode(JSON.stringify(o)))),m=new Uint8Array(12+c.length);m.set(iv);m.set(c,12);return m};
  const str=b=>[b.length>>8,b.length&255,...b],pack=(h,b)=>{let n=b.length;const z=[h];do{let v=n&127;n>>=7;if(n)v|=128;z.push(v)}while(n);const m=new Uint8Array(z.length+b.length);m.set(z);m.set(b,z.length);return m};
- const tp=E.encode(topic),will=await seal({u:uid,bye:1}),last=new Map(),socks=NET.map(u=>({u,w:null,on:false,wait:2000,heard:0}));let dead=false,was={},full=0,next=null,tm=0,sent=0;
+ const tp=E.encode(topic),will=await seal({u:uid,bye:1}),last=new Map(),socks=NET.map(u=>{const g=/^(wss?:\/\/)(\w+):(\w+)@(.*)$/.exec(u);return{u:g?g[1]+g[4]:u,who:g?[g[2],g[3]]:null,w:null,on:false,wait:2000,heard:0}});let dead=false,was={},full=0,next=null,tm=0,sent=0;
  const pub=(k,m)=>{if(k.on&&k.w.bufferedAmount<2e5)k.w.send(pack(0x30,[...str(tp),...m]))};
  const out=async(o,all)=>{const m=await seal(o);if(dead)return;const on=socks.filter(k=>k.on),best=on.find(k=>Date.now()-k.heard<9000);(all||!best?on:[best]).forEach(k=>pub(k,m))};
  let line=Promise.resolve();const queue=(o,all)=>line=line.then(()=>out(o,all)).catch(()=>{});
@@ -2107,7 +2107,7 @@ const netLink=async(code,hear,ready,direct,drop)=>{const E=new TextEncoder(),D=n
   if(o.bye){last.delete(o.u);return hear(o)}let e=last.get(o.u);if(!e){last.set(o.u,e={p:null});full=0}e.at=Date.now();
   if(o.p&&typeof o.p==='object')e.p=o.p;else if(o.c&&typeof o.c==='object'&&e.p){e.p={...e.p,...o.c};if(Array.isArray(o.x))for(const q of o.x)delete e.p[q]}else if(!o.ask)return;if(direct()&&!o.ask)return;hear({u:o.u,ask:o.ask,p:e.p})};
  const open=k=>{if(dead)return;let w;try{w=k.w=new WebSocket(k.u,'mqtt')}catch{return}w.binaryType='arraybuffer';let buf=new Uint8Array(0),chain=Promise.resolve();const late=setTimeout(()=>w.close(),9000);
-  w.onopen=()=>w.send(pack(0x10,[...str(E.encode('MQTT')),4,6,0,30,...str(E.encode('mm'+uid+Math.random().toString(36).slice(2,8))),...str(tp),...str(will)]));
+  w.onopen=()=>w.send(pack(0x10,[...str(E.encode('MQTT')),4,k.who?198:6,0,30,...str(E.encode('mm'+uid+Math.random().toString(36).slice(2,8))),...str(tp),...str(will),...(k.who||[]).flatMap(v=>str(E.encode(v)))]));
   w.onmessage=e=>{const a=new Uint8Array(e.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
    for(;;){let n=0,i=1,v=128;for(let s=0;i<buf.length&&i<5&&v&128;s+=7){v=buf[i++];n+=(v&127)<<s}if(buf.length<2||v&128||buf.length<i+n)break;const t=buf[0]>>4,b=buf.slice(i,i+n);buf=buf.slice(i+n);
     if(t===2){if(b[1]){w.close();break}w.send(pack(0x82,[0,1,...str(tp),0]))}else if(t===9){if(b[2]===128){w.close();break}clearTimeout(late);k.on=true;k.wait=2000;full=0;ready()}else if(t===3){const q=(b[0]<<8|b[1])+2;chain=chain.then(()=>got(k,b.slice(q)))}}};
